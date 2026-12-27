@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T13:00:23.468+01:00'
 id: feat-7-doc-nits
-status: review
+status: done
 type: feat
-updated: '2026-12-27T13:23:09.295+01:00'
+updated: '2026-12-27T14:34:23.482+01:00'
 version: 1.0.0
 ---
 
@@ -71,11 +71,17 @@ The CHANGELOG.md nit was dropped on 2026-12-27: git history verified the `[0.2.0
 
 ### Current Status
 
-**As of 2026-12-27**: Close-out complete. Phase 100 (fix nits) done -- both nits fixed (CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` plus a normalized `concurrency` group). Phase 110 (close-out) done -- ACC-002 and ACC-003 verified and ticked, GitHub issue #7 closed, Design Notes corrected. The frontmatter status moves from `planning` to `review` next, via the specmgr `set_status` tool (run by the orchestrator).
+**As of 2026-12-27**: Done — PR #8 merged into dev (df40c73). Phase 100 (fix nits) done -- both nits fixed (CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` plus a normalized `concurrency` group). Phase 110 (close-out) done -- ACC-002 and ACC-003 verified and ticked, GitHub issue #7 closed, Design Notes corrected. Feature closed.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T14:34:23.482+01:00 - PR #8 merged; feature closed
+
+- PR #8 (feat-7-doc-nits) merged into dev (df40c73); all four CI legs (3.11–3.14) green and the PR mergeable-clean before the merge.
+- Status set to done; GitHub issue #7 was closed during the branch close-out.
+- PR #8 link added under Related PRs / Commits.
 
 #### 2026-12-27 12:22:07.226Z - Close-out: ACCs verified, issue #7 closed, Design Notes corrected
 
@@ -110,6 +116,7 @@ The user chose BOTH remedies for REQ-003 instead of picking one: push runs are r
 ### Related PRs / Commits
 
 - [Issue #7](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/7): tracking issue for these nits.
+- [PR #8](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/8): implementation PR for these nits; merged into dev (df40c73).
 - [PR #5](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/5): the feat-4 change during which the nits surfaced (2026-12-27).
 - c9b8851: initial feat-7-doc-nits plan commit (branch `feat-7-doc-nits`).
 - 7b30125: Phase 100 fix commit (branch `feat-7-doc-nits`): CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` + normalized-key `concurrency` group.
