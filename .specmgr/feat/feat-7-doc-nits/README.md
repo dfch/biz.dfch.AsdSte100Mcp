@@ -4,7 +4,7 @@ created: '2026-12-27T13:00:23.468+01:00'
 id: feat-7-doc-nits
 status: done
 type: feat
-updated: '2026-12-27T14:34:23.482+01:00'
+updated: '2026-12-27T17:08:57.467+01:00'
 version: 1.0.0
 ---
 
@@ -133,7 +133,7 @@ The user chose BOTH remedies for REQ-003 instead of picking one: push runs are r
 - be682bb: nit 1 dropped from the plan commit (branch `feat-7-doc-nits`): the CHANGELOG `[0.2.0]` claim verified accurate at release; REQ-001/ACC-001/Task 100.100 removed (numbers left as gaps).
 - 7b30125: Phase 100 fix commit (branch `feat-7-doc-nits`): CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` + normalized-key `concurrency` group.
 - 10b504b: Phase 110 close-out commit (branch `feat-7-doc-nits`): ACCs ticked, issue #7 closed, frontmatter status moved to `review`.
-- feat-7-doc-nits-remediation: review-remediation follow-up branch (AGENTS.md CI-trigger sync + plan notes); PR to follow.
+- feat-7-doc-nits-remediation: review-remediation follow-up branch (AGENTS.md CI-trigger sync + plan notes); PR #11 merged into dev (2026-12-27, merge 1a6f771).
 
 ### More Information
 
