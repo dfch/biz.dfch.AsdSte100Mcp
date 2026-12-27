@@ -8,8 +8,8 @@ Quick reference for OpenCode agents working on **biz.dfch.AsdSte100Mcp** — an 
 - **Namespace**: `biz.dfch.asdste100mcp` (located in `src/biz/dfch/asdste100mcp/`)
 - **Entry point**: `asdste100-mcp` CLI command (defined in `pyproject.toml:96`)
 - **License**: AGPL-3.0-or-later
-- **Python**: `requires-python = ">=3.11"` (3.11–3.13 tested in CI); local dev
-  defaults to 3.13 via `.python-version` — these are two separate settings,
+- **Python**: `requires-python = ">=3.11"` (3.11–3.14 tested in CI); local dev
+  defaults to 3.14 via `.python-version` — these are two separate settings,
   keep them in sync intentionally, not by accident
 - **Package manager**: `uv` (not pip)
 
@@ -162,7 +162,7 @@ tools, new resources); the underlying facts live in Key Architecture above:
    registers, with no error.
 5. **Tests**: mirror the `src/` layout under `tests/`; reset
    `Factory._instance` in `tearDown()` when the test calls `create_instance()`.
-6. **Gate**: ruff format/check + unittest on 3.11/3.12/3.13 (pylint advisory).
+6. **Gate**: ruff format/check + unittest on 3.11/3.12/3.13/3.14 (pylint advisory).
 
 ## Testing
 
@@ -170,9 +170,9 @@ tools, new resources); the underlying facts live in Key Architecture above:
 - **Test layout**: `tests/` mirrors `src/` structure (`tests/models/`, `tests/settings/`, `tests/tools/`)
   including the `tools/words/` and `tools/rules/` sub-packages
 - **Discovery**: `python -m unittest discover` (required pattern: `test_*.py`)
-- **CI**: `.github/workflows/ci.yml` runs tests on Python 3.11, 3.12, 3.13
+- **CI**: `.github/workflows/ci.yml` runs tests on Python 3.11, 3.12, 3.13, 3.14
 - **Multi-version testing**: run the suite on each supported version before
-  approval; swap the `--python` value (3.11/3.12/3.13):
+  approval; swap the `--python` value (3.11/3.12/3.13/3.14):
   `uv run --python 3.11 --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"`
 
 ## CI/Release Workflow
@@ -224,7 +224,7 @@ tools, new resources); the underlying facts live in Key Architecture above:
 
 - **uv not pip**: Always use `uv` commands; `pip` is not the project standard
 - **--frozen flag**: Lock file (`uv.lock`) is tracked; use `--frozen` to enforce reproducibility
-- **Multi-version testing**: Agents must run tests on 3.11, 3.12, 3.13 before approval
+- **Multi-version testing**: Agents must run tests on 3.11, 3.12, 3.13, 3.14 before approval
 - **Vocab is external**: Actual vocabulary data lives in `biz-dfch-asdste100vocab` package (not in this repo)
 - **Rules are external**: Ruleset data lives in `biz-dfch-asdste100rules` package (not in this repo)
 - **WordNet data is bundled**: `biz-dfch-asdste100nlp` ships its own

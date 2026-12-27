@@ -70,19 +70,25 @@ Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 
 
 #### Phase 120: Docs and close-out
 
-- [ ] Task 120.100: Update AGENTS.md (version-policy line, gate line, CI bullet, multi-version command, pre-approval line) and README (default-version mention, version badge/matrix list) to name 3.14 as the default and include it in the supported matrix.
-- [ ] Task 120.110: Verify the acceptance criteria and link/close GitHub issue #4.
-- [ ] Task 120.120: Add a CHANGELOG.md `[Unreleased]` entry recording the 3.14 dev default and the extended CI matrix.
+- [x] Task 120.100: Update AGENTS.md (version-policy line, gate line, CI bullet, multi-version command, pre-approval line) and README (default-version mention, version badge/matrix list) to name 3.14 as the default and include it in the supported matrix.
+- [x] Task 120.110: Verify the acceptance criteria and link/close GitHub issue #4.
+- [x] Task 120.120: Add a CHANGELOG.md `[Unreleased]` entry recording the 3.14 dev default and the extended CI matrix.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-27**: Phase 110 complete - 3.14 added to the CI test matrix (now `["3.11", "3.12", "3.13", "3.14"]`); the python pins of all three pinned `publish.yml` jobs (publish-to-testpypi, publish-to-pypi, create-github-release) moved from 3.11 to 3.14; per-version gates pass locally on every matrix version - ruff format/check and unittest (Ran 97 tests, OK) on 3.11.15, 3.12.13, 3.13.13, and 3.14.11; pylint advisory 9.64/10 (pre-existing findings only). Phase 100 (default bump) was completed earlier the same day. Remaining: Phase 120 (docs and close-out).
+**As of 2026-12-27**: Phase 120 complete - feature implementation complete, pending CI/PR. AGENTS.md (five version-policy locations) and README (version badge + new default-version note in Development) now name 3.14 as the dev default and include it in the 3.11-3.14 matrix; CHANGELOG.md has the `[Unreleased]` entry; ACC-001/003/004/005 verified locally (ACC-003 reuses the Phase 110 per-version gate results since only Markdown changed, plus a fresh green default-version gate run on 3.14.11); GitHub issue #4 closed with an implementation-branch comment. Remaining: ACC-002 (CI green with 3.14 in the matrix) - not locally verifiable, pending the PR's CI run.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:38:05.409Z - Phase 120: Docs and close-out
+
+- Task 120.100: updated AGENTS.md at all five version-policy locations - Project Shape Python bullet (now "3.11-3.14 tested in CI; local dev defaults to 3.14 via `.python-version`"), Common Tasks gate bullet (3.11/3.12/3.13/3.14), Testing CI bullet (Python 3.11, 3.12, 3.13, 3.14), multi-version `--python` note (3.11/3.12/3.13/3.14), Important Gotchas pre-approval bullet (3.11, 3.12, 3.13, 3.14) - and README.md (version badge now `python-3.11 | 3.12 | 3.13 | 3.14`; added a default-version note to the Development section: "Local development uses Python 3.14 by default (pinned via `.python-version`); `requires-python` remains `>=3.11`"). Grep confirmed no stale 3.13-as-default or 3.11/3.12/3.13-only matrix phrasings remain in either file; supported-floor 3.13 mentions kept where they denote matrix membership (ACC-004).
+- Task 120.110: acceptance-criteria verification - ACC-001: `uv run --frozen python --version` reports Python 3.14.11. ACC-003: default-version gate re-run green (ruff format --check: 86 files already formatted; ruff check: All checks passed!; unittest: Ran 97 tests, OK on 3.14.11); the Phase 110 per-version results (3.11.15/3.12.13/3.13.13/3.14.11, all OK) remain valid because `git diff` since 3ac89cd shows only Markdown changes. ACC-004: the doc edits above. ACC-005: `Programming Language :: Python :: 3.14` classifier present (pyproject.toml:53) and `requires-python = ">=3.11"` unchanged (pyproject.toml:10). ACC-002: NOT locally verifiable - recorded as pending the PR's CI run. GitHub issue #4 was already linked in Related PRs / Commits; closed it via `gh issue close 4` (2026-12-27T10:37:59Z) with a comment naming the implementation branch `feat-4-make-v3-14-the-default-python-version-of-this-repo` and noting the PR follows. No merge performed.
+- Task 120.120: added a `### Changed` bullet under CHANGELOG.md `## [Unreleased]` (Keep a Changelog style matching the file's existing sections) recording that the default development Python is now 3.14 (`.python-version`) and the CI test matrix now covers Python 3.11, 3.12, 3.13, and 3.14, with `requires-python` staying `>=3.11`. No new dated release section created.
 
 #### 2026-12-27 10:35:12.426Z - Phase 110: CI and gates
 

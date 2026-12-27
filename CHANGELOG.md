@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The default Python version for local development is now 3.14 (pinned via
+  `.python-version`), and the CI test matrix was extended to cover Python
+  3.11, 3.12, 3.13, and 3.14. `requires-python` remains `>=3.11`.
+
 ## [3.0.0] - 2026-08-02
 
 ### Added
