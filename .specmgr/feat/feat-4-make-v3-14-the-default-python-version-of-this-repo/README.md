@@ -4,7 +4,7 @@ created: '2026-12-27T10:46:35.755+01:00'
 id: feat-4-make-v3-14-the-default-python-version-of-this-repo
 status: review
 type: feat
-updated: '2026-12-27T11:38:45.002+01:00'
+updated: '2026-12-27T11:54:53.380+01:00'
 version: 1.0.0
 ---
 
@@ -26,11 +26,11 @@ Make Python 3.14 the default Python version of this repository. Today local deve
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: On a clean checkout, `uv run --frozen python --version` reports 3.14.x.
-- [ ] ACC-002: CI is green with 3.14 in the matrix; its install step (`uv sync --frozen --python 3.14 --all-extras`) covers the `uv sync` half of REQ-004.
-- [ ] ACC-003: ruff format/check and the unittest suite pass on every matrix version, including 3.14.
-- [ ] ACC-004: AGENTS.md (version-policy line, gate line, CI bullet, multi-version command, pre-approval line) and README (default-version mention, version badge/matrix list) name 3.14 as the default and include it in the supported matrix.
-- [ ] ACC-005: `pyproject.toml` trove classifiers include `Programming Language :: Python :: 3.14` and `requires-python` stays `>=3.11`.
+- [x] ACC-001: On a clean checkout, `uv run --frozen python --version` reports 3.14.x.
+- [x] ACC-002: CI is green with 3.14 in the matrix; its install step (`uv sync --frozen --python 3.14 --all-extras`) covers the `uv sync` half of REQ-004.
+- [x] ACC-003: ruff format/check and the unittest suite pass on every matrix version, including 3.14.
+- [x] ACC-004: AGENTS.md (version-policy line, gate line, CI bullet, multi-version command, pre-approval line) and README (default-version mention, version badge/matrix list) name 3.14 as the default and include it in the supported matrix.
+- [x] ACC-005: `pyproject.toml` trove classifiers include `Programming Language :: Python :: 3.14` and `requires-python` stays `>=3.11`.
 
 ### Scope
 
@@ -38,7 +38,7 @@ Make Python 3.14 the default Python version of this repository. Today local deve
 
 - The `.python-version` pin for the default Python version.
 - The CI test matrix in `.github/workflows/ci.yml`.
-- The `python-version` pins in both build jobs of `.github/workflows/publish.yml` (3.11 to 3.14).
+- The `python-version` pins in all three Python-pinned build jobs of `.github/workflows/publish.yml` (publish-to-testpypi, publish-to-pypi, create-github-release; 3.11 to 3.14).
 - The `pyproject.toml` trove classifiers (`requires-python` unchanged).
 - AGENTS.md and README wording, including matrix lists and the badge.
 - The CHANGELOG.md `[Unreleased]` entry.
@@ -66,7 +66,7 @@ Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 
 
 - [x] Task 110.100: Add 3.14 to the CI test matrix in `.github/workflows/ci.yml`.
 - [x] Task 110.110: Run ruff format/check, pylint (advisory), and the unittest suite locally on every matrix version (3.11, 3.12, 3.13, 3.14) before approval; CI already runs these gates per matrix entry.
-- [x] Task 110.120: Update the `python-version` pin in both build jobs of `.github/workflows/publish.yml` from 3.11 to 3.14.
+- [x] Task 110.120: Update the `python-version` pin in all three Python-pinned build jobs of `.github/workflows/publish.yml` (publish-to-testpypi, publish-to-pypi, create-github-release) from 3.11 to 3.14.
 
 #### Phase 120: Docs and close-out
 
@@ -78,11 +78,18 @@ Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 
 
 ### Current Status
 
-**As of 2026-12-27**: Phase 120 complete - feature implementation complete, pending CI/PR. AGENTS.md (five version-policy locations) and README (version badge + new default-version note in Development) now name 3.14 as the dev default and include it in the 3.11-3.14 matrix; CHANGELOG.md has the `[Unreleased]` entry; ACC-001/003/004/005 verified locally (ACC-003 reuses the Phase 110 per-version gate results since only Markdown changed, plus a fresh green default-version gate run on 3.14.11); GitHub issue #4 closed with an implementation-branch comment. Remaining: ACC-002 (CI green with 3.14 in the matrix) - not locally verifiable, pending the PR's CI run.
+**As of 2026-12-27**: Implementation complete and in review - PR #5 open against dev (not merged); its CI runs are green with 3.11-3.14 all passing, so ACC-001 through ACC-005 are verified and ticked. AGENTS.md, README, and CHANGELOG name 3.14 as the dev default; issue #4 closed. Remaining: maintainer merge decision; approved follow-up (CONTRIBUTING.md prerequisites 3.13 -> 3.14) in progress.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:54:32.242Z - CI green on PR #5; acceptance-criteria record refreshed
+
+- PR #5 CI runs (push and pull_request) completed successfully: `build (3.11)`, `build (3.12)`, `build (3.13)`, `build (3.14)` all pass; ACC-002 verified (CI green with 3.14 in the matrix; the per-entry install step `uv sync --frozen --python 3.14 --all-extras` succeeded).
+- Ticked ACC-001 through ACC-005; Phase 120's "ACC-002 pending" record is closed.
+- Aligned plan text with the recorded publish.yml decision (second-review finding D4): Scope Included and Task 110.120 now name all three Python-pinned build jobs instead of "both build jobs"; the decision itself is unchanged (see Decisions Made).
+- Maintainer-approved follow-up in progress: CONTRIBUTING.md contributor prerequisites move from 3.13 to 3.14 (separate commit); second-review finding D2 (stale CI-matrix claim in a docs/txt design note) declined by the maintainer.
 
 #### 2026-12-27 10:38:05.409Z - Phase 120: Docs and close-out
 
