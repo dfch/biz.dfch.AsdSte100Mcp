@@ -59,12 +59,20 @@ uv run --frozen asdste100-mcp --transport sse --host localhost --port 8000
 ## Key Architecture
 
 ### MCP Server Structure
-- **Server module**: `src/biz/dfch/asdste100mcp/server.py` — MCPServer instance, tool registration
+- **Server module**: `src/biz/dfch/asdste100mcp/server.py` — builds the `MCPServer`
+  instance (from `mcp.server`, not `mcp.server.fastmcp`), the `_lifespan`
+  context manager, and shared `_get_vocab()`/`_get_rules()`/`_get_nlp()`
+  accessors. It imports `. import resources, tools` as its **last** line —
+  that side-effecting import is what actually registers every tool/resource
+  on `mcp`; forgetting to import a new tool/resource module there means it
+  silently never gets registered.
 - **CLI entry**: `src/biz/dfch/asdste100mcp/cli.py` — Typer CLI with dual-transport support (stdio/SSE)
 - **Tools**: Each in `src/biz/dfch/asdste100mcp/tools/` — read-only search tools,
   grouped into two sub-packages
   - `words/` — vocabulary tools (`word_*`)
     - `word_find.py` — exact term lookup
+    - `word_find_many.py` — same lookup for up to 25 terms in one call,
+      returns one `WordFindEntry` (`term` + `results`) per input term
     - `word_match.py` — regex pattern search
     - `word_fuzzy.py` — fuzzy matching
     - `word_list.py` — all entries (expensive)
@@ -85,12 +93,32 @@ uv run --frozen asdste100-mcp --transport sse --host localhost --port 8000
     - `rules_overview.py` — lightweight per-rule overview
     - `rules_toc.py` — (section, category) table-of-contents outline
     - `_params.py` — shared `Annotated` parameter types for all rules tools
+  - `_pagination.py` — shared `MaxResults`/`Offset` `Annotated` types and a
+    `paginate()` helper (slice + `total` + `truncated`) used by every
+    paginated `word_*`/`rules_*` tool; reuse it instead of re-implementing
+    slicing when adding a new paginated tool.
+- **Resources**: `src/biz/dfch/asdste100mcp/resources/` — read-only MCP
+  *resources* (`@mcp.resource(...)`), distinct from tools; let a client
+  attach data via URI (e.g. an "@mention") without a tool round-trip.
+  Currently only mirror a subset of the rules tools plus a version check —
+  there is no `words/` resources sub-package yet.
+  - `resources/rules/rules_toc.py` — `asdste100://rules/toc`
+  - `resources/rules/rules_find.py` — `asdste100://rules/rule/{id_}`
+  - `resources/version.py` — `asdste100://version`, returns installed
+    versions of this package plus `biz-dfch-asdste100vocab`,
+    `biz-dfch-asdste100rules`, `biz-dfch-asdste100nlp` via
+    `importlib.metadata.version(...)` (so it reflects installed wheels,
+    not `pyproject.toml`)
 
 ### Data Models
-- `models/word.py` — Word model
-- `models/word_meaning.py` — WordMeaning
-- `models/word_note.py` — WordNote
+- `models/word.py`, `models/word_meaning.py`, `models/word_note.py` — vocabulary entry shape
+- `models/word_result.py` — paginated page of `Word` entries (`word_match`/`word_list`)
+- `models/word_find_entry.py` — one `word_find_many` input term + its matches
 - `models/toc_entry.py` — TocEntry (wraps the plain tuples `Rules.toc()` returns)
+- `models/search_result.py` — paginated page for `rules_search`
+- `models/rules_examples_result.py` — paginated page for `rules_examples`
+- `models/paged_result.py` — generic base the other paginated result models build on
+- `models/version_info.py` — shape returned by the `asdste100://version` resource
 
 ### Configuration
 - `settings.py` — Pydantic `Settings` model + `Factory` singleton:
@@ -115,6 +143,27 @@ an instance. Tests that call `create_instance()` must reset it in
 `tearDown()` via `Factory._instance = None`, or later tests will hit the
 "already created" `AssertionError` — see `tests/settings/test_factory.py`.
 
+## Common Tasks
+
+### Adding a new tool or resource
+
+Checklist for the dominant change type in this repo (new `word_*`/`rules_*`
+tools, new resources); the underlying facts live in Key Architecture above:
+
+1. **Module**: create it in `tools/words/`, `tools/rules/`, or `resources/`
+   (follow the nearest existing module; there is no `words/` resources
+   sub-package yet — create one following the `resources/rules/` pattern).
+2. **Pagination**: paginated tools reuse `tools/_pagination.py`
+   (`paginate()`, `MaxResults`, `Offset`) — never re-implement slicing.
+3. **Models**: new result shapes go in `models/`; paginated results build on
+   `models/paged_result.py`.
+4. **Registration**: add the module to the side-effecting import block that
+   must remain the last line of `server.py` — a module missing there never
+   registers, with no error.
+5. **Tests**: mirror the `src/` layout under `tests/`; reset
+   `Factory._instance` in `tearDown()` when the test calls `create_instance()`.
+6. **Gate**: ruff format/check + unittest on 3.11/3.12/3.13 (pylint advisory).
+
 ## Testing
 
 - **Framework**: Standard Python `unittest` (not pytest)
@@ -122,17 +171,37 @@ an instance. Tests that call `create_instance()` must reset it in
   including the `tools/words/` and `tools/rules/` sub-packages
 - **Discovery**: `python -m unittest discover` (required pattern: `test_*.py`)
 - **CI**: `.github/workflows/ci.yml` runs tests on Python 3.11, 3.12, 3.13
+- **Multi-version testing**: run the suite on each supported version before
+  approval; swap the `--python` value (3.11/3.12/3.13):
+  `uv run --python 3.11 --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"`
 
 ## CI/Release Workflow
 
 - **Branch strategy**: `dev` (feature branch) → `main` (stable) → tag → publish
 - **CI trigger**: Pylint + ruff checks + unittest on push/PR (all Python versions)
-- **Release**: Tag on `main` triggers `publish.yml` → TestPyPI → PyPI → GitHub Release
+- **Release**: Tag on `main` triggers `publish.yml` → TestPyPI → PyPI → GitHub
+  Release → MCP Registry (in that order; each job needs the previous one)
 - **Publishing**: OIDC Trusted Publishing (no secrets in repo)
 - **Version bumps**: update `version` in `pyproject.toml` (single source) and
   move the `[Unreleased]` section in `CHANGELOG.md` into a new dated
   `## [x.y.z] - YYYY-MM-DD` section (plus compare-link footnotes) in the
   same commit; see `README.md` § "Make a Release" for the full tag/publish steps
+- **`server.json`**: MCP Registry manifest; its `version` fields are
+  placeholder `"0.0.0"` in the repo and get overwritten in-CI (`jq`, from the
+  pushed tag) by the `publish-to-mcp-registry` job — do not hand-edit them
+
+## Git & Commits
+
+- **Commit style**: Conventional Commits — `type(scope): description`,
+  lowercase imperative, no trailing period. Types in history: `feat`, `fix`,
+  `refactor`, `docs`, `chore`, `ci`, `build`, `test`. Scope names the area
+  touched, e.g. `words`, `resources`, `settings`, `cli`, `readme`, `release`.
+- **Breaking changes**: mark with `!` after type/scope (e.g.
+  `refactor(settings)!: rename ...`); list the changes as bullets in the
+  body; end with a `BREAKING CHANGE:` paragraph giving concrete migration
+  steps (old name → new name, files that must be updated).
+- **Branches**: feature work lands on `dev`; `main` only receives release
+  merges (see CI/Release Workflow above).
 
 ## Code Style
 
