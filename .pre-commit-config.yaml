@@ -1,0 +1,29 @@
+# pre-commit configuration (https://pre-commit.com).
+#
+# Set up once per clone:
+#   uv run --frozen --all-extras pre-commit install
+minimum_pre_commit_version: '3.2.0'
+
+repos:
+  - repo: local
+    hooks:
+      - id: asdste100-harness-bundle
+        name: asdste100 harness-bundle
+        description: >-
+          Regenerate the packaged harness bundle
+          (src/biz/dfch/asdste100mcp/data/harness_bundle.json)
+          from the repo-root .opencode/{agent,command,skill}/ markdown
+          tree, then fail if that changed anything -- standard
+          formatter-hook UX: review and `git add` the regenerated file,
+          then commit again. Runs on every commit (always_run --
+          pre-commit skips deleted paths, so a deletion-only commit of a
+          bundled file must regenerate too); the CI parity check in
+          .github/workflows/ci.yml (3.13 matrix leg) is the backstop.
+        entry: bash -c 'uv run --frozen asdste100-mcp harness-bundle && git diff --exit-code -- src/biz/dfch/asdste100mcp/data/harness_bundle.json'
+        language: system
+        pass_filenames: false
+        # The deterministic generator is cheap, and deletion-only commits of
+        # bundled files must also regenerate (pre-commit skips deleted
+        # paths); the CI parity step remains the backstop.
+        always_run: true
+        files: ^\.opencode/(agent|command|skill)/.*\.md$

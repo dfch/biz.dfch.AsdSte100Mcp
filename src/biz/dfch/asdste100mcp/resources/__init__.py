@@ -19,15 +19,16 @@
 
 Each sub-package/module registers a group of resources against the shared
 ``mcp`` application instance: ``rules`` for the rules resources, ``version``
-for the server/library version resource.  Import this package to load all
-resources at once::
+for the server/library version resource, ``harness_bundle`` for the packaged
+harness bundle resource.  Import this package to load all resources at once::
 
     from biz.dfch.asdste100mcp import resources  # noqa: F401 (side-effects only)
 """
 
-from . import rules, version  # noqa: F401
+from . import harness_bundle, rules, version  # noqa: F401
 
 __all__ = [
+    "harness_bundle",
     "rules",
     "version",
 ]
