@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Drift guards for the bundle: the `asdste100-harness-bundle` pre-commit hook
   (first `.pre-commit-config.yaml` for this repo) and a CI parity check on the
   3.13 matrix leg; `pre-commit` added to the `dev` extra.
+- README.md: new "Protocol negotiation (MCP eras)" and "OpenCode auto-negotiation
+  caveat" sections — OpenCode auto-negotiation defect context and the
+  `protocol: "legacy"` workaround.
 
 ### Changed
 

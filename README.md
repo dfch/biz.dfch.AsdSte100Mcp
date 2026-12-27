@@ -163,7 +163,11 @@ Two behaviors are spec-designed and can look like failures:
   method is registered only for 2026-07-28-era peers, and a bare request opens a legacy
   connection, where the method is not registered. This is SDK version gating, not a
   missing feature — send `server/discover` enveloped (with the `io.modelcontextprotocol/protocolVersion`
-  `_meta` key) to reach the modern era.
+  `_meta` key) to reach the modern era. Era routing keys off that version key alone, but
+  `DiscoverRequest` validation requires the full envelope — `protocolVersion` plus
+  `clientInfo` and `clientCapabilities`: a version-key-only envelope routes to the modern
+  era but fails validation with `-32602`, so hand-written probes must stamp the full
+  envelope (real clients do).
 - An `initialize` handshake on a connection already locked to the modern era is refused
   with `-32022` (UNSUPPORTED_PROTOCOL_VERSION); the error data names the versions the
   server supports. The 2026-07-28 revision has no `initialize` handshake, so the refusal
@@ -223,15 +227,28 @@ OpenCode (>= v2.4.0) defaults each server's `protocol` setting to `auto`: it pro
 server with `server/discover` (the MCP 2026-07-28 revision) before connecting and is meant
 to fall back to the classic `initialize` handshake when the server does not support the
 probe. Because `asdste100-mcp` [serves both protocol eras](#protocol-negotiation-mcp-eras),
-the probe succeeds and locks the connection to 2026-07-28; OpenCode's fallback `initialize`
-is then refused with `-32022` ("connection is serving the 2026-07-28 protocol; the
-initialize handshake is not accepted"), which is spec-designed behavior — the 2026-07-28
-revision has no `initialize` handshake. Correctly behaving clients (including the Python
-`mcp` SDK's own auto mode, which re-probes after this refusal) adopt 2026-07-28 and connect
-with all tools loaded; OpenCode instead fails the connection. This is an OpenCode-side
-negotiation defect, tracked upstream as
-[anomalyco/opencode#66577](https://github.com/anomalyco/opencode/issues/66577) and in this
-repository as [dfch/biz.dfch.AsdSte100Mcp#2](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/2).
+the negotiation outcome has two paths:
+
+- **Happy path (verified on the current release, v2.6.7):** the enveloped `server/discover`
+  probe succeeds, OpenCode adopts the 2026-07-28 era directly — no `initialize` is sent on
+  this path — and the connection succeeds with all tools loaded. Phase 120 verification
+  observed this on 21/21 default-auto connects (key absent and explicit `"auto"`) plus 7
+  reconnect cycles, with zero "initialize handshake is not accepted" occurrences
+  ([`evidence/verification_2026-12-27.md`](./.specmgr/feat/feat-2-mcp-protocol/evidence/verification_2026-12-27.md)).
+- **Failure path (intermittent, trigger-dependent):** when the probe fails or times out
+  client-side — e.g. the issue's slow `uvx` cold start with extra vocabulary files —
+  OpenCode's fallback/racing `initialize` lands on a connection already locked to the
+  modern era and is refused with `-32022` ("connection is serving the 2026-07-28 protocol;
+  the initialize handshake is not accepted") — a spec-correct refusal, since the 2026-07-28
+  revision has no `initialize` handshake. OpenCode mishandles the refusal instead of
+  adopting 2026-07-28 and fails the connect; correctly behaving clients (e.g. the Python
+  `mcp` SDK's auto mode) recover by re-probing. This is an OpenCode-side negotiation
+  defect, tracked upstream as
+  [anomalyco/opencode#66577](https://github.com/anomalyco/opencode/issues/66577) and in
+  this repository as [dfch/biz.dfch.AsdSte100Mcp#2](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/2).
+
+The happy path is verified for OpenCode v2.6.7 against this build; the slow-start and
+probe-failure conditions remain dependent on that upstream fix shipping.
 
 **Workaround:** set `"protocol": "legacy"` for the server in the OpenCode config. OpenCode
 then skips the probe and connects via the `initialize` handshake, which the server supports:
