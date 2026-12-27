@@ -42,7 +42,7 @@ Before opening a new issue, please **search existing issues** to avoid duplicate
 
 ### 3.1. Prerequisites
 
-- Python **3.11** and Python **3.12** and Python **3.13**
+- Python **3.11** and Python **3.12** and Python **3.13** and Python **3.14**
 - `git`
 - Recommended: `python -m venv`
 - Recommended: `unittest`
@@ -53,5 +53,5 @@ Before opening a new issue, please **search existing issues** to avoid duplicate
 git clone https://github.com/dfch/biz.dfch.AsdSte100Mcp.git
 cd biz.dfch.AsdSte100Mcp
 
-python3.13 -m venv venv
+python3.14 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate[.bat|.ps1]
