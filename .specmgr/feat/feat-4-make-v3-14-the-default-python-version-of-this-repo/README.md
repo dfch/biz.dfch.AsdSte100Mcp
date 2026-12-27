@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T10:46:35.755+01:00'
 id: feat-4-make-v3-14-the-default-python-version-of-this-repo
-status: review
+status: done
 type: feat
-updated: '2026-12-27T11:54:53.380+01:00'
+updated: '2026-12-27T12:54:26.926+01:00'
 version: 1.0.0
 ---
 
@@ -78,11 +78,17 @@ Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 
 
 ### Current Status
 
-**As of 2026-12-27**: Implementation complete and in review - PR #5 open against dev (not merged); its CI runs are green with 3.11-3.14 all passing, so ACC-001 through ACC-005 are verified and ticked. AGENTS.md, README, and CHANGELOG name 3.14 as the dev default; issue #4 closed. Remaining: maintainer merge decision; approved follow-up (CONTRIBUTING.md prerequisites 3.13 -> 3.14) in progress.
+**As of 2026-12-27**: Done - PR #5 merged into dev (d49c680). All acceptance criteria (ACC-001..ACC-005) verified and ticked; GitHub issue #4 closed in Phase 120. Feature closed.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 11:54:13.923Z - PR #5 merged; feature closed
+
+- PR #5 merged into dev (d49c680); the branch was CI-green and mergeable-clean before the merge.
+- Feature status set to done. All acceptance criteria verified and ticked (ACC-002 via the PR #5 CI runs); GitHub issue #4 was closed in Phase 120.
+- PR #5 link added under Related PRs / Commits.
 
 #### 2026-12-27 10:54:32.242Z - CI green on PR #5; acceptance-criteria record refreshed
 
@@ -151,3 +157,4 @@ Decided with the maintainer after the feat-refiner review.
 ### Related PRs / Commits
 
 - [Issue #4](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/4): tracking issue for this feature.
+- [PR #5](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/5): implementation PR for this feature; merged into dev (d49c680).
