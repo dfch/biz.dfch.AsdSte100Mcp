@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T09:53:57.379+01:00'
 id: feat-3-agent-harness-bundle
-status: planning
+status: review
 type: feat
-updated: '2026-12-27T11:50:11.702+01:00'
+updated: '2026-12-27T11:50:19.434+01:00'
 version: 1.0.0
 ---
 
