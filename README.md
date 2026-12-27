@@ -101,7 +101,7 @@ If you want to test the MCP server without a tool like `OpenCode`, you can do th
 
 NOTE: The examples below use `bunx` instead of `npx` to launch `MCP Inspector`; `npx` has not been tested.
 
-### stdio (Claude Desktop, OpenCode, and other MCP hosts)
+### stdio (OpenCode, Claude Code, and other MCP hosts)
 
 ```bash
 asdste100-mcp
