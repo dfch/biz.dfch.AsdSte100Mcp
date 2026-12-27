@@ -4,7 +4,7 @@ created: '2026-12-27T10:46:35.755+01:00'
 id: feat-4-make-v3-14-the-default-python-version-of-this-repo
 status: planning
 type: feat
-updated: '2026-12-27T10:46:35.755+01:00'
+updated: '2026-12-27T11:04:40.017+01:00'
 version: 1.0.0
 ---
 
@@ -20,16 +20,17 @@ Make Python 3.14 the default Python version of this repository. Today local deve
 
 - REQ-001: `.python-version` pins 3.14.
 - REQ-002: The CI test matrix includes Python 3.14.
-- REQ-003: `pyproject.toml` version metadata and the docs (AGENTS.md, README) state the supported/default version policy correctly.
+- REQ-003: The trove classifiers in `pyproject.toml` include `Programming Language :: Python :: 3.14`, while `requires-python` stays `>=3.11`.
 - REQ-004: `uv sync --frozen` and `uv run --frozen` resolve and run on 3.14 (lock-file compatibility).
+- REQ-005: The docs (AGENTS.md, README) name 3.14 as the default Python version wherever the version policy, the matrix lists, or the badge appear.
 
 ### Acceptance Criteria
 
 - [ ] ACC-001: On a clean checkout, `uv run --frozen python --version` reports 3.14.x.
-- [ ] ACC-002: CI is green with 3.14 in the matrix.
+- [ ] ACC-002: CI is green with 3.14 in the matrix; its install step (`uv sync --frozen --python 3.14 --all-extras`) covers the `uv sync` half of REQ-004.
 - [ ] ACC-003: ruff format/check and the unittest suite pass on every matrix version, including 3.14.
-- [ ] ACC-004: AGENTS.md and README name 3.14 as the default.
-- [ ] ACC-005: `pyproject.toml` version metadata (`requires-python`, classifiers) matches the documented support policy.
+- [ ] ACC-004: AGENTS.md (version-policy line, gate line, CI bullet, multi-version command, pre-approval line) and README (default-version mention, version badge/matrix list) name 3.14 as the default and include it in the supported matrix.
+- [ ] ACC-005: `pyproject.toml` trove classifiers include `Programming Language :: Python :: 3.14` and `requires-python` stays `>=3.11`.
 
 ### Scope
 
@@ -37,9 +38,11 @@ Make Python 3.14 the default Python version of this repository. Today local deve
 
 - The `.python-version` pin for the default Python version.
 - The CI test matrix in `.github/workflows/ci.yml`.
-- `pyproject.toml` version metadata (`requires-python`, classifiers).
-- AGENTS.md and README wording.
-- A `uv.lock` refresh if 3.14 requires it.
+- The `python-version` pins in both build jobs of `.github/workflows/publish.yml` (3.11 to 3.14).
+- The `pyproject.toml` trove classifiers (`requires-python` unchanged).
+- AGENTS.md and README wording, including matrix lists and the badge.
+- The CHANGELOG.md `[Unreleased]` entry.
+- A `uv.lock` refresh only if 3.14 verification fails.
 
 #### Explicitly Out Of Scope
 
@@ -49,35 +52,46 @@ Make Python 3.14 the default Python version of this repository. Today local deve
 
 ### Design Notes
 
-Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 3.14 becomes the dev default and a CI matrix member only. `uv.lock` must stay resolvable across the matrix; refresh it with `uv sync` on 3.14 if needed.
+Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 3.14 becomes the dev default and a CI matrix member only. The tracked `uv.lock` already declares `requires-python = ">=3.11"` and carries `python_full_version >= '3.14'` resolution markers, so a refresh is expected to be unnecessary: Task 100.120 verifies first and runs `uv lock` only if verification fails.
 
 ### Task List
 
 #### Phase 100: Bump the default
 
 - [ ] Task 100.100: Update `.python-version` to 3.14.
-- [ ] Task 100.110: Update `pyproject.toml` version metadata per policy (keep `requires-python = ">=3.11"`).
-- [ ] Task 100.120: Refresh and verify `uv.lock` on 3.14 (`uv sync --frozen --python 3.14 --all-extras`).
+- [ ] Task 100.110: Add the `Programming Language :: Python :: 3.14` trove classifier to `pyproject.toml`; keep `requires-python = ">=3.11"`.
+- [ ] Task 100.120: Verify `uv sync --frozen --python 3.14 --all-extras` and `uv run --frozen python --version` on 3.14; run `uv lock` only if verification fails.
 
 #### Phase 110: CI and gates
 
 - [ ] Task 110.100: Add 3.14 to the CI test matrix in `.github/workflows/ci.yml`.
-- [ ] Task 110.110: Run ruff format/check, pylint (advisory), and the unittest suite on every matrix version.
+- [ ] Task 110.110: Run ruff format/check, pylint (advisory), and the unittest suite locally on every matrix version (3.11, 3.12, 3.13, 3.14) before approval; CI already runs these gates per matrix entry.
+- [ ] Task 110.120: Update the `python-version` pin in both build jobs of `.github/workflows/publish.yml` from 3.11 to 3.14.
 
 #### Phase 120: Docs and close-out
 
-- [ ] Task 120.100: Update AGENTS.md and README to name 3.14 as the default.
+- [ ] Task 120.100: Update AGENTS.md (version-policy line, gate line, CI bullet, multi-version command, pre-approval line) and README (default-version mention, version badge/matrix list) to name 3.14 as the default and include it in the supported matrix.
 - [ ] Task 120.110: Verify the acceptance criteria and link/close GitHub issue #4.
+- [ ] Task 120.120: Add a CHANGELOG.md `[Unreleased]` entry recording the 3.14 dev default and the extended CI matrix.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-27**: Planning - drafted from GitHub issue #4; no implementation started.
+**As of 2026-12-27**: Planning - drafted from GitHub issue #4, revised after a feat-refiner review; no implementation started.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:04:34.468Z - Revised after feat-refiner review
+
+- Split REQ-003 into REQ-003 (trove classifiers) and REQ-005 (docs) for a 1:1 REQ-to-ACC mapping.
+- Made Task 100.110 concrete (named classifier addition) and Task 100.120 verify-first (`uv sync --frozen` cannot refresh `uv.lock`; `uv lock` only on failure).
+- Expanded Task 120.100 to cover every AGENTS.md version-policy location and the README badge/matrix list.
+- Added Task 110.120 (publish.yml build pins 3.11 to 3.14) and Task 120.120 (CHANGELOG `[Unreleased]` entry).
+- Clarified Task 110.110 as the local per-version gate runs.
+- Recorded the expected lock outcome in Design Notes.
 
 #### 2026-12-27 09:46:29.235Z - Created
 
@@ -86,6 +100,14 @@ Feature drafted from GitHub issue #4 ("Make v3.14 the default Python version of 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:04:34.468Z - Refinement scope decisions
+
+- CHANGELOG.md: add an `[Unreleased]` entry (in scope, Task 120.120).
+- `.github/workflows/publish.yml`: move the `python-version` pin in both build jobs from 3.11 to 3.14 (Task 110.120).
+- Split REQ-003 into REQ-003 (trove classifiers) and REQ-005 (docs).
+
+Decided with the maintainer after the feat-refiner review.
 
 #### 2026-12-27 09:46:29.235Z - Keep the Python >=3.11 support floor
 
