@@ -6,7 +6,7 @@ Quick reference for OpenCode agents working on **biz.dfch.AsdSte100Mcp** — an 
 
 - **Type**: Python package + MCP server
 - **Namespace**: `biz.dfch.asdste100mcp` (located in `src/biz/dfch/asdste100mcp/`)
-- **Entry point**: `asdste100-mcp` CLI command (defined in `pyproject.toml:96`)
+- **Entry point**: `asdste100-mcp` CLI command (defined in `pyproject.toml:97`)
 - **License**: AGPL-3.0-or-later
 - **Python**: `requires-python = ">=3.11"` (3.11–3.13 tested in CI); local dev
   defaults to 3.13 via `.python-version` — these are two separate settings,
@@ -30,6 +30,15 @@ only enforced linter/formatter; treat pylint output as advisory.
 ```bash
 uv run --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"
 ```
+
+### Regenerate the harness bundle
+```bash
+uv run --frozen asdste100-mcp harness-bundle
+```
+Rewrites `src/biz/dfch/asdste100mcp/data/harness_bundle.json` from the
+repo-root `.opencode/{agent,command,skill}/` markdown tree. Run it (and
+commit the regenerated bundle) after any change under that tree — see
+"Harness bundle" under Key Architecture.
 
 ### Install dev dependencies
 ```bash
@@ -66,7 +75,10 @@ uv run --frozen asdste100-mcp --transport sse --host localhost --port 8000
   that side-effecting import is what actually registers every tool/resource
   on `mcp`; forgetting to import a new tool/resource module there means it
   silently never gets registered.
-- **CLI entry**: `src/biz/dfch/asdste100mcp/cli.py` — Typer CLI with dual-transport support (stdio/SSE)
+- **CLI entry**: `src/biz/dfch/asdste100mcp/cli.py` — Typer CLI with dual-transport support (stdio/SSE).
+  An `invoke_without_command` callback starts the server when no subcommand is
+  given; the `harness-bundle` generator is registered as a subcommand (see
+  "Harness bundle" below).
 - **Tools**: Each in `src/biz/dfch/asdste100mcp/tools/` — read-only search tools,
   grouped into two sub-packages
   - `words/` — vocabulary tools (`word_*`)
@@ -100,8 +112,8 @@ uv run --frozen asdste100-mcp --transport sse --host localhost --port 8000
 - **Resources**: `src/biz/dfch/asdste100mcp/resources/` — read-only MCP
   *resources* (`@mcp.resource(...)`), distinct from tools; let a client
   attach data via URI (e.g. an "@mention") without a tool round-trip.
-  Currently only mirror a subset of the rules tools plus a version check —
-  there is no `words/` resources sub-package yet.
+  Currently mirror a subset of the rules tools, a version check, and the
+  harness bundle — there is no `words/` resources sub-package yet.
   - `resources/rules/rules_toc.py` — `asdste100://rules/toc`
   - `resources/rules/rules_find.py` — `asdste100://rules/rule/{id_}`
   - `resources/version.py` — `asdste100://version`, returns installed
@@ -109,6 +121,10 @@ uv run --frozen asdste100-mcp --transport sse --host localhost --port 8000
     `biz-dfch-asdste100rules`, `biz-dfch-asdste100nlp` via
     `importlib.metadata.version(...)` (so it reflects installed wheels,
     not `pyproject.toml`)
+  - `resources/harness_bundle.py` — `asdste100://harness-bundle`, serves
+    the packaged harness bundle `data/harness_bundle.json` (package-data
+    `data/*.json`) fresh from `importlib.resources` on every call; see
+    "Harness bundle" below.
 
 ### Data Models
 - `models/word.py`, `models/word_meaning.py`, `models/word_note.py` — vocabulary entry shape
@@ -142,6 +158,32 @@ uv run --frozen asdste100-mcp --transport sse --host localhost --port 8000
 an instance. Tests that call `create_instance()` must reset it in
 `tearDown()` via `Factory._instance = None`, or later tests will hit the
 "already created" `AssertionError` — see `tests/settings/test_factory.py`.
+
+### Harness bundle
+- **Canonical tree**: `.opencode/{agent,command,skill}/` at the repo root —
+  every `*.md` under it (recursively) is the canonical harness content
+  (subagents, slash commands, skills). Stray top-level `*.md` files or files
+  under other directories are never bundled.
+- **Generator**: `src/biz/dfch/asdste100mcp/harness_bundle.py` (`[cli]`-only,
+  no `mcp` import) — the `asdste100-mcp harness-bundle` subcommand writes the
+  deterministic bundle `src/biz/dfch/asdste100mcp/data/harness_bundle.json`
+  (`{"instructions": ..., "files": [{"path", "sha256", "content"}]}`, sorted
+  by path, no timestamps; the file is committed package-data `data/*.json`).
+- **Resource**: `resources/harness_bundle.py` serves it as
+  `asdste100://harness-bundle`; the top-level `instructions` field is the
+  complete agent-driven install protocol.
+- **Add/change procedure**: add or edit the markdown under
+  `.opencode/{agent,command,skill}/` → run
+  `uv run --frozen asdste100-mcp harness-bundle` → commit the regenerated
+  bundle in the same commit.
+- **Drift guards**: the `asdste100-harness-bundle` pre-commit hook
+  (`.pre-commit-config.yaml`; set up once per clone with
+  `uv run --frozen pre-commit install`) and the CI parity step
+  (`.github/workflows/ci.yml`, 3.13 matrix leg) both regenerate the bundle
+  and fail on any diff.
+- **Count-pin trap**: `tests/test_harness_bundle.py` pins the bundled file
+  count — update the pin in the same commit as any harness content change,
+  or the pre-commit hook, the CI parity step, and the test suite all fail.
 
 ## Common Tasks
 
@@ -178,7 +220,8 @@ tools, new resources); the underlying facts live in Key Architecture above:
 ## CI/Release Workflow
 
 - **Branch strategy**: `dev` (feature branch) → `main` (stable) → tag → publish
-- **CI trigger**: Pylint + ruff checks + unittest on push/PR (all Python versions)
+- **CI trigger**: Pylint + ruff checks + unittest on push/PR (all Python versions);
+  plus a harness-bundle parity step on the 3.13 leg
 - **Release**: Tag on `main` triggers `publish.yml` → TestPyPI → PyPI → GitHub
   Release → MCP Registry (in that order; each job needs the previous one)
 - **Publishing**: OIDC Trusted Publishing (no secrets in repo)
@@ -206,7 +249,7 @@ tools, new resources); the underlying facts live in Key Architecture above:
 ## Code Style
 
 - **Formatter**: ruff (not black)
-- **Line length**: 120 characters (`pyproject.toml:99`)
+- **Line length**: 120 characters (`pyproject.toml:100`)
 - **Linter**: pylint (as fallback; ruff is primary)
 - **Lint rules**: E, F, W from ruff; tests ignore E501 (line length)
 
@@ -216,8 +259,9 @@ tools, new resources); the underlying facts live in Key Architecture above:
   (vocabulary data), `biz-dfch-asdste100rules` (ruleset data),
   `biz-dfch-asdste100nlp` (WordNet-backed synonym lookup for `word_synonym`,
   wraps `nltk`)
-- **Dev**: ruff, mcp[cli], build, twine, pyinstaller, coverage; `pylint` lives
-  in the `test` extra, not `dev` — `dev` depends on `[test]`
+- **Dev**: ruff, mcp[cli], build, twine, pyinstaller, coverage, pre-commit
+  (harness-bundle drift hook); `pylint` lives in the `test` extra, not `dev`
+  — `dev` depends on `[test]`
 - **.env support**: `python-dotenv` with auto-discovery (walks upward from entry point)
 
 ## Important Gotchas
@@ -239,7 +283,8 @@ tools, new resources); the underlying facts live in Key Architecture above:
 - **Package name**: `biz-dfch-asdste100mcp` (PyPI, distinct from repo name)
 - **Version**: Single source in `pyproject.toml:7`
 - **Build system**: `setuptools` with `src/` layout
-- **Data files**: Includes `*.jsonl` from `biz/dfch/asdste100mcp/data/` + `py.typed` marker
+- **Data files**: Includes `*.jsonl` and `*.json` (the generated harness
+  bundle) from `biz/dfch/asdste100mcp/data/` + `py.typed` marker
 
 ## Entry Points
 

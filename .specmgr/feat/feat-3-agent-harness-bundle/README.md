@@ -4,7 +4,7 @@ created: '2026-12-27T09:53:57.379+01:00'
 id: feat-3-agent-harness-bundle
 status: planning
 type: feat
-updated: '2026-12-27T11:36:42.478+01:00'
+updated: '2026-12-27T11:41:30.169+01:00'
 version: 1.0.0
 ---
 
@@ -54,9 +54,9 @@ Port the agent harness deployment mechanism from the sibling repo `biz.dfch.Spec
 
 - [x] ACC-007: for REQ-007 — the unittest suite covers all pinned behaviors and passes on Python 3.11, 3.12, and 3.13.
 
-- [ ] ACC-008: for REQ-008 — README, AGENTS.md, and CHANGELOG carry the documented updates; `server.json` is unchanged.
+- [x] ACC-008: for REQ-008 — README, AGENTS.md, and CHANGELOG carry the documented updates; `server.json` is unchanged.
 
-- [ ] ACC-009: for REQ-009 — if adopted: `just --list` shows the gate recipes and `just lint`/`just test`/`just harness-bundle` run the corresponding commands; otherwise the plan records the deferral.
+- [x] ACC-009: for REQ-009 — if adopted: `just --list` shows the gate recipes and `just lint`/`just test`/`just harness-bundle` run the corresponding commands; otherwise the plan records the deferral.
 
 - [ ] ACC-010: for REQ-010 — the committed fixture transcript shows a fresh agent session installing both seed files byte-exact into a temp harness root (each written file's sha256 matching the bundle's), skipping a pre-identical file, and asking before overwriting a differing one.
 
@@ -146,11 +146,11 @@ This repo's specifics:
 
 #### Phase 120: Documentation and wrap-up
 
-- [ ] Task 120.100: README "Installing the harness files" section (positioned after "Add to OpenCode") + Table of Contents entry + Resources row; AGENTS.md updates; CHANGELOG `[Unreleased]`.
+- [x] Task 120.100: README "Installing the harness files" section (positioned after "Add to OpenCode") + Table of Contents entry + Resources row; AGENTS.md updates; CHANGELOG `[Unreleased]`.
 
-- [ ] Task 120.110: Quality gates: ruff format/check, pylint (advisory), unittest on 3.11/3.12/3.13.
+- [x] Task 120.110: Quality gates: ruff format/check, pylint (advisory), unittest on 3.11/3.12/3.13.
 
-- [ ] Task 120.120: Discretionary justfile (GraphMgr convention): `default`, `lint`, `test`, `harness-bundle` recipes.
+- [x] Task 120.120: Discretionary justfile (GraphMgr convention): `default`, `lint`, `test`, `harness-bundle` recipes.
 
 - [ ] Task 120.130: E2E install walkthrough with a user-led fresh agent session against a temp harness root (byte-exact writes, sha256 skip/ask behavior); commit the transcript as a fixture. Requires the user.
 
@@ -158,7 +158,7 @@ This repo's specifics:
 
 ### Current Status
 
-**As of 2026-12-27**: Phase 110 complete — generator module, CLI callback restructure, `asdste100://harness-bundle` resource, test suite (file-count + drift pins included), pre-commit drift hook, and CI parity step all implemented; bundle generated and all gates green on 3.11/3.12/3.13; awaiting orchestrator verification and commit.
+**As of 2026-12-27**: Phase 120 complete — docs + justfile done; E2E walkthrough (120.130) reserved for the user; awaiting orchestrator verification and commit.
 
 ### Blockers
 
@@ -167,6 +167,10 @@ This repo's specifics:
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T11:39:38.000+01:00 - Phase 120 complete
+
+Tasks 120.100/120.110/120.120 done (120.130 stays reserved for the user). README: new H2 "Installing the harness files" immediately after "Add to OpenCode" (mechanism; agent-driven install via the resource's `instructions` field; what gets installed — the ste100-rewrite skill + subagent, all-inclusive on purpose; manual/Claude-Code hand-port path with the permission-model gap), TOC entry after "Add to OpenCode", Resources table row for `asdste100://harness-bundle`. AGENTS.md: "Regenerate the harness bundle" developer command; CLI-entry bullet notes the `invoke_without_command` callback + `harness-bundle` subcommand; `resources/harness_bundle.py` resource bullet (package-data `data/*.json`); new "Harness bundle" Key Architecture subsection (canonical `.opencode/{agent,command,skill}/` tree, generator, resource, add/change procedure, drift guards — pre-commit hook + CI parity on the 3.13 leg — and the count-pin trap); `pre-commit` in the dev extra; CI-trigger parity note; package-data `*.json` in Package Publishing; pyproject line references corrected for the Phase 110 drift (`:96` → `:97` entry point, `:99` → `:100` line length; `:7` version unchanged). CHANGELOG: `[Unreleased]` Added block (generator command, resource, `.opencode/` harness tree with the ste100-rewrite skill + agent, drift guards; plain entries — previous releases cite no feat/issue ids). justfile (REQ-009, adopted): `default`/`lint`/`test`/`harness-bundle` recipes, GraphMgr convention, no SPDX header (repo convention: no REUSE.toml, no SPDX in other non-Python files). Gates: ruff format/check green; pylint advisory 9.73/10 (only the pre-existing cyclic-import warnings); unittest 125 tests OK on 3.11/3.12/3.13; `just --list`/`lint`/`test`/`harness-bundle` all succeed and the regenerated bundle is byte-identical (clean `git status`). Uncommitted in the working tree for orchestrator review.
 
 #### 2026-12-27T11:32:02.000+01:00 - Phase 110 complete
 
@@ -195,6 +199,10 @@ Plan drafted from the examination of the SpecMgr mechanism (feat-167 Phase 130 r
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T11:39:38.000+01:00 - justfile adopted
+
+REQ-009's discretionary justfile adopted per the user's "if it helps" delegation (port decision C) — orchestrator decision 2026-12-27. Lightweight gate-recipe form (`default`, `lint`, `test`, `harness-bundle`), GraphMgr convention (one entry point for the gates: each gate is one recipe), not the full gate-scripts machinery (out of scope); CI integration not wired. No SPDX header lines: this repo has no REUSE.toml and no SPDX headers in its other non-Python files.
 
 #### 2026-12-27T11:32:02.000+01:00 - Phase 110 implementation choices
 
