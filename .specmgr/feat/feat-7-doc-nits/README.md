@@ -62,8 +62,8 @@ The CHANGELOG.md nit was dropped on 2026-12-27: git history verified the `[0.2.0
 
 #### Phase 100: Fix nits
 
-- [ ] Task 100.110: Close the unclosed `bash` code fence in the CONTRIBUTING.md venv-setup block.
-- [ ] Task 100.120: Adjust the .github/workflows/ci.yml triggers (push runs restricted to `dev`/`main`, or a `concurrency` group whose key normalizes across push and pull_request refs) to remove duplicate "Lint and Test" runs on open PRs.
+- [x] Task 100.110: Close the unclosed `bash` code fence in the CONTRIBUTING.md venv-setup block.
+- [x] Task 100.120: Adjust the .github/workflows/ci.yml triggers (push runs restricted to `dev`/`main`, or a `concurrency` group whose key normalizes across push and pull_request refs) to remove duplicate "Lint and Test" runs on open PRs.
 
 #### Phase 110: Close-out
 
@@ -73,11 +73,15 @@ The CHANGELOG.md nit was dropped on 2026-12-27: git history verified the `[0.2.0
 
 ### Current Status
 
-**As of 2026-12-27**: Planning -- two nits in scope after dropping nit 1 (the CHANGELOG claim was verified accurate at release); no fixes started yet.
+**As of 2026-12-27**: Phase 100 (fix nits) complete -- both nits fixed (CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` plus a normalized `concurrency` group); all phase gates green. Phase 110 (close-out) pending.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 12:20:27.459Z - Phase 100 complete: both nits fixed
+
+Task 100.110: closed the unclosed `bash` fence in CONTRIBUTING.md -- the closing ``` is now the file's final line (fence-marker count is even: 2). Task 100.120: applied BOTH remedies to .github/workflows/ci.yml per the binding user decision -- (1) push runs restricted to the integration branches (`on: push: branches: [dev, main]`, with the unfiltered `pull_request:` trigger kept), and (2) a workflow-level `concurrency` group `${{ github.workflow }}-${{ github.head_ref || github.ref_name }}` with `cancel-in-progress: true`, whose key normalizes across push (`refs/heads/<branch>`) and pull_request (`refs/pull/N/merge`) refs as REQ-003 requires. The jobs block is untouched (single `build` job, 8 steps). Gate evidence: `grep -c '^```' CONTRIBUTING.md` = 2 with the tail inspected (bash block closed); ci.yml parsed with `uv run --frozen --with pyyaml` (pyyaml absent from the frozen env) -- both triggers, the concurrency key, and the jobs structure verified by assertions; `uv run --frozen ruff format --check` (96 files already formatted), `uv run --frozen ruff check` (All checks passed), `uv run --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"` (Ran 128 tests, OK); pylint advisory 9.73/10, no regression vs. previous run. The multi-version matrix (3.11--3.14) was not run locally -- CI covers it.
 
 #### 2026-12-27 12:17:15.895Z - Nit 1 dropped; scope reduced to two nits
 
@@ -94,6 +98,12 @@ GitHub issue #7 was reduced to a brief description that points to this plan. The
 #### 2026-12-27 11:58:40.210Z - Created
 
 Feature drafted from GitHub issue #7 ("docs nits", https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/7). The three nits were verified against the repository on 2026-12-27: CHANGELOG.md line 186 (the 0.2.0 section claims 3.14 CI coverage), CONTRIBUTING.md (the file ends at line 57 inside an unclosed `bash` fence), and .github/workflows/ci.yml line 3 (`on: [push, pull_request]`).
+
+### Decisions Made
+
+#### 2026-12-27 12:20:27.459Z - Task 100.120: apply both remedies to the ci.yml triggers
+
+The user chose BOTH remedies for REQ-003 instead of picking one: push runs are restricted to the integration branches (`dev`, `main`) AND a workflow-level `concurrency` group with a normalized key is added. Rationale: the push restriction halves the runs on open PRs (one instead of two); the concurrency group additionally cancels a stale run when a newer push or PR update lands, and its key (`github.head_ref || github.ref_name`) normalizes across `refs/heads/<branch>` (push) and `refs/pull/N/merge` (pull_request) -- a plain `github.ref` key would not collide across the two event types and would cancel nothing.
 
 ### Related PRs / Commits
 
