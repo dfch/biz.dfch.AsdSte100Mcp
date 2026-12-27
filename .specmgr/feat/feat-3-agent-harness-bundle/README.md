@@ -4,7 +4,7 @@ created: '2026-12-27T09:53:57.379+01:00'
 id: feat-3-agent-harness-bundle
 status: planning
 type: feat
-updated: '2026-12-27T11:27:20.933+01:00'
+updated: '2026-12-27T11:36:42.478+01:00'
 version: 1.0.0
 ---
 
@@ -42,17 +42,17 @@ Port the agent harness deployment mechanism from the sibling repo `biz.dfch.Spec
 
 - [x] ACC-001: for REQ-001 — `git ls-files .opencode/` on the branch lists exactly the two seed files under their scoped paths; the agent file's Deployment note references the bundle install flow and the seeded skill path (`.opencode/skill/ste100-rewrite/SKILL.md`).
 
-- [ ] ACC-002: for REQ-002 — two consecutive runs over an unchanged tree produce a byte-identical `src/biz/dfch/asdste100mcp/data/harness_bundle.json`; the JSON has the required shape with `files` sorted by path and each `sha256` equal to the hex digest of the UTF-8 bytes of its `content`; stray warnings number at most one per stray top-level entry; each usage error exits 2 with one deterministic stderr message and writes nothing.
+- [x] ACC-002: for REQ-002 — two consecutive runs over an unchanged tree produce a byte-identical `src/biz/dfch/asdste100mcp/data/harness_bundle.json`; the JSON has the required shape with `files` sorted by path and each `sha256` equal to the hex digest of the UTF-8 bytes of its `content`; stray warnings number at most one per stray top-level entry; each usage error exits 2 with one deterministic stderr message and writes nothing.
 
-- [ ] ACC-003: for REQ-003 — `asdste100-mcp` (no args), `asdste100-mcp --transport sse --host localhost --port 8000`, and the `--file`/`--rules-file`/env-var invocations behave exactly as before (server starts); `asdste100-mcp harness-bundle` regenerates the bundle; `--help` lists both surfaces.
+- [x] ACC-003: for REQ-003 — `asdste100-mcp` (no args), `asdste100-mcp --transport sse --host localhost --port 8000`, and the `--file`/`--rules-file`/env-var invocations behave exactly as before (server starts); `asdste100-mcp harness-bundle` regenerates the bundle; `--help` lists both surfaces.
 
-- [ ] ACC-004: for REQ-004 — an MCP client listing resources sees `asdste100://harness-bundle` (`application/json`); reading it returns the on-disk bundle byte-identically and the returned text `json.loads`-parses.
+- [x] ACC-004: for REQ-004 — an MCP client listing resources sees `asdste100://harness-bundle` (`application/json`); reading it returns the on-disk bundle byte-identically and the returned text `json.loads`-parses.
 
-- [ ] ACC-005: for REQ-005 — a built wheel / non-editable install contains `biz/dfch/asdste100mcp/data/harness_bundle.json`, reachable via `importlib.resources`.
+- [x] ACC-005: for REQ-005 — a built wheel / non-editable install contains `biz/dfch/asdste100mcp/data/harness_bundle.json`, reachable via `importlib.resources`.
 
-- [ ] ACC-006: for REQ-006 — the pre-commit hook passes on a clean tree and fails when the bundle drifts; the CI parity step runs the same regenerate + diff check on one matrix leg; `pre-commit` is in the dev extra and `uv.lock` is refreshed (`uv sync --frozen --all-extras` succeeds).
+- [x] ACC-006: for REQ-006 — the pre-commit hook passes on a clean tree and fails when the bundle drifts; the CI parity step runs the same regenerate + diff check on one matrix leg; `pre-commit` is in the dev extra and `uv.lock` is refreshed (`uv sync --frozen --all-extras` succeeds).
 
-- [ ] ACC-007: for REQ-007 — the unittest suite covers all pinned behaviors and passes on Python 3.11, 3.12, and 3.13.
+- [x] ACC-007: for REQ-007 — the unittest suite covers all pinned behaviors and passes on Python 3.11, 3.12, and 3.13.
 
 - [ ] ACC-008: for REQ-008 — README, AGENTS.md, and CHANGELOG carry the documented updates; `server.json` is unchanged.
 
@@ -136,13 +136,13 @@ This repo's specifics:
 
 #### Phase 110: Bundle mechanism
 
-- [ ] Task 110.100: Generator module `src/biz/dfch/asdste100mcp/harness_bundle.py` (`[cli]`-only, no `mcp` import): deterministic generator + `INSTRUCTIONS` protocol constant; restructure `cli.py` (callback with the existing server options + `app.command()(harness_bundle)`); add `"data/*.json"` to pyproject package-data; run the command and commit the generated `data/harness_bundle.json`.
+- [x] Task 110.100: Generator module `src/biz/dfch/asdste100mcp/harness_bundle.py` (`[cli]`-only, no `mcp` import): deterministic generator + `INSTRUCTIONS` protocol constant; restructure `cli.py` (callback with the existing server options + `app.command()(harness_bundle)`); add `"data/*.json"` to pyproject package-data; run the command and commit the generated `data/harness_bundle.json`.
 
-- [ ] Task 110.110: Resource `resources/harness_bundle.py` (`asdste100://harness-bundle`) + registration in `resources/__init__.py`.
+- [x] Task 110.110: Resource `resources/harness_bundle.py` (`asdste100://harness-bundle`) + registration in `resources/__init__.py`.
 
-- [ ] Task 110.120: Tests: generator contract, file-count pin, drift pin, resource, CLI dispatch (unittest, `tests/` layout).
+- [x] Task 110.120: Tests: generator contract, file-count pin, drift pin, resource, CLI dispatch (unittest, `tests/` layout).
 
-- [ ] Task 110.130: Drift guards: first `.pre-commit-config.yaml` + `asdste100-harness-bundle` hook; CI parity step on one matrix leg; `pre-commit` in the dev extra; regenerate `uv.lock` (`uv lock`) so `uv sync --frozen --all-extras` keeps working.
+- [x] Task 110.130: Drift guards: first `.pre-commit-config.yaml` + `asdste100-harness-bundle` hook; CI parity step on one matrix leg; `pre-commit` in the dev extra; regenerate `uv.lock` (`uv lock`) so `uv sync --frozen --all-extras` keeps working.
 
 #### Phase 120: Documentation and wrap-up
 
@@ -158,7 +158,7 @@ This repo's specifics:
 
 ### Current Status
 
-**As of 2026-12-27**: Phase 100 complete — Deployment note adapted to the bundle install flow; awaiting orchestrator verification and commit.
+**As of 2026-12-27**: Phase 110 complete — generator module, CLI callback restructure, `asdste100://harness-bundle` resource, test suite (file-count + drift pins included), pre-commit drift hook, and CI parity step all implemented; bundle generated and all gates green on 3.11/3.12/3.13; awaiting orchestrator verification and commit.
 
 ### Blockers
 
@@ -167,6 +167,10 @@ This repo's specifics:
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T11:32:02.000+01:00 - Phase 110 complete
+
+Tasks 110.100–110.130 done. New `src/biz/dfch/asdste100mcp/harness_bundle.py` (`[cli]`-only, no `mcp` import): deterministic generator (`generate_bundle_text`, `harness_bundle` command), bounded stray warnings (one per stray top-level entry carrying its recursive markdown count), the `INSTRUCTIONS` install-protocol constant adapted from SpecMgr (six steps, `customize-opencode` config-root step, plural-variant handling, byte-exact writes, sha256 skip/ask/verify, per-file report, never touch `opencode.json`, README "Add to OpenCode" reference), usage errors exit 2 with one deterministic stderr message and nothing written, LF output with parent-directory creation. `cli.py` restructured to `@app.callback(invoke_without_command=True)` carrying the server options verbatim (envvar bindings, defaults, the `-h` host alias) with `app.command()(harness_bundle)`; the no-args server surface is unchanged. New `resources/harness_bundle.py` (`asdste100://harness-bundle`, `application/json`, fresh `importlib.resources` read per call, fail-fast `json.loads`, raw text returned unchanged) registered in `resources/__init__.py`; `server.py` untouched. `pyproject.toml`: `"data/*.json"` package-data + `pre-commit` dev extra; `uv.lock` regenerated. Generated `src/biz/dfch/asdste100mcp/data/harness_bundle.json` (2 files, the seed tree). Tests: `tests/test_harness_bundle.py` (generator contract, file-count pin = 2, drift pin, exclusions, stray-warning boundedness, usage errors, directory creation, silent skip), `tests/resources/test_harness_bundle.py` (byte-identical + parseable), `tests/test_cli.py` (help lists both surfaces, no-args callback starts the server via a mocked `mcp.run`, `harness-bundle` dispatches and generates). First-ever `.pre-commit-config.yaml` with the `asdste100-harness-bundle` hook; CI parity step on the 3.13 matrix leg. Suite green on 3.11/3.12/3.13 (125 tests); ruff format/check green; pre-commit hook passes clean and fails on simulated drift. Uncommitted in the working tree for orchestrator review.
 
 #### 2026-12-27 11:26:17.000+01:00 - Phase 100 complete
 
@@ -191,6 +195,14 @@ Plan drafted from the examination of the SpecMgr mechanism (feat-167 Phase 130 r
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T11:32:02.000+01:00 - Phase 110 implementation choices
+
+- The unwritable-output usage-error test blocks the output path with a regular file (the `data/` directory path created as a plain file) instead of the reference's `chmod 0o555` + root skip: deterministic and works even when the suite runs as root.
+
+- The pre-commit hook and the CI parity step use plain `uv run --frozen asdste100-mcp harness-bundle` (no `--all-extras`, no Python pin): the generator needs only the runtime dependencies, and `json.dumps` output is byte-stable across 3.11–3.13, so the parity leg needs no version pin (unlike SpecMgr's docs steps).
+
+(User-directed phase scope; details in the Phase 110 completion entry under Updates.)
 
 #### 2026-12-27 10:00:00.000+01:00 - Port decisions A/B/C
 

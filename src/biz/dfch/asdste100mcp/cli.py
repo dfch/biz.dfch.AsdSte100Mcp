@@ -74,6 +74,13 @@ Environment variables (all optional, CLI flags take precedence):
 ``ASDSTE100_MCP_RULES_FILES``
     Colon-separated list of additional rules files.  The ``--rules-file``
     CLI flag is merged with this list (duplicates are removed).
+
+The ``harness-bundle`` subcommand (feat-3-agent-harness-bundle) is the
+second surface of this CLI: it regenerates the committed package-data
+harness bundle from the repo-root ``.opencode/`` tree (see
+``harness_bundle.py``).  With no subcommand the server starts exactly as
+documented above (the callback restructure keeps the no-args surface
+byte-identical).
 """
 
 import os
@@ -84,6 +91,7 @@ from typing import Annotated, Optional
 import typer
 from dotenv import find_dotenv, load_dotenv
 
+from .harness_bundle import harness_bundle
 from .server import mcp
 from .settings import Factory
 
@@ -131,8 +139,9 @@ def _warn_on_public_binding(host: str) -> None:
         )
 
 
-@app.command()
-def serve(  # pylint: disable=R0913,R0917
+@app.callback(invoke_without_command=True)
+def callback(  # pylint: disable=R0913,R0917
+    ctx: typer.Context,
     transport: Annotated[
         str,
         typer.Option(
@@ -196,6 +205,9 @@ def serve(  # pylint: disable=R0913,R0917
     ] = None,
 ) -> None:
     """Start the ASD-STE100 MCP server."""
+    if ctx.invoked_subcommand is not None:
+        return
+
     if env_file is not None:
         if not env_file.exists():
             typer.echo(f"ERROR: --env file not found: '{env_file}'", err=True)
@@ -209,6 +221,11 @@ def serve(  # pylint: disable=R0913,R0917
         mcp.run(transport="sse", host=host, port=port)
     else:
         mcp.run(transport="stdio")
+
+
+# The generator command registers here (feat-3-agent-harness-bundle, REQ-003):
+# the module is `[cli]`-only, so the app object stays in cli.py.
+app.command()(harness_bundle)
 
 
 if __name__ == "__main__":
