@@ -562,26 +562,26 @@ class ReleaseShReleaseNotesTestCase(ReleaseShGateTestCase):
         self.assertIn("already set — nothing to do", result.stdout)
         self.assertEqual(self._patch_calls(), [])
 
-    def test_release_notes_dies_with_single_asset(self) -> None:
-        """A release carrying only one of the two expected assets (sdist,
-        wheel) is incomplete; the stage dies before any PATCH."""
+    def test_release_notes_dies_when_sdist_missing(self) -> None:
+        """A release missing an expected asset (wheel only, no sdist) is
+        incomplete; the stage dies before any PATCH."""
         repo = self._notes_repo(body="", assets=[{"name": "pkg.whl"}])
         result = self.run_release("stage_release_notes 0.9.9", git_repo=repo)
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("expected at least the sdist + wheel", result.stderr)
+        self.assertIn("missing an expected asset (sdist: 0, wheel: 1)", result.stderr)
         self.assertEqual(self._patch_calls(), [])
 
-    def test_status_flags_few_assets(self) -> None:
-        """`status` flags a release with fewer than the two expected assets
-        (sdist, wheel), and does not flag one with both."""
+    def test_status_flags_missing_expected_assets(self) -> None:
+        """`status` flags a release missing an expected asset (sdist, wheel),
+        and does not flag one with both."""
         repo = self._notes_repo(body="", assets=[{"name": "pkg.whl"}])
         (repo / "pyproject.toml").write_text('[project]\nname = "pkg"\nversion = "0.9.9"\n')
         _git(["add", "."], repo)
         _git(["-c", "user.email=test@test", "-c", "user.name=test", "commit", "-m", "c3"], repo)
         result = self.run_release("stage_status 0.9.9", git_repo=repo)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("fewer than the expected 2 assets", result.stdout)
+        self.assertIn("expected asset missing (sdist: 0, wheel: 1)", result.stdout)
 
         self.write_state(
             "release.json",
@@ -597,7 +597,7 @@ class ReleaseShReleaseNotesTestCase(ReleaseShGateTestCase):
         )
         result = self.run_release("stage_status 0.9.9", git_repo=repo)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("fewer than the expected 2 assets", result.stdout)
+        self.assertNotIn("expected asset missing", result.stdout)
 
     def test_release_notes_rejects_second_positional(self) -> None:
         """A name-text positional is no longer accepted: the generic
@@ -1393,11 +1393,12 @@ class ReleaseShBranchCleanupTestCase(ReleaseShCloseoutGateTestCase):
 
 
 class ReleaseShCommitPushTestCase(unittest.TestCase):
-    """Static pins over `scripts/release.sh`: the release commit's push to
-    `dev` is the plain `git push origin dev` (this repository has no
+    """Static pins over `scripts/release.sh`: the release commit's pushes to
+    `dev` are the plain `git push origin dev` (this repository has no
     pre-push corpus-sweep hook to skip — the SpecMgr original carried a
-    `SKIP=specmgr-corpus-sweep` there), and the only push to `dev` anywhere
-    in the file is that one."""
+    `SKIP=specmgr-corpus-sweep` there): the resume branch (a committed but
+    unpushed release commit) and the normal path — and those two are the
+    only pushes to `dev` anywhere in the file."""
 
     DEV_PUSH = "git push origin dev"
 
@@ -1409,11 +1410,13 @@ class ReleaseShCommitPushTestCase(unittest.TestCase):
         end = lines.index("}", start)
         return lines[start : end + 1]
 
-    def test_stage_commit_push_pushes_dev_exactly_once(self) -> None:
+    def test_stage_commit_push_pushes_only_plain_dev(self) -> None:
+        """The stage's pushes are exactly the plain `git push origin dev` —
+        the resume branch and the normal path, no other form."""
         body = self._function_body(RELEASE_SH.read_text(encoding="utf-8"), "stage_commit_push")
         pushes = [line.strip() for line in body if "git push" in line and not line.strip().startswith("#")]
 
-        self.assertEqual(pushes, [self.DEV_PUSH])
+        self.assertEqual(pushes, [self.DEV_PUSH, self.DEV_PUSH])
 
     #: A `git push` and its arguments up to the end of the shell command (a newline, `;`, `&`,
     #: `|`, a closing parenthesis or a comment), so `... && git push origin main && git checkout
@@ -1447,6 +1450,8 @@ class ReleaseShCommitPushTestCase(unittest.TestCase):
         ]
 
     def test_the_dev_push_matcher(self) -> None:
+        """The matcher itself: push forms that update `dev` (counted) versus
+        pushes to other refs, deletions, and non-push lines (ignored)."""
         pushes_to_dev = (
             "git push origin dev",
             'git push -q "$remote" HEAD:dev',
@@ -1473,10 +1478,12 @@ class ReleaseShCommitPushTestCase(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(self._dev_pushes(line), [])
 
-    def test_only_one_push_to_dev_in_the_file(self) -> None:
+    def test_only_plain_dev_pushes_in_the_file(self) -> None:
+        """The file-wide pin: every push to `dev` in the script is the plain
+        `git push origin dev` (the resume branch and the normal path)."""
         dev_pushes = self._dev_pushes(RELEASE_SH.read_text(encoding="utf-8"))
 
-        self.assertEqual(dev_pushes, [self.DEV_PUSH])
+        self.assertEqual(dev_pushes, [self.DEV_PUSH, self.DEV_PUSH])
 
 
 class ReleaseShChangelogTestCase(ReleaseShGateTestCase):
@@ -1606,3 +1613,190 @@ class ReleaseShChangelogTestCase(ReleaseShGateTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("[dry-run] would move the [Unreleased] content", result.stdout)
         self.assertEqual(text, self.CURATED_CHANGELOG)
+
+    def test_changelog_post_tag_rerun_keeps_links(self) -> None:
+        """Once the new tag is reachable, `latest_tag` resolves to v<v>
+        itself — the re-run keeps the existing links instead of rewriting
+        [v] to a self-compare (the post-tag degeneration guard)."""
+        final_links = (
+            "# Changelog\n"
+            "\n"
+            "## [Unreleased]\n"
+            "\n"
+            "## [0.9.9] - 2026-01-02\n"
+            "\n"
+            "### Added\n"
+            "\n"
+            "- a change\n"
+            "\n"
+            "[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.9.9...HEAD\n"
+            "[0.9.9]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.9.8...v0.9.9\n"
+        )
+        repo = self.make_changelog_repo(final_links, tag_prev=False)
+        _git(["tag", "v0.9.9"], repo)
+        result = self.run_release("stage_changelog 0.9.9", git_repo=repo)
+        text = (repo / "CHANGELOG.md").read_text()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("keeping the existing [0.9.9] link", result.stdout)
+        self.assertEqual(text, final_links)
+        self.assertNotIn("compare/v0.9.9...v0.9.9", text)
+
+
+class ReleaseShBumpCommitPushTestCase(ReleaseShGateTestCase):
+    """Functional fixture-repo tests for the `bump` and `commit-push` stages
+    (the plan's REQ-003 pins: the bump stage's version-line-only `uv.lock`
+    assertion, the three-file commit assertion, and the commit-push resume
+    branch for a committed-but-not-pushed release commit). The fake `uv`
+    answers `uv lock` by mirroring the pyproject version into uv.lock; the
+    `lock_multiline` state file makes it simulate a dependency change as
+    well (the failure path)."""
+
+    def setUp(self):
+        """Add the fake `uv` shim (`uv lock` mirrors the pyproject version
+        into uv.lock; any other `uv` invocation succeeds)."""
+        super().setUp()
+        uv = self.shim_dir / "uv"
+        uv.write_text(
+            "#!/usr/bin/env bash\n"
+            'if [ "$1" = "lock" ] && [ "$2" != "--check" ]; then\n'
+            "  v=$(grep -m1 '^version = \"' pyproject.toml | sed 's/^version = \"//; s/\"$//')\n"
+            '  sed -i "s/^version = \\"[^\\"]*\\"/version = \\"$v\\"/" uv.lock\n'
+            '  if [ -f "$RELEASE_TEST_STATE/lock_multiline" ]; then echo "# dependency change" >>uv.lock; fi\n'
+            "fi\n"
+            "exit 0\n"
+        )
+        os.chmod(uv, 0o755)
+
+    def _bump_repo(self) -> Path:
+        """A fixture repo on `dev` with a bare origin, carrying pyproject.toml
+        and uv.lock at 0.9.8 (the pre-bump state)."""
+        bare = self.tmp / "origin.git"
+        repo = self.tmp / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True, env=clean_git_env())
+        _git(["init"], repo)
+        _git(["checkout", "-B", "dev"], repo)
+        (repo / "pyproject.toml").write_text('[project]\nname = "biz-dfch-asdste100mcp"\nversion = "0.9.8"\n')
+        (repo / "uv.lock").write_text('version = "0.9.8"\n')
+        _git(["add", "."], repo)
+        _git(["-c", "user.email=test@test", "-c", "user.name=test", "commit", "-m", "c1"], repo)
+        _git(["remote", "add", "origin", str(bare)], repo)
+        _git(["push", "origin", "dev"], repo)
+        return repo
+
+    def _make_release_commit(self, repo: Path, message: str = "chore(release): bump version to v0.9.9") -> str:
+        """Apply the release commit manually (bump the three files, commit);
+        returns its sha. origin/dev stays at the pre-release state unless the
+        caller pushes."""
+        (repo / "pyproject.toml").write_text('[project]\nname = "biz-dfch-asdste100mcp"\nversion = "0.9.9"\n')
+        (repo / "uv.lock").write_text('version = "0.9.9"\n')
+        (repo / "CHANGELOG.md").write_text("# Changelog\n\n## [0.9.9] - 2026-01-02\n\n### Added\n\n- a change\n")
+        _git(["add", "."], repo)
+        _git(["-c", "user.email=test@test", "-c", "user.name=test", "commit", "-m", message], repo)
+        return _git(["rev-parse", "HEAD"], repo)
+
+    def test_bump_happy_path_lock_diff_is_version_line_only(self) -> None:
+        """The bump stage sets the pyproject version, runs `uv lock`, accepts
+        a lock diff that is exactly the version line, and pins its info lines."""
+        repo = self._bump_repo()
+        result = self.run_release("stage_bump 0.9.9", git_repo=repo)
+        pyproject = (repo / "pyproject.toml").read_text()
+        lock = (repo / "uv.lock").read_text()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('version = "0.9.9"', pyproject)
+        self.assertIn('version = "0.9.9"', lock)
+        self.assertIn("pyproject.toml: 0.9.8 -> 0.9.9", result.stdout)
+        self.assertIn("uv.lock: only the biz-dfch-asdste100mcp version entry changed", result.stdout)
+        self.assertIn("bump: done (0.9.9)", result.stdout)
+
+    def test_bump_dies_when_lock_diff_is_not_version_line_only(self) -> None:
+        """A `uv lock` result with a multi-line diff (a simulated dependency
+        change) stops the bump stage with the actionable message."""
+        repo = self._bump_repo()
+        self.write_state("lock_multiline", "")
+        result = self.run_release("stage_bump 0.9.9", git_repo=repo)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("uv.lock diff is not exactly the version line", result.stderr)
+        self.assertIn("inspect 'git diff uv.lock'", result.stderr)
+
+    def test_bump_refuses_when_already_at_target(self) -> None:
+        """The double-bump guard: pyproject already carries the target."""
+        repo = self._bump_repo()
+        result = self.run_release("stage_bump 0.9.8", git_repo=repo)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("already carries 0.9.8", result.stderr)
+
+    def test_commit_push_dies_on_unrelated_dirty_file(self) -> None:
+        """The three-file commit assertion: an unrelated dirty tracked file
+        stops the stage before any add/commit (no release commit is made)."""
+        repo = self._bump_repo()
+        (repo / "pyproject.toml").write_text('[project]\nname = "biz-dfch-asdste100mcp"\nversion = "0.9.9"\n')
+        (repo / "unrelated.txt").write_text("x\n")
+        _git(["add", "."], repo)
+        _git(["-c", "user.email=test@test", "-c", "user.name=test", "commit", "-m", "c2"], repo)
+        (repo / "unrelated.txt").write_text("changed\n")
+
+        result = self.run_release("stage_commit_push 0.9.9", git_repo=repo)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unexpected working-tree change: unrelated.txt", result.stderr)
+        self.assertEqual(_git(["log", "-1", "--format=%s"], repo), "c2")
+
+    def test_commit_push_fast_path_when_already_pushed(self) -> None:
+        """The idempotent fast path: the release commit is HEAD and already
+        on origin/dev — the stage only waits for the CI run (pinned green)."""
+        repo = self._bump_repo()
+        head = self._make_release_commit(repo)
+        _git(["push", "origin", "dev"], repo)
+        self.write_state(
+            "run_list.json",
+            json.dumps([self.lint_test_run(head, status="completed", conclusion="success")]),
+        )
+        self.write_run_fixtures(100)
+
+        result = self.run_release("stage_commit_push 0.9.9", git_repo=repo)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("release commit already made and pushed — waiting for CI", result.stdout)
+
+    def test_commit_push_resume_pushes_unpushed_release_commit(self) -> None:
+        """The resume branch: the release commit exists locally with a clean
+        tree but origin/dev is still behind (a failed push) and an ancestor
+        of HEAD — the stage pushes only, then waits for CI."""
+        repo = self._bump_repo()
+        head = self._make_release_commit(repo)
+        self.write_state(
+            "run_list.json",
+            json.dumps([self.lint_test_run(head, status="completed", conclusion="success")]),
+        )
+        self.write_run_fixtures(100)
+
+        result = self.run_release("stage_commit_push 0.9.9", git_repo=repo)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("release commit already made locally — pushing only", result.stdout)
+        self.assertEqual(_git(["rev-parse", "origin/dev"], repo), head)
+
+    def test_commit_push_resume_dies_on_diverged_dev(self) -> None:
+        """The resume branch's guard: a concurrent push moved origin/dev off
+        the release commit's ancestry — the stage refuses with an actionable
+        message instead of clobbering."""
+        repo = self._bump_repo()
+        self._make_release_commit(repo)
+        c1 = _git(["rev-parse", "HEAD~1"], repo)
+        tree = _git(["rev-parse", f"{c1}^{{tree}}"], repo)
+        concurrent = _git(
+            ["-c", "user.email=test@test", "-c", "user.name=test", "commit-tree", tree, "-p", c1, "-m", "concurrent"],
+            repo,
+        )
+        _git(["update-ref", "refs/remotes/origin/dev", concurrent], repo)
+
+        result = self.run_release("stage_commit_push 0.9.9", git_repo=repo)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("dev diverged", result.stderr)
+        self.assertIn("integrate origin/dev manually", result.stderr)

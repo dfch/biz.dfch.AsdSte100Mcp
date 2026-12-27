@@ -43,7 +43,7 @@ needed, it is an exception to this SOP and must be recorded in its
 publishing, the `server.json` version patch).
 
 This procedure assumes a working checkout of this repository on the `dev`
-branch with `git`, `uv`, and an authenticated `gh` CLI on the `PATH`
+branch with `git`, `uv`, `jq`, and an authenticated `gh` CLI on the `PATH`
 (`gh` 2.46.0 in this environment — see Safety and Precautions for the
 version note). The nine procedure steps map one-to-one onto the stages of
 `scripts/release.sh`, which execute in this order: `resolve` → `precheck` →
@@ -187,8 +187,9 @@ gate (Step 6), and adjudicate any exception.
   closing too fast hits "can't be closed because it was already merged".
   The close helper reads the PR state through a bounded retry (5 attempts,
   3 s apart), skips the close when the state is `merged`/`closed`, and
-  re-verifies the state once before treating a failed close as real —
-  keyed on the state (ground truth), never on `gh`'s error text.
+  re-verifies the state with a bounded read budget (3 attempts, 3 s apart)
+  before treating a failed close as real — keyed on the state (ground
+  truth), never on `gh`'s error text.
 - **Transient publication failures are rerun on the same tag.** If a
   publish job fails from an external outage (e.g. a TestPyPI 5xx) with
   nothing uploaded, re-running the failed jobs on the SAME tag is a
@@ -249,8 +250,9 @@ in-flight run, polling every 30 s) — filtered to the workflow name
 "Lint and Test" and the `push` event, which keeps dependabot and
 `pull_request` runs out of the gate; (d) the tag `vX.Y.Z` exists neither
 locally nor on `origin`; (e) `uv lock --check` passes, i.e. `uv.lock` is
-in sync with `pyproject.toml` before the bump; (f) the `uv` and `gh` CLIs
-are present and `gh` is authenticated; (g) the feat closeout gate — every
+in sync with `pyproject.toml` before the bump; (f) the `uv`, `gh`, and `jq` CLIs
+are present and `gh` is authenticated (the script runs this tool check
+first — fail-fast, before sub-item (a)); (g) the feat closeout gate — every
 `.specmgr/feat/feat-*/` folder whose implementation merged into the
 current release window (`vPrev..HEAD`, `vPrev` the latest tag reachable
 from `dev` (`git describe --tags --abbrev=0`); with no tag at all the

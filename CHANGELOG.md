@@ -25,8 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   3.13 matrix leg; `pre-commit` added to the `dev` extra.
 - Release machinery: the staged `scripts/release.sh` (idempotent stages —
   resolve, precheck, bump, changelog, commit-push, pr-create, pr-merge,
-  tag-push, publish-wait, release-notes, status — with `--dry-run` and a
-  fake-`gh` test suite), the `/release` OpenCode command (ships in the agent
+  tag-push, publish-wait, release-notes, status, and the `all` chain —
+  with `--dry-run` and a fake-`gh` test suite), the `/release` OpenCode command (ships in the agent
   harness bundle, which now carries three files), and the release SOP (the
   repository's first `sop` document, under `docs/sop/en/`). The release
   commit is documented as exactly three files — `pyproject.toml`, `uv.lock`,

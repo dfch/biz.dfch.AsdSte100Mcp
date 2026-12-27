@@ -202,6 +202,10 @@ update_compare_links() {
     info "changelog links: no prior tag reachable — compare-link maintenance skipped"
     return 0
   fi
+  if [ "$vprev" = "v$v" ]; then
+    info "changelog links: v$v is already the latest reachable tag (post-tag re-run) — keeping the existing [${v}] link"
+    return 0
+  fi
   if [ "$DRY_RUN" -eq 1 ]; then
     info "[dry-run] would repoint [Unreleased] to ${GITHUB_COMPARE_BASE}/v${v}...HEAD and set [${v}] to ${GITHUB_COMPARE_BASE}/${vprev}...v${v}"
     return 0
@@ -969,6 +973,25 @@ stage_commit_push() {
     return 0
   fi
 
+  # Resume branch: the release commit exists locally with a clean tree but
+  # is not on origin/dev — the push failed (network blip, expired auth, a
+  # concurrent dev push). Push only when origin/dev is an ancestor of HEAD
+  # (the transient case); refuse when the tips diverged.
+  if [ "$(git log -1 --format=%s)" = "$msg" ] && [ -z "$(dirty_files)" ] && [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/dev)" ]; then
+    if ! git merge-base --is-ancestor origin/dev HEAD; then
+      die "dev diverged: origin/dev carries commits not in local HEAD and the release commit is unpushed — integrate origin/dev manually, then re-run: $0 commit-push v$v"
+    fi
+    if [ "$DRY_RUN" -eq 1 ]; then
+      info "[dry-run] would push the local release commit to dev (committed, not pushed)"
+      return 0
+    fi
+    info "commit-push: release commit already made locally — pushing only"
+    git push origin dev
+    info "release commit pushed to dev"
+    wait_for_dev_ci
+    return 0
+  fi
+
   [ "$(current_version)" = "$v" ] || die "pyproject.toml does not carry $v — run the bump stage first"
   local f
   for f in $(dirty_files); do
@@ -1026,7 +1049,9 @@ stage_pr_create() {
   fi
 
   wait_for_pr_checks "$pr_num"
-  info "pr-create: done — PR $pr_url is green. Merge gate: present this PR to the maintainer, then run: $0 pr-merge $v"
+  local head_sha
+  head_sha=$(gh pr view "$pr_url" --json headRefOid --jq .headRefOid 2>/dev/null || true)
+  info "pr-create: done — PR $pr_url is green (head ${head_sha:-unknown}). Merge gate: present this PR to the maintainer, then run: $0 pr-merge $v"
 }
 
 stage_pr_merge() {
@@ -1163,14 +1188,16 @@ stage_release_notes() {
   #
   # The release is read and updated through `gh api` (the version-agnostic
   # call sites kept from the SpecMgr original).
-  local rel url assets
+  local rel url sdist wheel
   rel=$(gh api repos/{owner}/{repo}/releases/tags/v$v 2>/dev/null) || die "GitHub Release v$v not found — the publish run's 'Make GitHub Release' job may have failed; check it before proceeding"
   url=$(jq -r '.html_url // empty' <<<"$rel" 2>/dev/null || true)
   [ -n "$url" ] || die "cannot read the GitHub Release v$v URL from the API response"
-  assets=$(jq '.assets | length' <<<"$rel" 2>/dev/null || echo 0)
   # This repo's "Make GitHub Release" job attaches the sdist and the wheel
-  # from dist/ (no SPDX listing — no reuse machinery here).
-  [ "$assets" -ge 2 ] || die "GitHub Release v$v has $assets asset(s); expected at least the sdist + wheel — re-run the publish run's 'Make GitHub Release' job"
+  # from dist/ (no SPDX listing — no reuse machinery here): check the asset
+  # identities, not just the count.
+  sdist=$(jq '[.assets[]? | select(.name | endswith(".tar.gz"))] | length' <<<"$rel" 2>/dev/null || echo 0)
+  wheel=$(jq '[.assets[]? | select(.name | endswith(".whl"))] | length' <<<"$rel" 2>/dev/null || echo 0)
+  { [ "$sdist" -ge 1 ] && [ "$wheel" -ge 1 ]; } || die "GitHub Release v$v is missing an expected asset (sdist: $sdist, wheel: $wheel) — the 'Make GitHub Release' job attaches the sdist + wheel; re-run it"
 
   local section
   section=$(extract_changelog_section "$v")
@@ -1283,13 +1310,15 @@ stage_status() {
   printf '  [%s] publish       %s\n' "$mark" "$detail"
 
   # 7. release notes (via `gh api` — the version-agnostic call site)
-  local rel assets notes_ok
+  local rel assets sdist wheel notes_ok
   rel=$(gh api repos/{owner}/{repo}/releases/tags/v$v 2>/dev/null) || rel=""
   if [ -n "$rel" ]; then
     assets=$(jq '.assets | length' <<<"$rel" 2>/dev/null || echo 0)
+    sdist=$(jq '[.assets[]? | select(.name | endswith(".tar.gz"))] | length' <<<"$rel" 2>/dev/null || echo 0)
+    wheel=$(jq '[.assets[]? | select(.name | endswith(".whl"))] | length' <<<"$rel" 2>/dev/null || echo 0)
     notes_ok=$(jq -r '.body // ""' <<<"$rel" 2>/dev/null || true)
     if [ "$notes_ok" = "$(extract_changelog_section "$v")" ]; then mark="x"; detail="release exists ($assets assets), notes set"; else mark="!"; detail="release exists ($assets assets), notes NOT yet set"; fi
-    if [ "$assets" -lt 2 ]; then mark="!"; detail="$detail, fewer than the expected 2 assets (sdist + wheel)"; fi
+    if [ "$sdist" -lt 1 ] || [ "$wheel" -lt 1 ]; then mark="!"; detail="$detail, expected asset missing (sdist: $sdist, wheel: $wheel)"; fi
   else
     mark=" "; detail="no GitHub Release yet"
   fi
@@ -1353,9 +1382,7 @@ main() {
     status) stage_status "$VERSION_ARG" ;;
     all) stage_all "$VERSION_ARG" ;;
     help|-h|--help) usage ;;
-    *) die "unknown stage: $stage"
-      usage
-    ;;
+    *) die "unknown stage: $stage (see '$0 help')" ;;
   esac
 }
 
