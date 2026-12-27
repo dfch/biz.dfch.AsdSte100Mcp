@@ -32,6 +32,7 @@ Pre-existing documentation and CI nits surfaced during feat-4 (Python 3.14 defau
 
 - The venv-setup code fence in CONTRIBUTING.md (the file ends inside an unclosed `bash` block).
 - The trigger configuration of .github/workflows/ci.yml (`on: [push, pull_request]`).
+- The AGENTS.md CI-trigger bullet, updated in the post-implementation review remediation follow-up (2026-12-27) to match the new ci.yml triggers (review-driven scope addition).
 
 #### Explicitly Out Of Scope
 
@@ -52,7 +53,9 @@ Pre-existing documentation and CI nits surfaced during feat-4 (Python 3.14 defau
 
 ### Design Notes
 
-The fix choice for REQ-003 was resolved on 2026-12-27: the user chose BOTH remedies for ci.yml -- push runs limited to the integration branches (`dev`, `main` -- the repo's branch strategy) AND a workflow-level `concurrency` group -- and both were implemented in Phase 100 (commit 7b30125). Rationale for taking both: the push restriction halves the runs on open PRs (one instead of two); the concurrency group additionally cancels a stale run when a newer push or PR update lands, and its key (`github.head_ref || github.ref_name`) normalizes across `refs/heads/<branch>` (push) and `refs/pull/N/merge` (pull_request) -- a plain `github.ref` key would not collide across the two event types and would cancel nothing.
+The fix choice for REQ-003 was resolved on 2026-12-27: the user chose BOTH remedies for ci.yml -- push runs limited to the integration branches (`dev`, `main` -- the repo's branch strategy) AND a workflow-level `concurrency` group -- and both were implemented in Phase 100 (commit 7b30125). Rationale for taking both: the push restriction halves the runs on open PRs (one instead of two); the concurrency group additionally cancels a stale run when a newer push or PR update lands. Its key (`github.head_ref || github.ref_name`) uses SHORT ref names -- `github.head_ref` on pull_request, `github.ref_name` on push (e.g., `feat-7-doc-nits`, `dev`) -- not full refs (`refs/pull/N/merge`, `refs/heads/<branch>`). The collision property holds because a push to a branch and a PR whose head branch is the same produce the same key (e.g., `Lint and Test-dev`); a plain `github.ref` key, which carries full refs, would not collide across the two event types and would cancel nothing.
+
+Accepted coverage trade-off: with push restricted to `dev`/`main`, a feature-branch push with no open PR triggers no CI (previously every branch push ran it); feature work is guarded by the local gates until a PR is opened, whose `pull_request` run covers it -- consistent with the repo's branch strategy and the recorded both-remedies decision.
 
 The CHANGELOG.md nit was dropped on 2026-12-27: git history verified the `[0.2.0]` claim accurate at release (55afbea added the line and the 3.14 matrix entry together; tag `v0.2.0` contains that commit; fa08285 removed 3.14 the next day; PR #5 re-added it on 2026-12-27), so there is nothing to fix. REQ-001, ACC-001, and Task 100.100 were removed; their numbers are left as gaps per the numbering convention.
 
@@ -71,11 +74,15 @@ The CHANGELOG.md nit was dropped on 2026-12-27: git history verified the `[0.2.0
 
 ### Current Status
 
-**As of 2026-12-27**: Done — PR #8 merged into dev (df40c73). Phase 100 (fix nits) done -- both nits fixed (CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` plus a normalized `concurrency` group). Phase 110 (close-out) done -- ACC-002 and ACC-003 verified and ticked, GitHub issue #7 closed, Design Notes corrected. Feature closed.
+**As of 2026-12-27**: Done — PR #8 merged into dev (df40c73). Phase 100 (fix nits) done -- both nits fixed (CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` plus a normalized `concurrency` group). Phase 110 (close-out) done -- ACC-002 and ACC-003 verified and ticked, GitHub issue #7 closed, Design Notes corrected. Feature closed. The post-implementation review remediation (AGENTS.md CI-trigger sync + plan notes) is being landed via follow-up branch `feat-7-doc-nits-remediation`.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 13:49:10.575Z - Review remediation follow-up
+
+Post-implementation review of PR #8 returned the verdict "ready to merge" (no errors), with documentation-sync nits. The remediation was first prepared in commit 8e86e5b on branch `feat-7-doc-nits`, but that commit was orphaned when PR #8 merged into dev (2026-12-27 13:32:50Z, merge df40c73), and its plan-README rewrite conflicts with the close-out commit 753cdd2, which set the plan to its done state. This branch (`feat-7-doc-nits-remediation`, based on dev) re-applies the still-valuable deltas on top of the done-state plan: the AGENTS.md CI-trigger sync, the corrected Design Notes concurrency-key description plus the accepted coverage trade-off, the Scope > Included AGENTS.md bullet, the Related PRs / Commits completion (be682bb, 10b504b), and the append-only Current Status / Updates / Decisions Made additions. 8e86e5b is not merged or cherry-picked; the plan frontmatter status remains `done` and dev's close-out text is preserved.
 
 #### 2026-12-27T14:34:23.482+01:00 - PR #8 merged; feature closed
 
@@ -109,6 +116,10 @@ Feature drafted from GitHub issue #7 ("docs nits", https://github.com/dfch/biz.d
 
 ### Decisions Made
 
+#### 2026-12-27 13:49:10.575Z - Fix the post-implementation review documentation-sync nits via a follow-up PR
+
+The user decided (2026-12-27) to fix the post-implementation review's documentation-sync/wording nits. The fixes were first intended for PR #8 itself; after PR #8 was merged into dev (df40c73), the remediation moved to follow-up branch `feat-7-doc-nits-remediation` (PR to follow), because the original remediation commit 8e86e5b conflicts with the done-state close-out and cannot be merged wholesale.
+
 #### 2026-12-27 12:20:27.459Z - Task 100.120: apply both remedies to the ci.yml triggers
 
 The user chose BOTH remedies for REQ-003 instead of picking one: push runs are restricted to the integration branches (`dev`, `main`) AND a workflow-level `concurrency` group with a normalized key is added. Rationale: the push restriction halves the runs on open PRs (one instead of two); the concurrency group additionally cancels a stale run when a newer push or PR update lands, and its key (`github.head_ref || github.ref_name`) normalizes across `refs/heads/<branch>` (push) and `refs/pull/N/merge` (pull_request) -- a plain `github.ref` key would not collide across the two event types and would cancel nothing.
@@ -119,7 +130,10 @@ The user chose BOTH remedies for REQ-003 instead of picking one: push runs are r
 - [PR #8](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/8): implementation PR for these nits; merged into dev (df40c73).
 - [PR #5](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/5): the feat-4 change during which the nits surfaced (2026-12-27).
 - c9b8851: initial feat-7-doc-nits plan commit (branch `feat-7-doc-nits`).
+- be682bb: nit 1 dropped from the plan commit (branch `feat-7-doc-nits`): the CHANGELOG `[0.2.0]` claim verified accurate at release; REQ-001/ACC-001/Task 100.100 removed (numbers left as gaps).
 - 7b30125: Phase 100 fix commit (branch `feat-7-doc-nits`): CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` + normalized-key `concurrency` group.
+- 10b504b: Phase 110 close-out commit (branch `feat-7-doc-nits`): ACCs ticked, issue #7 closed, frontmatter status moved to `review`.
+- feat-7-doc-nits-remediation: review-remediation follow-up branch (AGENTS.md CI-trigger sync + plan notes); PR to follow.
 
 ### More Information
 
