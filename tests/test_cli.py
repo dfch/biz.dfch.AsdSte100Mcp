@@ -26,6 +26,7 @@ tmp fixture repo.
 """
 
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +39,15 @@ from biz.dfch.asdste100mcp.settings import Factory
 
 runner = CliRunner()
 
+# GitHub Actions sets FORCE_COLOR, so typer/rich color the CliRunner help
+# output and split option names with ANSI escapes (e.g. "-\x1b[0m-transport")
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def strip_ansi(text: str) -> str:
+    """Remove ANSI escape sequences so output assertions hold with and without forced color."""
+    return _ANSI_ESCAPE.sub("", text)
+
 
 class TestCliSurface(unittest.TestCase):
     """The two CLI surfaces: the server options on the callback, the harness-bundle command."""
@@ -49,7 +59,7 @@ class TestCliSurface(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         for surface in ("--transport", "--host", "--port", "--env", "--file", "--rules-file", "harness-bundle"):
             with self.subTest(surface=surface):
-                self.assertIn(surface, result.stdout)
+                self.assertIn(surface, strip_ansi(result.stdout))
 
     def test_harness_bundle_help_renders(self):
         """``harness-bundle --help`` must render."""
@@ -104,7 +114,7 @@ class TestHarnessBundleDispatch(unittest.TestCase):
             self.assertEqual(result.exit_code, 0, result.output)
             bundle = tmp_path / "src" / "biz" / "dfch" / "asdste100mcp" / "data" / "harness_bundle.json"
             self.assertTrue(bundle.is_file())
-            self.assertIn("✓ Wrote 1 harness file(s)", result.stdout)
+            self.assertIn("✓ Wrote 1 harness file(s)", strip_ansi(result.stdout))
 
 
 if __name__ == "__main__":

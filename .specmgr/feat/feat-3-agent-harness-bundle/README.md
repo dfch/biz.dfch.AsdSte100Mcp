@@ -168,6 +168,10 @@ This repo's specifics:
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-27T11:57:28.509+01:00 - CI fix: ANSI-independent CLI help assertions
+
+GitHub Actions' `FORCE_COLOR` made typer/rich color the CliRunner help output, splitting option names with ANSI escapes; the help-surface assertions now strip ANSI sequences so they hold with and without forced color.
+
 #### 2026-12-27T11:49:34.855+01:00 - Phase 120 wrap-up complete
 
 Task 120.130 done. E2E install walkthrough executed in a fresh agent session (spawned by the orchestrator under the user's advance delegation — the delegation doubles as the protocol's ask-equivalent approval to overwrite a differing file and is recorded as such in the fixture) and captured as the fixture `tests/fixtures/harness-bundle/e2e-install-walkthrough.md`. The session obtained the bundle via the preferred MCP resource route: it spawned this branch's server over stdio (`uv run --frozen asdste100-mcp`) and, with an `mcp` SDK 2.0.0 client, confirmed `asdste100://harness-bundle` lists as `application/json`, its returned text parses, both file entries' sha256 values are self-consistent, and the resource text is byte-identical to the committed on-disk bundle (sha256 `218ec7c4…`); the on-disk fallback was not needed. The install followed the bundle's `instructions` field only, into a fresh temp harness root: the pre-seeded identical `agent/ste100-rewrite.md` was skipped (on-disk sha256 `4c8721a3…` == expected); the pre-seeded differing `skill/ste100-rewrite/SKILL.md` raised the protocol's ask (exit 3, nothing overwritten) and, under the recorded standing approval, was overwritten and re-read-verified to sha256 `7c730304…` == expected; independent final checks confirmed both installed files byte-exact against the bundle content. `opencode.json` was never read, written, or merged; nothing outside the temp root (removed after the run) and the fixture was modified. ACC-010 is satisfied by the fixture; the ACC boxes are untouched (orchestrator checks those). Uncommitted in the working tree for orchestrator review.
