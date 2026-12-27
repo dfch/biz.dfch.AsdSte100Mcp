@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
     - name: Checkout
       # uses: actions/checkout@v5
@@ -47,3 +47,19 @@ jobs:
     - name: Run unit tests
       run: |
         uv run --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"
+
+    - name: Make sure `src/biz/dfch/asdste100mcp/data/harness_bundle.json` is correct
+      # The generated harness bundle (feat-3-agent-harness-bundle, Phase 110): the
+      # flat `asdste100-mcp harness-bundle` command re-enumerates the repo-root
+      # .opencode/{agent,command,skill}/ markdown tree deterministically (no timestamps,
+      # two runs byte-identical) and rewrites the single package-data file; a diff is
+      # drift. The asdste100-harness-bundle pre-commit hook runs the same
+      # regenerate + git diff --exit-code pair locally (scoped to the bundled files);
+      # this step is its CI backstop, pinned to one matrix leg (3.13).
+      if: matrix.python-version == '3.13'
+      run: |
+        uv run --frozen asdste100-mcp harness-bundle
+        git diff --exit-code -- src/biz/dfch/asdste100mcp/data/harness_bundle.json || {
+          echo "::error::src/biz/dfch/asdste100mcp/data/harness_bundle.json is out of date -- run 'uv run --frozen asdste100-mcp harness-bundle' and commit the result (see AGENTS.md)."
+          exit 1
+        }

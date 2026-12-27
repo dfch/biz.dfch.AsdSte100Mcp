@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Agent harness bundle mechanism: the `asdste100-mcp harness-bundle` CLI
+  command generates `src/biz/dfch/asdste100mcp/data/harness_bundle.json`
+  (deterministic, committed package-data `data/*.json`) from the canonical
+  `.opencode/{agent,command,skill}/` markdown tree, which now carries the
+  `ste100-rewrite` skill (`.opencode/skill/ste100-rewrite/SKILL.md`) and the
+  `ste100-rewrite` subagent (`.opencode/agent/ste100-rewrite.md`).
+- `asdste100://harness-bundle` MCP resource (`application/json`) — serves the
+  packaged harness bundle; its `instructions` field is the complete
+  agent-driven install protocol (byte-exact writes, sha256 skip/ask/verify,
+  per-file report, never touches `opencode.json`). New
+  `resources/harness_bundle.py`, registered in `resources/__init__.py`.
+- Drift guards for the bundle: the `asdste100-harness-bundle` pre-commit hook
+  (first `.pre-commit-config.yaml` for this repo) and a CI parity check on the
+  3.13 matrix leg; `pre-commit` added to the `dev` extra.
+
+### Changed
+
+- The default Python version for local development is now 3.14 (pinned via
+  `.python-version`), and the CI test matrix was extended to cover Python
+  3.11, 3.12, 3.13, and 3.14. `requires-python` remains `>=3.11`.
+
 ## [3.0.0] - 2026-08-02
 
 ### Added

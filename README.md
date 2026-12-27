@@ -4,7 +4,7 @@
 
 [![ASD-STE100: Issue 9](https://img.shields.io/badge/ASD--STE100-Issue%209-blue.svg)](https://www.asd-ste100.org/)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)
 [![Lint and Test](https://github.com/dfch/biz.dfch.AsdSte100Mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/dfch/biz.dfch.AsdSte100Mcp/actions/workflows/ci.yml)
 [![TestPyPI version](https://img.shields.io/badge/dynamic/json?url=https://test.pypi.org/pypi/biz-dfch-asdste100mcp/json&label=TestPyPI&query=$.info.version&color=orange)](https://test.pypi.org/project/biz-dfch-asdste100mcp/)
 [![PyPI version](https://img.shields.io/badge/dynamic/json?url=https://www.pypi.org/pypi/biz-dfch-asdste100mcp/json&label=PyPI&query=$.info.version&color=blue)](https://www.pypi.org/project/biz-dfch-asdste100mcp/)
@@ -26,6 +26,7 @@ I am in no way affiliated with ASD. ASD does not endorse my work.
 - [Usage](#usage)
 - [Authentication](#authentication)
 - [Add to OpenCode](#add-to-opencode)
+- [Installing the harness files](#installing-the-harness-files)
 - [Development](#development)
 - [Related Projects](#related-projects)
 - [Make a Release](#make-a-release)
@@ -78,6 +79,7 @@ an "@mention" or resource picker), without going through a tool call.
 | `asdste100://rules/toc` | Table-of-contents outline of the ruleset: the distinct (section, category) pairs, each with the ids they contain. Mirrors the `rules_toc` tool with no `section` filter. |
 | `asdste100://rules/rule/{id_}` | A single rule/recommendation/information item by exact id (case-insensitive), e.g. `asdste100://rules/rule/R1.1`. Mirrors the `rules_find` tool; an unknown id resolves to an empty list rather than an error. |
 | `asdste100://version` | Installed version numbers of the MCP server itself and its three data-backing libraries: `biz-dfch-asdste100vocab`, `biz-dfch-asdste100rules`, and `biz-dfch-asdste100nlp`. |
+| `asdste100://harness-bundle` | The packaged agent harness bundle (`application/json`): every markdown file under `.opencode/{agent,command,skill}/` with its `path`, `sha256`, and verbatim `content`, plus an `instructions` field carrying the complete agent-driven install protocol. See [Installing the harness files](#installing-the-harness-files). |
 
 ## Installation
 
@@ -251,7 +253,48 @@ The full investigation record (probe outputs, SDK source references, probe scrip
 feature plan) lives in this repository under
 [`.specmgr/feat/feat-2-mcp-protocol/`](./.specmgr/feat/feat-2-mcp-protocol/).
 
+## Installing the harness files
+
+Beyond the MCP server itself, this repo ships its agent harness files — every
+markdown file under `.opencode/{agent,command,skill}/` (the subagents, slash
+commands, and skills that pair with the server's tools) — as a single packaged
+bundle: the `asdste100://harness-bundle` MCP resource (`application/json`),
+whose `instructions` field carries the complete install protocol and whose
+`files` array carries each file's `path` (relative to `.opencode/`), `sha256`,
+and verbatim `content`. The bundle is generated from the repo's own tree by
+the `asdste100-mcp harness-bundle` command and kept in sync by a pre-commit
+hook and a CI parity check, so the published bundle always matches the
+released `.opencode/` files exactly. The [Add to OpenCode](#add-to-opencode)
+section above covers the MCP server setup the harness files pair with — it is
+not repeated here.
+
+**Agent-driven install (recommended).** Ask your agent to install the
+ASD-STE100 harness files: it reads `asdste100://harness-bundle` (discoverable
+via the MCP host's resource listing) and follows the bundle's `instructions`
+field — picking its harness config root via the harness's own configuration
+skill (OpenCode: `customize-opencode`), writing every file byte-exact
+(skipping sha256-identical ones, asking you before overwriting a differing
+one), re-verifying every write, and reporting installed/skipped/updated/failed
+per file. The install never reads, writes, or merges `opencode.json`.
+
+**What gets installed.** The `ste100-rewrite` skill
+(`.opencode/skill/ste100-rewrite/SKILL.md`) and the `ste100-rewrite` subagent
+(`.opencode/agent/ste100-rewrite.md`) — the bundle is all-inclusive on purpose,
+so the installed dependency closure stays complete as harness content grows.
+
+**Manual / Claude Code path.** Claude Code's structurally similar
+`.claude/agents/*.md` conventions (one markdown file per agent, YAML
+frontmatter plus prose body) make the bundle's files hand-portable: copy each
+file's frontmatter and body into the matching `.claude/` file, translating the
+permission model. The two models do not map one-to-one — OpenCode carries
+per-pattern `bash`/`edit` permission rules (last matching rule wins), while
+Claude Code's frontmatter takes a coarse tool allow-list (`tools:`) — so a
+hand-ported file is a simplified equivalent, not an automatic translation.
+
 ## Development
+
+Local development uses Python 3.14 by default (pinned via `.python-version`);
+`requires-python` remains `>=3.11`.
 
 ### Install dev dependencies
 
