@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   commit is documented as exactly three files — `pyproject.toml`, `uv.lock`,
   `CHANGELOG.md`; the previous README wording omitted the lockfile, which
   pins the root package version.
+- README.md: new "Protocol negotiation (MCP eras)" and "OpenCode auto-negotiation
+  caveat" sections — OpenCode auto-negotiation defect context and the
+  `protocol: "legacy"` workaround.
 
 ### Changed
 
