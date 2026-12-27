@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T10:47:00.161+01:00'
 id: feat-2-mcp-protocol
-status: planning
+status: review
 type: feat
-updated: '2026-12-27T13:51:23.796+01:00'
+updated: '2026-12-27T14:02:02.814+01:00'
 version: 1.0.0
 ---
 
