@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T14:37:30.000+01:00'
 id: feat-10-release-process
-status: planning
+status: progress
 type: feat
-updated: '2026-12-27T14:37:30.000+01:00'
+updated: '2026-12-27T14:39:08.389+01:00'
 version: 1.0.0
 ---
 
@@ -89,8 +89,8 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 
 #### Phase 100: Release SOP document
 
-- [ ] Task 100.100: Draft the SOP content adapted from SpecMgr SOP `98537416-…` (the nine steps mapped one-to-one onto the script stages; this repo's gates per REQ-001; the Safety and Precautions entries for the incidents that still apply — the irreversible tag push, the fast-forward-only merge, the empty-section stop, the three-file commit, the red-CI stop, the close-race helper, the same-tag rerun remedy for transient publication failures); write `docs/sop/en/<xx>/<uuid>-perform-a-release-of-biz-dfch-asdste100mcp.md` with valid frontmatter (`type: sop`, `status: draft`); structure-check with the specmgr `validate` tool (`full=True`).
-- [ ] Task 100.110: Cross-check the SOP against repo reality — the `ci.yml`/`publish.yml` workflow names and job graph, the `uv.lock` version pin, the CHANGELOG compare-link block, the `gh` version, the current feat/branch state — and correct every discrepancy found.
+- [x] Task 100.100: Draft the SOP content adapted from SpecMgr SOP `98537416-…` (the nine steps mapped one-to-one onto the script stages; this repo's gates per REQ-001; the Safety and Precautions entries for the incidents that still apply — the irreversible tag push, the fast-forward-only merge, the empty-section stop, the three-file commit, the red-CI stop, the close-race helper, the same-tag rerun remedy for transient publication failures); write `docs/sop/en/<xx>/<uuid>-perform-a-release-of-biz-dfch-asdste100mcp.md` with valid frontmatter (`type: sop`, `status: draft`); structure-check with the specmgr `validate` tool (`full=True`).
+- [x] Task 100.110: Cross-check the SOP against repo reality — the `ci.yml`/`publish.yml` workflow names and job graph, the `uv.lock` version pin, the CHANGELOG compare-link block, the `gh` version, the current feat/branch state — and correct every discrepancy found.
 
 #### Phase 110: Release script and tests
 
@@ -114,7 +114,7 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 
 ### Current Status
 
-**As of 2026-12-27**: Plan drafted from the examination of the SpecMgr release machinery (SOP `98537416-…`, `scripts/release.sh`, `.opencode/command/release.md`, `tests/test_release_sh.py`) and this repo's release surfaces (the README "Make a Release" steps, the `publish.yml` job graph, the `uv.lock` version pin, the CHANGELOG compare links, the harness-bundle count pin). Tracking issue #10. Awaiting implementation.
+**As of 2026-12-27**: Phase 100 complete — the release SOP is drafted at `docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md` (status `draft`; activated after the first successful release) and cross-checked against repo reality (workflow names and job graph, `uv.lock` version pin, CHANGELOG compare links, `gh` 2.46.0, dependabot filter). Phase 110 (script + tests) is next. Tracking issue #10.
 
 ### Blockers
 
@@ -123,6 +123,10 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T14:39:08.389+01:00 - Phase 100: Release SOP document
+
+Tasks 100.100/100.110 done. The SOP is drafted at `docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md`, adapted from SpecMgr SOP `98537416-…`: the nine steps mapped one-to-one onto the `scripts/release.sh` stages; this repo's gates (three-file release commit incl. `uv.lock`, no REUSE/SPDX items, feat closeout gate + branch cleanup, parallel publication tail, compare-link maintenance in the changelog stage); the incident-hardened patterns kept from the SpecMgr releases (local `--ff-only` merge, pending-vs-failing check parsing, race-hardened close helper, same-tag rerun remedy). Cross-check (100.110): ci.yml workflow name "Lint and Test", the harness-bundle parity step, and `.github/dependabot.yml` confirmed; publish.yml name "Publish to PyPI", the job graph (testpypi → pypi → {github-release ∥ mcp-registry}), the `gh release create --generate-notes` + `dist/*` upload, and the `server.json` version patch confirmed; the `uv.lock:79` root version pin confirmed; the CHANGELOG compare-link block confirmed; `gh` 2.46.0 confirmed; the current feat/branch state confirmed (feat-2/3/4/7 done; the feat-2/feat-7 branches are in-window and cleanup-guarded). The document parses cleanly in the specmgr store (list_sop: no parse error). Status `draft` per the SpecMgr precedent — activation follows the first successful release (v3.1.0). Commit 1c4e9d8.
 
 #### 2026-12-27T14:37:30.000+01:00 - Created
 
