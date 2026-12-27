@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T14:38:03.964+01:00'
 id: aefccaf9-f2f9-4dfd-a340-2366dd644fa0
-status: draft
+status: active
 type: sop
-updated: '2026-12-27T14:38:03.964+01:00'
+updated: '2026-12-27T20:14:43+01:00'
 version: 1.0.0
 ---
 
@@ -452,8 +452,8 @@ incident-hardened patterns kept here — the local `--ff-only` merge, the
 pending-vs-failing check parsing, the race-hardened close helper, the
 same-tag rerun remedy — originate in SpecMgr release runs v0.15.0 through
 v0.36.0 and are recorded as lessons rather than as this repository's
-release history; this repository's first release under this SOP is
-expected to be v3.1.0.
+release history; this repository's first release under this SOP was
+v3.1.0 (2026-12-27).
 
 Dropped in the adaptation (no counterpart in this repository): the
 `reuse lint` and `check_notice.py` precheck sub-items, the SPDX-listing
@@ -465,6 +465,19 @@ repository's own dev tree.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-27 20:14:43+01:00 - Activated
+
+Status `draft` → `active`: the first release executed under this SOP,
+v3.1.0, succeeded end to end (release commit `0294b34` on `dev`, PR #15
+ff-only merged, tag `v3.1.0`, all four `publish.yml` jobs green, GitHub
+Release verified with the sdist and wheel assets, notes set from the
+changelog section). One incident during the run: the `pypi` environment's
+required-reviewer gate parked the "Publish to PyPI" job, the first
+`publish-wait` timed out after 45 minutes, and the maintainer approved the
+pending deployment via the GitHub API; the idempotent re-run completed.
+Hardening `publish-wait` against this approval gate is a candidate
+follow-up.
 
 ### 2026-12-27 14:38:03.964+01:00 - Created
 
