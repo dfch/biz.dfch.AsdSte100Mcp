@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T10:46:35.755+01:00'
 id: feat-4-make-v3-14-the-default-python-version-of-this-repo
-status: planning
+status: review
 type: feat
-updated: '2026-12-27T11:04:40.017+01:00'
+updated: '2026-12-27T11:38:45.002+01:00'
 version: 1.0.0
 ---
 
