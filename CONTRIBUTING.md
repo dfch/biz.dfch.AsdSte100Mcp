@@ -55,3 +55,4 @@ cd biz.dfch.AsdSte100Mcp
 
 python3.14 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate[.bat|.ps1]
+```
