@@ -64,9 +64,9 @@ Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 
 
 #### Phase 110: CI and gates
 
-- [ ] Task 110.100: Add 3.14 to the CI test matrix in `.github/workflows/ci.yml`.
-- [ ] Task 110.110: Run ruff format/check, pylint (advisory), and the unittest suite locally on every matrix version (3.11, 3.12, 3.13, 3.14) before approval; CI already runs these gates per matrix entry.
-- [ ] Task 110.120: Update the `python-version` pin in both build jobs of `.github/workflows/publish.yml` from 3.11 to 3.14.
+- [x] Task 110.100: Add 3.14 to the CI test matrix in `.github/workflows/ci.yml`.
+- [x] Task 110.110: Run ruff format/check, pylint (advisory), and the unittest suite locally on every matrix version (3.11, 3.12, 3.13, 3.14) before approval; CI already runs these gates per matrix entry.
+- [x] Task 110.120: Update the `python-version` pin in both build jobs of `.github/workflows/publish.yml` from 3.11 to 3.14.
 
 #### Phase 120: Docs and close-out
 
@@ -78,11 +78,22 @@ Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 
 
 ### Current Status
 
-**As of 2026-12-27**: Phase 100 complete - `.python-version` bumped to 3.14, the `Programming Language :: Python :: 3.14` classifier added with `requires-python` unchanged at `>=3.11`; 3.14 verification passed without a `uv.lock` refresh (ACC-001 evidence: `Python 3.14.11`). Remaining: Phase 110 (CI and gates), Phase 120 (docs and close-out).
+**As of 2026-12-27**: Phase 110 complete - 3.14 added to the CI test matrix (now `["3.11", "3.12", "3.13", "3.14"]`); the python pins of all three pinned `publish.yml` jobs (publish-to-testpypi, publish-to-pypi, create-github-release) moved from 3.11 to 3.14; per-version gates pass locally on every matrix version - ruff format/check and unittest (Ran 97 tests, OK) on 3.11.15, 3.12.13, 3.13.13, and 3.14.11; pylint advisory 9.64/10 (pre-existing findings only). Phase 100 (default bump) was completed earlier the same day. Remaining: Phase 120 (docs and close-out).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:35:12.426Z - Phase 110: CI and gates
+
+- Task 110.100: added `"3.14"` to the CI test matrix in `.github/workflows/ci.yml`; the matrix line now reads `python-version: ["3.11", "3.12", "3.13", "3.14"]` (existing quoting style kept). YAML parse verified.
+- Task 110.110: per-version local gates, each mirroring a CI matrix entry (`uv sync --frozen --python <v> --all-extras` first, then the gate commands):
+  - 3.11.15: `ruff format --check` (86 files already formatted), `ruff check` (All checks passed!), unittest (Ran 97 tests, OK).
+  - 3.12.13: `ruff format --check` (86 files already formatted), `ruff check` (All checks passed!), unittest (Ran 97 tests, OK).
+  - 3.13.13: `ruff format --check` (86 files already formatted), `ruff check` (All checks passed!), unittest (Ran 97 tests, OK).
+  - 3.14.11: `ruff format --check` (86 files already formatted), `ruff check` (All checks passed!), unittest (Ran 97 tests, OK).
+- pylint advisory (`uv run --frozen pylint $(git ls-files '*.py')`, pylint 4.0.6 on Python 3.14.11): rated 9.64/10, exit code 28 - pre-existing style/refactor findings only (long lines in `server.py` docstrings, the intentional side-effect import, duplicate-code, cyclic-import). No findings attributable to this phase (YAML-only changes). Advisory only; CI runs pylint with `|| true`.
+- Task 110.120: moved the python pins in `.github/workflows/publish.yml` from 3.11 to 3.14. Scope clarification (orchestrator decision, see Decisions Made): the plan said "both build jobs", but the file has three jobs with a 3.11 pin - publish-to-testpypi, publish-to-pypi, and create-github-release (all three run `uv build`); all three moved, in both pin locations (the setup-python `python-version` key and the `uv sync --frozen --all-extras --python` flag). The publish-to-mcp-registry job has no python pin. Both workflow files verified by PyYAML parse (`uvx --with pyyaml`; PyYAML is not part of the frozen project environment).
 
 #### 2026-12-27 10:09:47.542Z - Phase 100: Bump the default
 
@@ -107,6 +118,10 @@ Feature drafted from GitHub issue #4 ("Make v3.14 the default Python version of 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:35:12.426Z - publish.yml pin scope: all three pinned jobs move to 3.14
+
+Task 110.120 said "both build jobs", but `.github/workflows/publish.yml` has three jobs with a python-version 3.11 pin: publish-to-testpypi, publish-to-pypi, and create-github-release (all three run `uv build`; publish-to-mcp-registry has no pin). Orchestrator decision during Phase 110: move all three jobs to 3.14, in both pin locations (the setup-python `python-version` key and the `uv sync --python` flag), so the GitHub Release artifacts are built with the same Python as the PyPI/TestPyPI artifacts.
 
 #### 2026-12-27 10:04:34.468Z - Refinement scope decisions
 
