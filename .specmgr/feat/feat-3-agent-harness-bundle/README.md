@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T09:53:57.379+01:00'
 id: feat-3-agent-harness-bundle
-status: review
+status: done
 type: feat
-updated: '2026-12-27T11:50:19.434+01:00'
+updated: '2026-12-27T14:34:23.482+01:00'
 version: 1.0.0
 ---
 
@@ -158,7 +158,7 @@ This repo's specifics:
 
 ### Current Status
 
-**As of 2026-12-27**: implementation and review follow-ups complete; E2E fixture covers skip, ask/overwrite, and fresh-install branches; awaiting orchestrator verification.
+**As of 2026-12-27**: Done — PR #6 merged into dev (2c9fb9c); orchestrator verification confirmed complete by the maintainer; E2E fixture covers skip, ask/overwrite, and fresh-install branches. Feature closed.
 
 ### Blockers
 
@@ -167,6 +167,12 @@ This repo's specifics:
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T14:34:23.482+01:00 - PR #6 merged; feature closed
+
+- PR #6 (feat-3-agent-harness-bundle) merged into dev (2c9fb9c); the PR was CI-green on all legs and mergeable-clean before the merge.
+- Orchestrator verification confirmed complete by the maintainer; status set to done.
+- PR #6 link added under Related PRs / Commits.
 
 #### 2026-12-27T12:14:48.390+01:00 - E2E fixture extended: fresh-install run
 
@@ -241,6 +247,7 @@ REQ-009's discretionary justfile adopted per the user's "if it helps" delegation
 ### Related PRs / Commits
 
 - [Issue #3](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/3): tracking issue.
+- [PR #6](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/6): implementation PR for this feature; merged into dev (2c9fb9c).
 
 - Setup commits on `feat-3-agent-harness-bundle`: the feature plan and the verbatim seed content.
 
