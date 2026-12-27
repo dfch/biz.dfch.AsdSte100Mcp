@@ -1,0 +1,5 @@
+server/discover
+Version negotiation failed: the transport was closed during the server/discover probe
+the connection closed during the server/discover probe
+ via server/discover (no fallback in pin mode)
+yield*O("initialize",{protocolVersion:p,capabilities:{},clientInfo:I});let q=O("server/discover",{});return yield*q.pipe(Re((B)=>{let W=B.reason;if(W._tag!=="ProtocolError"&&W._tag!=="HttpError")return!1;let oe=tH(BP(W.data));return W.code===Ja&&oe?.requested===p&&oe.supported.includes(p)},()=>

@@ -1,0 +1,3 @@
+ via server/discover (no fallback in pin mode)
+ (no fallback in pin mode)
+iscover probe":void 0;if(e.kind==="pin")throw new y$(r$.EraNegotiationFailed,C===void 0?`Version negotiation failed: the server did not offer pinned protocol version ${e.version} via server/discover (no fallback in pin mode)`:`Version negotiation failed: ${C} before the server offered pinned protocol version ${e.version} (no fallback in pin mode)`);if(!e.fallbackAvailable)throw new y$(r$.EraNegotiationFailed,C===void 0?"Version negotiation failed: the server gave no modern evidence and this client supports no pre-2026-07-28 protocol version to fall back to":`Version negotiation failed: ${C} and this client supports 
