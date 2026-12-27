@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T14:37:30.000+01:00'
 id: feat-10-release-process
-status: review
+status: done
 type: feat
-updated: '2026-12-27T14:54:49.173+01:00'
+updated: '2026-12-27T15:05:49.446+01:00'
 version: 1.0.0
 ---
 
@@ -38,12 +38,12 @@ Tracking issue: #10.
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: The SOP document exists under `docs/sop/en/` with valid specmgr frontmatter (`type: sop`, `status: draft`), parses cleanly (the specmgr store lists it without a parse error), and describes the nine-step procedure with this repo's gates: the three-file release commit including `uv.lock`, no REUSE/SPDX items, the feat closeout gate, the branch cleanup, and the parallel publication tail.
-- [ ] ACC-002: `scripts/release.sh` implements all stages of REQ-002; `bash -n` is clean; the dry-run chain (`resolve`, `precheck --dry-run`, `bump --dry-run`, `changelog --dry-run`) against 3.1.0 completes with zero mutations (a clean `git status` afterwards); re-running a completed stage reports done.
-- [ ] ACC-003: `tests/test_release_sh.py` passes under `unittest discover` on Python 3.11, 3.12, 3.13, and 3.14 with the fake `gh` shim and no network calls.
-- [ ] ACC-004: The `/release` command ships in the harness bundle: the regenerated `harness_bundle.json` carries three files, the count pin in `tests/test_harness_bundle.py` is updated to 3 in the same commit, and the pre-commit hook plus the CI parity step pass.
-- [ ] ACC-005: README "Make a Release", AGENTS.md, and the CHANGELOG `[Unreleased]` section are synced per REQ-005 through REQ-007 (the `uv.lock` omission fixed; the commit message standardized; the release machinery documented).
-- [ ] ACC-006: All quality gates of REQ-008 are green, and the feature PR's CI is green on all four matrix legs.
+- [x] ACC-001: The SOP document exists under `docs/sop/en/` with valid specmgr frontmatter (`type: sop`, `status: draft`), parses cleanly (the specmgr store lists it without a parse error), and describes the nine-step procedure with this repo's gates: the three-file release commit including `uv.lock`, no REUSE/SPDX items, the feat closeout gate, the branch cleanup, and the parallel publication tail.
+- [x] ACC-002: `scripts/release.sh` implements all stages of REQ-002; `bash -n` is clean; the dry-run chain (`resolve`, `precheck --dry-run`, `bump --dry-run`, `changelog --dry-run`) against 3.1.0 completes with zero mutations (a clean `git status` afterwards); re-running a completed stage reports done.
+- [x] ACC-003: `tests/test_release_sh.py` passes under `unittest discover` on Python 3.11, 3.12, 3.13, and 3.14 with the fake `gh` shim and no network calls.
+- [x] ACC-004: The `/release` command ships in the harness bundle: the regenerated `harness_bundle.json` carries three files, the count pin in `tests/test_harness_bundle.py` is updated to 3 in the same commit, and the pre-commit hook plus the CI parity step pass.
+- [x] ACC-005: README "Make a Release", AGENTS.md, and the CHANGELOG `[Unreleased]` section are synced per REQ-005 through REQ-007 (the `uv.lock` omission fixed; the commit message standardized; the release machinery documented).
+- [x] ACC-006: All quality gates of REQ-008 are green, and the feature PR's CI is green on all four matrix legs.
 
 ### Scope
 
@@ -108,13 +108,13 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 - [x] Task 130.100: Rewrite the README "Make a Release" section per REQ-005.
 - [x] Task 130.110: Sync AGENTS.md per REQ-006.
 - [x] Task 130.120: Add the CHANGELOG `[Unreleased]` Added entry per REQ-007.
-- [ ] Task 130.130: Run the quality gates of REQ-008; open the feature PR into `dev`; review; close out.
+- [x] Task 130.130: Run the quality gates of REQ-008; open the feature PR into `dev`; review; close out.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-27**: Phases 100–130 implementation complete — SOP, staged script + suite, bundled `/release` command, and the README/AGENTS/CHANGELOG sync are in; all quality gates green (ruff format/check, bash -n, full suite on Python 3.11–3.14, bundle parity, pylint advisory 9.67/10). Status set to review; the feature PR into dev, the review pass, and the closeout remain under Task 130.130. Tracking issue #10.
+**As of 2026-12-27**: Done — PR #13 merged into dev (c1acba2); the review findings were addressed before the merge (64c4867); all acceptance criteria verified and ticked; issue #10 closed. The SOP stays `draft` until the first release under it succeeds (expected: v3.1.0, executed through `/release`). Feature closed.
 
 ### Blockers
 
@@ -123,6 +123,13 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T15:05:49.446+01:00 - PR #13 merged; feature closed
+
+- PR #13 (feat-10-release-process) merged into dev (c1acba2); CI green on all four legs (3.11–3.14) on the review-fix commit 64c4867; the feat-reviewer verdict (ship-with-follow-ups) was fully addressed before the merge (see the review entry above).
+- Status set to done; all acceptance criteria verified and ticked: ACC-001 (the SOP parses cleanly — confirmed via the specmgr store's `list_sop` post-merge: one sop listed, no parse error — closing review finding m7; `status: draft` per the SpecMgr precedent, activated after the first successful release); ACC-002 (the dry-run chain against 3.1.0 re-run post-merge from the dev checkout: zero mutations, closeout gate clean); ACC-003 (143 release tests under `unittest discover` on Python 3.11–3.14, fake `gh` shim, no network); ACC-004 (the bundle carries three files, the count pin updated in the same commit f039695, the CI parity step green on the PR; the pre-commit hook is not installed in this clone — the drift guard was verified via the suite's drift pin and manual regeneration); ACC-005 (README/AGENTS/CHANGELOG synced — commits ff97f36 and 64c4867); ACC-006 (all gates green; the PR CI green on all four legs).
+- GitHub issue #10 closed by the PR merge.
+- PR #13 link added under Related PRs / Commits.
 
 #### 2026-12-27T15:03:24.126+01:00 - PR #13 review: findings applied
 
@@ -163,6 +170,7 @@ The port keeps the SpecMgr stage names, gates, and incident-hardened patterns, a
 ### Related PRs / Commits
 
 - [Issue #10](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/10): tracking issue for this feature.
+- [PR #13](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/13): implementation PR for this feature; merged into dev (c1acba2).
 
 ### More Information
 
