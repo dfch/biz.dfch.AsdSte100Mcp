@@ -158,7 +158,7 @@ This repo's specifics:
 
 ### Current Status
 
-**As of 2026-12-27**: all Phase 120 tasks complete — E2E walkthrough fixture committed under tests/fixtures/; awaiting orchestrator verification.
+**As of 2026-12-27**: implementation and review follow-ups complete; E2E fixture covers skip, ask/overwrite, and fresh-install branches; awaiting orchestrator verification.
 
 ### Blockers
 
@@ -167,6 +167,10 @@ This repo's specifics:
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T12:14:48.390+01:00 - E2E fixture extended: fresh-install run
+
+Extended `tests/fixtures/harness-bundle/e2e-install-walkthrough.md` with Run 3 — a fresh install into a virgin temp root (`/tmp/opencode/harness-e2e-fresh/`, nothing pre-seeded) — exercising the instructions' most common branch that runs 1/2 never hit: target absent → create parent directories, write `content` byte-exact, re-read and sha256-verify. The bundle was re-fetched via the preferred MCP resource route (live stdio server spawn + `mcp` SDK client; resource text byte-identical to the committed bundle, sha256 `218ec7c4…`), and a generator sanity run confirmed the committed bundle is current (console marker now ASCII-safe: `Wrote 2 harness file(s) (50538 bytes) to …`). Both files reported **installed** with post-write sha256 verification (`4c8721a3…` and `7c730304…` == expected); `opencode.json` was never read, written, or merged; temp root and scripts removed afterwards. Runs 1/2 are history and untouched; only the fixture and this README are modified, nothing committed.
 
 #### 2026-12-27T12:10:24.346+01:00 - Review follow-ups applied
 

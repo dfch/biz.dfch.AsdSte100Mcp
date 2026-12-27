@@ -537,3 +537,254 @@ def main() -> int:
 if __name__ == "__main__":
     sys.exit(main())
 ```
+
+---
+
+## Run 3 — fresh install (targets absent)
+
+> **Added 2026-12-27, after runs 1/2 above.** Runs 1 and 2 pre-seeded both targets (skip +
+> ask/overwrite branches); the instructions' most common branch — *target absent → create parent
+> directories + byte-exact write* — was never exercised. Run 3 installs the same bundle into a
+> virgin temp root with nothing pre-seeded. Runs 1/2 are history and are kept byte-identical;
+> this section is the only addition to the fixture. The two scripts are the Appendix A/B scripts
+> above, reconstructed verbatim into `/tmp/opencode/harness-e2e-fresh-scripts/` for this run.
+
+### Environment (run 3)
+
+| | |
+|---|---|
+| Worktree | `/home/user/src/biz.dfch.AsdSte100Mcp.tree/feat-3-agent-harness-bundle` |
+| Branch | `feat-3-agent-harness-bundle` |
+| Commit | `38d570aa177e7ea07ecc840786705cb29a0a090a` (`38d570a` — fix(harness): apply post-review follow-up fixes) |
+| Date | 2026-12-27, Central European time (UTC+01:00) |
+| Environment | Python 3.13.13 via `uv run --frozen` (locked `uv.lock`; working tree clean at start) |
+| Bundle route | **MCP resource route (preferred)** — live stdio server spawn + `mcp` SDK client; succeeded on the first invocation; the on-disk fallback was **not** needed. |
+
+### Step R3-1 — Bundle re-fetched via the MCP resource (preferred route)
+
+The client script (Appendix A, reconstructed verbatim) spawned this branch's server over stdio
+(`uv run --frozen asdste100-mcp`, cwd = the worktree root), listed resources, and read
+`asdste100://harness-bundle`. Unlike runs 1/2 (whose first two client invocations failed on
+camelCase attribute names), the reconstructed script already used the mcp 2.0.0 pydantic
+snake_case fields (`server_info`, `mime_type`), so the route succeeded on the first invocation.
+The resource text parses, both entries' `sha256` values match a recompute over their `content`,
+and the resource text is byte-identical to the committed on-disk bundle
+(`218ec7c41161bf67a8a883a28cec1d0449cb751895f1d218cf7c594e6f3766c4`).
+
+Command:
+
+```console
+$ uv run --frozen python /tmp/opencode/harness-e2e-fresh-scripts/mcp_fetch_bundle.py /tmp/opencode/harness-e2e-fresh-scripts/bundle-from-resource.json; echo "EXIT=$?"
+```
+
+Output (verbatim):
+
+```console
+initialize: server=asdste100-mcp  protocol=2025-11-25
+resource listed: uri=asdste100://harness-bundle name='harness_bundle' mimeType='application/json'
+resource listed: uri=asdste100://rules/toc name='rules_toc' mimeType='application/json'
+resource listed: uri=asdste100://version name='version' mimeType='application/json'
+target mimeType: application/json
+contents[0]: mimeType=application/json bytes=50538
+json.loads: OK -- top-level keys ['instructions', 'files']
+instructions field: 2706 chars, non-empty=True
+files: 2 entries
+  agent/ste100-rewrite.md: sha256=4c8721a3d4a98c7394fe290af3809284d8249695a0ab86d91d8dc7aeab71fad6 content_sha256_recompute=MATCH content_bytes=10996
+  skill/ste100-rewrite/SKILL.md: sha256=7c730304771b42e18f4a7de22bd3a4054000abdfd7b38e982b0c3a71f3319e75 content_sha256_recompute=MATCH content_bytes=35239
+on-disk bundle sha256: 218ec7c41161bf67a8a883a28cec1d0449cb751895f1d218cf7c594e6f3766c4
+resource  bundle sha256: 218ec7c41161bf67a8a883a28cec1d0449cb751895f1d218cf7c594e6f3766c4
+byte-identical to on-disk bundle: True
+saved resource text to /tmp/opencode/harness-e2e-fresh-scripts/bundle-from-resource.json
+EXIT=0
+```
+
+Expected-entry check against the fetched bundle (not the tasking message):
+`agent/ste100-rewrite.md` → `4c8721a3d4a98c7394fe290af3809284d8249695a0ab86d91d8dc7aeab71fad6`
+and `skill/ste100-rewrite/SKILL.md` →
+`7c730304771b42e18f4a7de22bd3a4054000abdfd7b38e982b0c3a71f3319e75`, both
+`content_sha256_recompute=MATCH`. `serverInfo.version` remains unpopulated (as in runs 1/2) —
+cosmetic only.
+
+### Step R3-2 — Generator sanity check: committed bundle is current
+
+Before installing, the generator was re-run to confirm the committed bundle matches the
+canonical `.opencode/` tree at this HEAD. Since runs 1/2 the generator's console markers are
+ASCII-safe (the review follow-ups on this branch replaced the `✓`/`⚠` markers), so the summary
+below reads `Wrote 2 harness file(s) (50538 bytes) to …` without a checkmark — a cosmetic
+marker change only; the bundle bytes are untouched.
+
+Command:
+
+```console
+$ uv run --frozen asdste100-mcp harness-bundle; echo "EXIT=$?"; sha256sum src/biz/dfch/asdste100mcp/data/harness_bundle.json; git status --porcelain; echo "STATUS_DONE"
+```
+
+Output (verbatim):
+
+```console
+Wrote 2 harness file(s) (50538 bytes) to /home/user/src/biz.dfch.AsdSte100Mcp.tree/feat-3-agent-harness-bundle/src/biz/dfch/asdste100mcp/data/harness_bundle.json
+EXIT=0
+218ec7c41161bf67a8a883a28cec1d0449cb751895f1d218cf7c594e6f3766c4  src/biz/dfch/asdste100mcp/data/harness_bundle.json
+STATUS_DONE
+```
+
+The regeneration is byte-identical: the sha256 is unchanged (`218ec7c4…`) and
+`git status --porcelain` printed nothing between the hash line and `STATUS_DONE` — the
+committed bundle is current, and the install below uses it.
+
+### Step R3-3 — Virgin temp harness root (nothing pre-seeded)
+
+Unlike runs 1/2, the root was created empty and **nothing was pre-seeded**: both targets are
+absent, so the instructions' step-3 new-file branch applies to both entries.
+
+Commands (verbatim):
+
+```console
+$ ROOT=/tmp/opencode/harness-e2e-fresh
+$ rm -rf "$ROOT"
+$ mkdir -p "$ROOT"
+$ echo "--- fresh root:"
+--- fresh root:
+$ ls -la "$ROOT"
+total 0
+drwxrwxr-x 2 user user   40 Dec 27 12:14 .
+drwxrwxr-x 5 user user 1180 Dec 27 12:14 ..
+$ echo "--- files under root (expect none):"
+--- files under root (expect none):
+$ find "$ROOT" -type f | sort
+$ echo "--- opencode.json present? (expect no):"
+--- opencode.json present? (expect no):
+$ ls "$ROOT/opencode.json" 2>&1 || true
+ls: cannot access '/tmp/opencode/harness-e2e-fresh/opencode.json': No such file or directory
+```
+
+(The `find` line produced no output — the virgin root contained no files.)
+
+### Step R3-4 — Install per the `instructions` field: create + byte-exact write
+
+The installer (Appendix B, reconstructed verbatim) ran **without** `--approved`: with both
+targets absent, no ask can arise. Per instructions step 3, each missing target's parent
+directories were created and the `content` written byte-exact; per step 4 each write was
+re-read from disk and sha256-verified.
+
+Command:
+
+```console
+$ uv run --frozen python /tmp/opencode/harness-e2e-fresh-scripts/e2e_install.py --root /tmp/opencode/harness-e2e-fresh --bundle /tmp/opencode/harness-e2e-fresh-scripts/bundle-from-resource.json; echo "EXIT=$?"
+```
+
+Output (verbatim):
+
+```console
+root: /tmp/opencode/harness-e2e-fresh
+entries: 2 (bundle order: sorted by .opencode/-relative path)
+root top-level directories: (none)
+entry agent/ste100-rewrite.md: target=/tmp/opencode/harness-e2e-fresh/agent/ste100-rewrite.md expected_sha256=4c8721a3d4a98c7394fe290af3809284d8249695a0ab86d91d8dc7aeab71fad6
+  WRITE verified: re-read sha256=4c8721a3d4a98c7394fe290af3809284d8249695a0ab86d91d8dc7aeab71fad6 == expected
+REPORT agent/ste100-rewrite.md: installed (byte-exact write; sha256 verified after write: 4c8721a3d4a98c7394fe290af3809284d8249695a0ab86d91d8dc7aeab71fad6)
+entry skill/ste100-rewrite/SKILL.md: target=/tmp/opencode/harness-e2e-fresh/skill/ste100-rewrite/SKILL.md expected_sha256=7c730304771b42e18f4a7de22bd3a4054000abdfd7b38e982b0c3a71f3319e75
+  WRITE verified: re-read sha256=7c730304771b42e18f4a7de22bd3a4054000abdfd7b38e982b0c3a71f3319e75 == expected
+REPORT skill/ste100-rewrite/SKILL.md: installed (byte-exact write; sha256 verified after write: 7c730304771b42e18f4a7de22bd3a4054000abdfd7b38e982b0c3a71f3319e75)
+step 6: opencode.json at root: exists=False -- not read, not written, not merged
+EXIT=0
+```
+
+Result: both entries **installed** (exit 0); no ask, no skip, no overwrite — the virgin-root
+path through the protocol. The plural-variant scan found no directories (`root top-level
+directories: (none)`), so targets were plain `<root>/<path>`.
+
+### Step R3-5 — Independent per-file sha256 re-verification
+
+Outside the installer:
+
+```console
+$ ROOT=/tmp/opencode/harness-e2e-fresh
+$ find "$ROOT" -type f | sort
+/tmp/opencode/harness-e2e-fresh/agent/ste100-rewrite.md
+/tmp/opencode/harness-e2e-fresh/skill/ste100-rewrite/SKILL.md
+$ sha256sum "$ROOT/agent/ste100-rewrite.md" "$ROOT/skill/ste100-rewrite/SKILL.md"
+4c8721a3d4a98c7394fe290af3809284d8249695a0ab86d91d8dc7aeab71fad6  /tmp/opencode/harness-e2e-fresh/agent/ste100-rewrite.md
+7c730304771b42e18f4a7de22bd3a4054000abdfd7b38e982b0c3a71f3319e75  /tmp/opencode/harness-e2e-fresh/skill/ste100-rewrite/SKILL.md
+$ ls -la "$ROOT"
+total 0
+drwxrwxr-x 4 user user   80 Dec 27 12:14 .
+drwxrwxr-x 5 user user 1180 Dec 27 12:14 ..
+drwxrwxr-x 2 user user   60 Dec 27 12:14 agent
+drwxrwxr-x 3 user user   60 Dec 27 12:14 skill
+```
+
+Both on-disk sha256 values equal the fetched bundle entries' `sha256`. Byte-exactness re-check
+against the fetched bundle content (same check as step 5 above):
+
+```console
+$ uv run --frozen python - <<'PY'   # independent byte-exactness re-check against the fetched bundle
+import json, pathlib
+payload = json.loads(pathlib.Path("/tmp/opencode/harness-e2e-fresh-scripts/bundle-from-resource.json").read_text(encoding="utf-8"))
+root = pathlib.Path("/tmp/opencode/harness-e2e-fresh")
+for entry in payload["files"]:
+    installed = (root / entry["path"]).read_bytes()
+    expected = entry["content"].encode("utf-8")
+    print(f"{entry['path']}: byte-exact match vs bundle content: {installed == expected} ({len(installed)} bytes)")
+    first = installed.decode("utf-8").splitlines()[0]
+    print(f"  first line: {first[:100]}")
+PY
+agent/ste100-rewrite.md: byte-exact match vs bundle content: True (10996 bytes)
+  first line: ---
+skill/ste100-rewrite/SKILL.md: byte-exact match vs bundle content: True (35239 bytes)
+  first line: ---
+```
+
+### Per-file report (run 3)
+
+| File (relative to root) | Result | Reason / sha256 evidence |
+|---|---|---|
+| `agent/ste100-rewrite.md` | **installed** | Target absent → parent directories created, `content` written byte-exact (10,996 bytes); re-read sha256 `4c8721a3d4a98c7394fe290af3809284d8249695a0ab86d91d8dc7aeab71fad6` == bundle `sha256`; verified after write. |
+| `skill/ste100-rewrite/SKILL.md` | **installed** | Target absent → parent directories created, `content` written byte-exact (35,239 bytes); re-read sha256 `7c730304771b42e18f4a7de22bd3a4054000abdfd7b38e982b0c3a71f3319e75` == bundle `sha256`; verified after write. |
+
+Both files installed; nothing failed, skipped, or required an ask. `opencode.json` was never
+read, written, or merged: the root listing (step R3-3) shows no such file, the installer's step
+6 compliance line printed `exists=False -- not read, not written, not merged`, and the final
+`ls -la` (step R3-5) confirms none was created.
+
+### Cleanup (run 3)
+
+```console
+$ rm -rf /tmp/opencode/harness-e2e-fresh /tmp/opencode/harness-e2e-fresh-scripts
+$ ls -la /tmp/opencode/ | grep -c harness-e2e-fresh || echo "0 residual harness-e2e-fresh entries"
+0
+0 residual harness-e2e-fresh entries
+```
+
+(`grep -c` found zero matching entries and exited 1, so the fallback echo ran; both lines
+confirm nothing from this run remains under `/tmp/opencode/`.)
+
+### Scope statement (run 3)
+
+Run 3 modified exactly two files in the repository, both uncommitted: this fixture
+(`tests/fixtures/harness-bundle/e2e-install-walkthrough.md` — append-only; runs 1/2 and the
+appendices are byte-identical to before) and the plan README
+(`.specmgr/feat/feat-3-agent-harness-bundle/README.md`, Progress update). No `.opencode/`
+content, bundle, source, test, or config file was touched (the step R3-2 regeneration proved
+byte-identical); the temp root and all scripts created outside the repo were removed after the
+run. Nothing was committed or pushed.
+
+`git status --porcelain` after cleanup:
+
+```console
+$ git status --porcelain
+ M .specmgr/feat/feat-3-agent-harness-bundle/README.md
+ M tests/fixtures/harness-bundle/e2e-install-walkthrough.md
+```
+
+### Deviation / observation log (run 3)
+
+- The MCP-client route succeeded on the **first** invocation this time: the Appendix A script
+  already used the mcp 2.0.0 pydantic snake_case fields (`server_info`, `mime_type`); the
+  camelCase fumbles were specific to runs 1/2's early client attempts (see the log above).
+- `serverInfo.version` is still empty in the initialize result — cosmetic only, as in runs 1/2.
+- Generator console markers changed since runs 1/2 (ASCII-safe `Wrote N harness file(s)
+  (X bytes) to PATH` summary, `warning:` prefix for stray/symlink warnings); noted at step
+  R3-2 so the fixture stays internally coherent across the two transcript generations. The
+  marker change is cosmetic — the bundle bytes are unchanged (`218ec7c4…` before and after).
+- No deviation from the six install steps; no file outside the temp root, this fixture, and the
+  plan README was modified.
