@@ -23,6 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Drift guards for the bundle: the `asdste100-harness-bundle` pre-commit hook
   (first `.pre-commit-config.yaml` for this repo) and a CI parity check on the
   3.13 matrix leg; `pre-commit` added to the `dev` extra.
+- Release machinery: the staged `scripts/release.sh` (idempotent stages —
+  resolve, precheck, bump, changelog, commit-push, pr-create, pr-merge,
+  tag-push, publish-wait, release-notes, status, and the `all` chain —
+  with `--dry-run` and a fake-`gh` test suite), the `/release` OpenCode command (ships in the agent
+  harness bundle, which now carries three files), and the release SOP (the
+  repository's first `sop` document, under `docs/sop/en/`). The release
+  commit is documented as exactly three files — `pyproject.toml`, `uv.lock`,
+  `CHANGELOG.md`; the previous README wording omitted the lockfile, which
+  pins the root package version.
 - README.md: new "Protocol negotiation (MCP eras)" and "OpenCode auto-negotiation
   caveat" sections — OpenCode auto-negotiation defect context and the
   `protocol: "legacy"` workaround.
