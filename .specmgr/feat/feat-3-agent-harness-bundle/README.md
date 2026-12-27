@@ -14,13 +14,13 @@ version: 1.0.0
 
 ### Overview
 
-Port the agent harness deployment mechanism from the sibling repo `biz.dfch.SpecMgr` (feat-167-mcp-lifecycle-commands-2, Phase 130) to this repo: package every markdown file under `.opencode/{agent,command,skill}/` into one deterministic, committed bundle that the `asdste100://harness-bundle` MCP resource serves verbatim; an agent in the consuming harness installs the files into its config root by following the bundle's `instructions` protocol. The seed content is the `ste100-rewrite` skill and subagent currently sitting undeployed in `doc/`. Tracking issue: #3.
+Port the agent harness deployment mechanism from the sibling repo `biz.dfch.SpecMgr` (feat-167-mcp-lifecycle-commands-2, Phase 130) to this repo: package every markdown file under `.opencode/{agent,command,skill}/` into one deterministic, committed bundle that the `asdste100://harness-bundle` MCP resource serves verbatim; an agent in the consuming harness installs the files into its config root by following the bundle's `instructions` protocol. The seed content is the `ste100-rewrite` skill and subagent, committed verbatim on this branch's setup commit (`2fb223e`); their former `doc/` location was untracked and no longer exists anywhere. Tracking issue: #3.
 
 ### Requirements
 
-- REQ-001: The harness tree `.opencode/{agent,command,skill}/` is the canonical, tracked content. Seed: `.opencode/skill/ste100-rewrite/SKILL.md` and `.opencode/agent/ste100-rewrite.md` carry the current `doc/` artifacts (the verbatim move is committed on this branch's setup commits; during implementation the agent's "Deployment note" is adapted to the bundle install flow and `doc/` is removed).
+- REQ-001: The harness tree `.opencode/{agent,command,skill}/` is the canonical, tracked content. Seed: `.opencode/skill/ste100-rewrite/SKILL.md` and `.opencode/agent/ste100-rewrite.md`, committed verbatim on this branch's setup commit (`2fb223e`); the former `doc/` source was untracked and no longer exists, so no removal work remains. During implementation the agent's "Deployment note" is adapted to the bundle install flow (Task 100.100).
 
-- REQ-002: Generator CLI: a `[cli]`-only module (`src/biz/dfch/asdste100mcp/harness_bundle.py`, no `mcp` import) providing `asdste100-mcp harness-bundle`: enumerates every `*.md` recursively under exactly `.opencode/{agent,command,skill}/` (exact singular top-level names, sorted by `.opencode/`-relative path); stray `*.md` at the `.opencode/` top level or under non-scoped directories (e.g. `node_modules/`) yields one bounded stderr warning each and is never bundled; writes the deterministic bundle `{"instructions": <module constant>, "files": [{"path", "sha256", "content"}]}` (`json.dumps(indent=2, ensure_ascii=False)` + trailing newline, no timestamps) to `src/biz/dfch/asdste100mcp/data/harness_bundle.json` plus a summary line; usage errors (missing `.opencode/`, undecodable scoped file, unwritable output) each produce one deterministic stderr message, exit 2, nothing written.
+- REQ-002: Generator CLI: a `[cli]`-only module (`src/biz/dfch/asdste100mcp/harness_bundle.py`, no `mcp` import) providing `asdste100-mcp harness-bundle`: enumerates every `*.md` recursively under exactly `.opencode/{agent,command,skill}/` (exact singular top-level names, sorted by `.opencode/`-relative path); stray `*.md` at the `.opencode/` top level or under non-scoped directories (e.g. `node_modules/`) is never bundled, and each stray top-level entry yields at most one bounded stderr warning carrying its recursive markdown count (one warning per directory, never per file — the list stays bounded regardless of tree size); writes the deterministic bundle `{"instructions": <module constant>, "files": [{"path", "sha256", "content"}]}` (`json.dumps(indent=2, ensure_ascii=False)` + trailing newline, no timestamps; each `sha256` is the hex digest of the UTF-8 bytes of the file's verbatim text) to `src/biz/dfch/asdste100mcp/data/harness_bundle.json`, creating the output path's parent directories when missing (the `data/` directory does not exist on a fresh checkout), plus a summary line. A scoped subdirectory that does not exist (the seed tree has no `command/`) contributes nothing — silent skip; only a missing `.opencode/` root is a usage error. Usage errors (missing `.opencode/`, undecodable scoped file, unwritable output) each produce one deterministic stderr message, exit 2, nothing written.
 
 - REQ-003: CLI wiring without breaking the server surface: restructure `cli.py` to `@app.callback(invoke_without_command=True)` carrying the existing server options (transport/host/port/env/file/rules-file incl. their envvar bindings); when no subcommand is invoked the server starts exactly as before; register the generator via `app.command()(harness_bundle)`.
 
@@ -28,19 +28,21 @@ Port the agent harness deployment mechanism from the sibling repo `biz.dfch.Spec
 
 - REQ-005: Packaging: `pyproject.toml` `[tool.setuptools.package-data]` gains `"data/*.json"` for `biz.dfch.asdste100mcp`; the generated bundle is committed.
 
-- REQ-006: Drift guards: a first-ever `.pre-commit-config.yaml` for this repo with an `asdste100-harness-bundle` hook (entry: `bash -c 'uv run --frozen asdste100-mcp harness-bundle && git diff --exit-code -- src/biz/dfch/asdste100mcp/data/harness_bundle.json'`, `language: system`, `pass_filenames: false`, `files: ^\.opencode/(agent|command|skill)/.*\.md$`) plus a CI parity step on one matrix leg of `.github/workflows/ci.yml`; `pre-commit` added to the dev extra.
+- REQ-006: Drift guards: a first-ever `.pre-commit-config.yaml` for this repo with an `asdste100-harness-bundle` hook (entry: `bash -c 'uv run --frozen asdste100-mcp harness-bundle && git diff --exit-code -- src/biz/dfch/asdste100mcp/data/harness_bundle.json'`, `language: system`, `pass_filenames: false`, `files: ^\.opencode/(agent|command|skill)/.*\.md$`) plus a CI parity step on one matrix leg of `.github/workflows/ci.yml`; `pre-commit` added to the dev extra and `uv.lock` regenerated (`uv lock`), because CI installs with `uv sync --frozen --all-extras` and a stale lock breaks every matrix leg.
 
-- REQ-007: Tests (unittest, mirroring `tests/` layout): generator contract (determinism across two runs, enumeration completeness and ordering, exclusions incl. `node_modules/`/`package.json`/stray top-level `*.md`, bundle shape, usage errors exit 2), a file-count pin (updated in the same commit as any harness content change), a drift pin (committed bundle byte-identical to a fresh generation), the resource (serves the on-disk bundle byte-identically, parseable), and CLI dispatch (no-args callback starts the server; `harness-bundle` generates).
+- REQ-007: Tests (unittest, mirroring `tests/` layout): generator contract (determinism across two runs, enumeration completeness and ordering, exclusions incl. `node_modules/`/`package.json`/stray top-level `*.md`, bounded stray-warning behavior, bundle shape incl. the sha256 hashing basis, usage errors exit 2, first run creating a missing output directory, silent skip of an absent scoped subdirectory), a file-count pin (updated in the same commit as any harness content change), a drift pin (committed bundle byte-identical to a fresh generation), the resource (serves the on-disk bundle byte-identically, parseable), and CLI dispatch (no-args callback starts the server; `harness-bundle` generates).
 
-- REQ-008: Docs: README gains an "Installing the harness files" section after "Add to OpenCode" (agent-driven install, what gets installed, manual/Claude-Code hand-port path) and a Resources table row; AGENTS.md documents the new module/resource/data file/CLI change/hook; CHANGELOG `[Unreleased]` entry. No `server.json` change (env-var-only manifest, per the SpecMgr finding).
+- REQ-008: Docs: README gains an "Installing the harness files" section after "Add to OpenCode" (agent-driven install, what gets installed, manual/Claude-Code hand-port path), adds the section to the README Table of Contents, and gains a Resources table row; AGENTS.md documents the new module/resource/data file/CLI change/hook; CHANGELOG `[Unreleased]` entry. No `server.json` change (env-var-only manifest, per the SpecMgr finding).
 
 - REQ-009: (discretionary) a `justfile` following the GraphMgr convention (one recipe per gate: `default`, `lint`, `test`, `harness-bundle`); CI integration optional for now.
 
+- REQ-010: An end-to-end install walkthrough, led by the user in a fresh agent session, demonstrates installing the bundle into a temporary harness config root following only the `instructions` field: byte-exact writes verified by sha256, skip behavior against a pre-identical file, ask-before-overwrite against a pre-differing file; the session transcript is committed as a fixture under `tests/fixtures/` (SpecMgr Task 130.150 precedent).
+
 ### Acceptance Criteria
 
-- [ ] ACC-001: for REQ-001 — `git ls-files .opencode/` on the branch lists exactly the two seed files under their scoped paths; the agent file's Deployment note references the bundle install flow; `doc/` no longer exists on the branch.
+- [ ] ACC-001: for REQ-001 — `git ls-files .opencode/` on the branch lists exactly the two seed files under their scoped paths; the agent file's Deployment note references the bundle install flow and the seeded skill path (`.opencode/skill/ste100-rewrite/SKILL.md`).
 
-- [ ] ACC-002: for REQ-002 — two consecutive runs over an unchanged tree produce a byte-identical `src/biz/dfch/asdste100mcp/data/harness_bundle.json`; the JSON has the required shape with `files` sorted by path and each `sha256` matching its `content`; each usage error exits 2 with one deterministic stderr message and writes nothing.
+- [ ] ACC-002: for REQ-002 — two consecutive runs over an unchanged tree produce a byte-identical `src/biz/dfch/asdste100mcp/data/harness_bundle.json`; the JSON has the required shape with `files` sorted by path and each `sha256` equal to the hex digest of the UTF-8 bytes of its `content`; stray warnings number at most one per stray top-level entry; each usage error exits 2 with one deterministic stderr message and writes nothing.
 
 - [ ] ACC-003: for REQ-003 — `asdste100-mcp` (no args), `asdste100-mcp --transport sse --host localhost --port 8000`, and the `--file`/`--rules-file`/env-var invocations behave exactly as before (server starts); `asdste100-mcp harness-bundle` regenerates the bundle; `--help` lists both surfaces.
 
@@ -48,13 +50,15 @@ Port the agent harness deployment mechanism from the sibling repo `biz.dfch.Spec
 
 - [ ] ACC-005: for REQ-005 — a built wheel / non-editable install contains `biz/dfch/asdste100mcp/data/harness_bundle.json`, reachable via `importlib.resources`.
 
-- [ ] ACC-006: for REQ-006 — the pre-commit hook passes on a clean tree and fails when the bundle drifts; the CI parity step runs the same regenerate + diff check on one matrix leg; `pre-commit` is in the dev extra.
+- [ ] ACC-006: for REQ-006 — the pre-commit hook passes on a clean tree and fails when the bundle drifts; the CI parity step runs the same regenerate + diff check on one matrix leg; `pre-commit` is in the dev extra and `uv.lock` is refreshed (`uv sync --frozen --all-extras` succeeds).
 
 - [ ] ACC-007: for REQ-007 — the unittest suite covers all pinned behaviors and passes on Python 3.11, 3.12, and 3.13.
 
 - [ ] ACC-008: for REQ-008 — README, AGENTS.md, and CHANGELOG carry the documented updates; `server.json` is unchanged.
 
 - [ ] ACC-009: for REQ-009 — if adopted: `just --list` shows the gate recipes and `just lint`/`just test`/`just harness-bundle` run the corresponding commands; otherwise the plan records the deferral.
+
+- [ ] ACC-010: for REQ-010 — the committed fixture transcript shows a fresh agent session installing both seed files byte-exact into a temp harness root (each written file's sha256 matching the bundle's), skipping a pre-identical file, and asking before overwriting a differing one.
 
 ### Scope
 
@@ -64,7 +68,7 @@ Port the agent harness deployment mechanism from the sibling repo `biz.dfch.Spec
 
 - The `asdste100://harness-bundle` resource and its registration.
 
-- The two seed harness files (ste100-rewrite skill + agent) and the `doc/` removal.
+- The two seed harness files (ste100-rewrite skill + agent) — already committed on this branch — and the Deployment-note adaptation.
 
 - The pre-commit drift hook, the CI parity step, and the test suite.
 
@@ -114,7 +118,7 @@ This repo's specifics:
 
 - Resources register via `resources/__init__.py` + the trailing `from . import resources, tools` in `server.py` (AGENTS.md Common Tasks step 4).
 
-- Package-data currently declares only `data/*.jsonl`; `.opencode/node_modules` exists here and will trigger the bounded stray warning by design (SpecMgr has the same situation).
+- Package-data currently declares only `data/*.jsonl`, and the `data/` directory itself does not exist on a fresh checkout — the generator must create it. `.opencode/node_modules` exists only as untracked state in the main checkout, not in this branch's tracked tree or in CI checkouts: there it triggers exactly one bounded stray warning (one per stray entry, carrying its recursive count); a default run on the branch tree emits zero stray warnings. The exclusion tests remain fixture-based.
 
 - CI matrix is 3.11–3.13; the parity step pins one leg (SpecMgr pins its 3.13 leg).
 
@@ -128,7 +132,7 @@ This repo's specifics:
 
 #### Phase 100: Harness content
 
-- [ ] Task 100.100: Adapt the `ste100-rewrite` agent's "Deployment note" to the bundle install flow (the verbatim seed move is already committed on this branch); remove `doc/`.
+- [ ] Task 100.100: Adapt the `ste100-rewrite` agent's "Deployment note" to the bundle install flow and fix its two stale details: the skill reference (`ste100-skill.md` → the seeded `.opencode/skill/ste100-rewrite/SKILL.md`) and the "copy this file to `.opencode/agent/ste100-rewrite.md`" instruction (the file already lives there — describe installation via the `asdste100://harness-bundle` resource instead). The seed content is already committed (`2fb223e`); `doc/` no longer exists anywhere, so nothing is removed.
 
 #### Phase 110: Bundle mechanism
 
@@ -138,11 +142,11 @@ This repo's specifics:
 
 - [ ] Task 110.120: Tests: generator contract, file-count pin, drift pin, resource, CLI dispatch (unittest, `tests/` layout).
 
-- [ ] Task 110.130: Drift guards: first `.pre-commit-config.yaml` + `asdste100-harness-bundle` hook; CI parity step on one matrix leg; `pre-commit` in the dev extra.
+- [ ] Task 110.130: Drift guards: first `.pre-commit-config.yaml` + `asdste100-harness-bundle` hook; CI parity step on one matrix leg; `pre-commit` in the dev extra; regenerate `uv.lock` (`uv lock`) so `uv sync --frozen --all-extras` keeps working.
 
 #### Phase 120: Documentation and wrap-up
 
-- [ ] Task 120.100: README "Installing the harness files" section + Resources row; AGENTS.md updates; CHANGELOG `[Unreleased]`.
+- [ ] Task 120.100: README "Installing the harness files" section (positioned after "Add to OpenCode") + Table of Contents entry + Resources row; AGENTS.md updates; CHANGELOG `[Unreleased]`.
 
 - [ ] Task 120.110: Quality gates: ruff format/check, pylint (advisory), unittest on 3.11/3.12/3.13.
 
@@ -163,6 +167,10 @@ This repo's specifics:
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:45:00.000+01:00 - Refinement fixes applied
+
+Applied the refine-feature report (E1, G1–G5, D1, I1–I4). Corrections: seed provenance fixed (the setup commit `2fb223e` is a pure addition — the former `doc/` source was untracked and no longer exists, so no removal work remains; REQ-001, Task 100.100, ACC-001, and Scope reworded); REQ-010/ACC-010 added so the E2E walkthrough task (120.130) has coverage; `uv.lock` regeneration pinned for the new `pre-commit` dev dependency (REQ-006, ACC-006, Task 110.130); generator contract pinned for output-directory creation, silent skip of an absent scoped subdirectory, bounded stray warnings (one per stray top-level entry, carrying its recursive count), and the sha256 hashing basis (REQ-002, ACC-002, REQ-007); Design Notes `node_modules` claim corrected (untracked in the main checkout only; zero stray warnings on the branch tree and in CI). Additions: README TOC entry (REQ-008, Task 120.100), the two stale Deployment-note details named in Task 100.100, sibling-repo qualification for cited sources (More Information). I5 (promoting decisions A/B/C to DEC artifacts) deferred — the decisions remain recorded under Decisions Made.
 
 #### 2026-12-27 10:20:00.000+01:00 - Renamed to feat-3-agent-harness-bundle
 
@@ -198,8 +206,8 @@ Plan drafted from the examination of the SpecMgr mechanism (feat-167 Phase 130 r
 
 ### More Information
 
-- SpecMgr sources: `.specmgr/feat/feat-167-mcp-lifecycle-commands-2/README.md` (REQ-007/008/009, Phase 130 Tasks 130.100–130.170, Design Notes), `.specmgr/feat/feat-0-harness-bundle-sop/README.md` (count-pin trap), `src/biz/dfch/specmgr/commands/harness_bundle.py`, `src/biz/dfch/specmgr/general/resources/harness_bundle.py`, `.pre-commit-config.yaml` (`specmgr-harness-bundle`), `.github/workflows/ci.yml` (parity step).
+- SpecMgr sources (sibling repo `biz.dfch.SpecMgr`): `.specmgr/feat/feat-167-mcp-lifecycle-commands-2/README.md` (REQ-007/008/009, Phase 130 Tasks 130.100–130.170, Design Notes), `.specmgr/feat/feat-0-harness-bundle-sop/README.md` (count-pin trap), `src/biz/dfch/specmgr/commands/harness_bundle.py`, `src/biz/dfch/specmgr/general/resources/harness_bundle.py`, `.pre-commit-config.yaml` (`specmgr-harness-bundle`), `.github/workflows/ci.yml` (parity step).
 
-- GraphMgr source: `justfile` (gate = one recipe; each CI job runs exactly one `just <recipe>`).
+- GraphMgr source (sibling repo `biz.dfch.GraphMgr`): `justfile` (gate = one recipe; each CI job runs exactly one `just <recipe>`).
 
 - This repo's conventions: AGENTS.md (Common Tasks step 4 — registration import at the end of `server.py`; multi-version test command).
