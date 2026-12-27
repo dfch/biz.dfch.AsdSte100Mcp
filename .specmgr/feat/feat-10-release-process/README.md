@@ -4,7 +4,7 @@ created: '2026-12-27T14:37:30.000+01:00'
 id: feat-10-release-process
 status: progress
 type: feat
-updated: '2026-12-27T14:39:08.389+01:00'
+updated: '2026-12-27T14:49:04.113+01:00'
 version: 1.0.0
 ---
 
@@ -94,9 +94,9 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 
 #### Phase 110: Release script and tests
 
-- [ ] Task 110.100: Port `scripts/release.sh` with the adaptations of REQ-002 (all stages; idempotency; the `BASH_SOURCE` dispatch guard; `--dry-run`; the three-file commit assertion; `uv lock` in bump; the compare-link-aware changelog stage; the local `--ff-only` merge; the hardened close helper; the publish-wait for the parallel tail; the release-notes without SPDX).
-- [ ] Task 110.110: Port and adapt `tests/test_release_sh.py` per REQ-003 (the fake `gh` shim; the pins of the adapted behaviors).
-- [ ] Task 110.120: Run `bash -n` plus the suite on Python 3.11–3.14; run the dry-run chain against 3.1.0 (`resolve`, `precheck --dry-run`, `bump --dry-run`, `changelog --dry-run`) and confirm zero mutations.
+- [x] Task 110.100: Port `scripts/release.sh` with the adaptations of REQ-002 (all stages; idempotency; the `BASH_SOURCE` dispatch guard; `--dry-run`; the three-file commit assertion; `uv lock` in bump; the compare-link-aware changelog stage; the local `--ff-only` merge; the hardened close helper; the publish-wait for the parallel tail; the release-notes without SPDX).
+- [x] Task 110.110: Port and adapt `tests/test_release_sh.py` per REQ-003 (the fake `gh` shim; the pins of the adapted behaviors).
+- [x] Task 110.120: Run `bash -n` plus the suite on Python 3.11–3.14; run the dry-run chain against 3.1.0 (`resolve`, `precheck --dry-run`, `bump --dry-run`, `changelog --dry-run`) and confirm zero mutations.
 
 #### Phase 120: /release command and harness bundle
 
@@ -114,7 +114,7 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 
 ### Current Status
 
-**As of 2026-12-27**: Phase 100 complete — the release SOP is drafted at `docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md` (status `draft`; activated after the first successful release) and cross-checked against repo reality (workflow names and job graph, `uv.lock` version pin, CHANGELOG compare links, `gh` 2.46.0, dependabot filter). Phase 110 (script + tests) is next. Tracking issue #10.
+**As of 2026-12-27**: Phases 100–110 complete — the release SOP (`docs/sop/en/ae/aefccaf9-…`, status `draft`) and the staged `scripts/release.sh` with its 121-test fake-`gh` suite are in; the suite is green on Python 3.11–3.14 and the dry-run chain against 3.1.0 passes with zero mutations. Phase 120 (`/release` command + harness-bundle count pin 2 → 3) is next. Tracking issue #10.
 
 ### Blockers
 
@@ -123,6 +123,10 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T14:49:04.113+01:00 - Phase 110: Release script and tests
+
+Tasks 110.100/110.110/110.120 done. `scripts/release.sh` ported from the SpecMgr original (commit 646a056): all stages (resolve, precheck, bump, changelog, commit-push, pr-create, pr-merge, tag-push, publish-wait, release-notes, status, all, help), idempotent, BASH_SOURCE dispatch guard, --dry-run. Adaptations: the changelog stage maintains the compare-link block (new `update_compare_links` helper — repoints [Unreleased] at v<v>...HEAD, adds/repairs [v] at vPrev...v; skipped with a note when no prior tag is reachable); the reuse/check_notice precheck items dropped (no REUSE machinery here); release-notes verifies sdist + wheel (no SPDX listing); the SpecMgr corpus-sweep SKIP push pin dropped (plain `git push origin dev`); incident-hardened patterns kept (local `--ff-only` merge + direct push, pending-vs-failing check parsing, race-hardened `close_pr_if_open`). `tests/test_release_sh.py` + `tests/_git_env.py` ported (commit 83b1ca0): 121 tests under a fake `gh` shim, no network; SpecMgr requirement/review ids stripped from docstrings (incident references marked as SpecMgr provenance); the new `ReleaseShChangelogTestCase` pins the compare-link maintenance (move, idempotent repair, no-prior-tag skip, empty-section non-TTY stop, dry-run); the corpus-sweep pin replaced by a single-push-to-dev static pin. Gates: `bash -n` clean; ruff format/check green; suite green on Python 3.11, 3.12, 3.13, 3.14 (121 release tests; full suite 249 OK on 3.14); the dry-run chain against 3.1.0 from the dev checkout passes with zero mutations (precheck: all checks passed; branch cleanup report-only, 0 would-delete).
 
 #### 2026-12-27T14:39:08.389+01:00 - Phase 100: Release SOP document
 
