@@ -20,15 +20,24 @@ invoking you.
 
 ## Deployment note
 
-This file is a template for an OpenCode subagent definition. It is **not**
-auto-loaded by placing it next to the `ste100-rewrite` skill — OpenCode has
-no mechanism for a skill folder to automatically invoke a companion agent
-file. To use it, copy this file to `.opencode/agent/ste100-rewrite.md`
-(project) or `~/.config/opencode/agent/ste100-rewrite.md` (global). The
-primary `ste100-rewrite` skill (`ste100-skill.md`) is fully self-sufficient
-on its own and works without this file being installed at all; deploy this
-subagent only if you specifically want isolated, delegated strict-mode
-execution via the `task` tool (`subagent_type: "ste100-rewrite"`).
+In this repository the agent already lives at its canonical path
+`.opencode/agent/ste100-rewrite.md`; consumers receive it through the
+`asdste100://harness-bundle` MCP resource (`application/json`) instead of a
+manual copy step. The bundle's top-level `instructions` field is the complete
+install protocol; each entry of the bundle's `files` array carries its `path`
+(relative to `.opencode/`), its `sha256`, and its verbatim `content`. An
+agent in the consuming harness reads the resource and installs each file
+byte-exact into its harness configuration root — the project-level
+`.opencode/` directory or the global `~/.config/opencode/` directory —
+skipping files whose sha256 already matches and asking before overwriting
+ones that differ. The install never touches `opencode.json`.
+
+The subagent is optional: the primary `ste100-rewrite` skill
+(`.opencode/skill/ste100-rewrite/SKILL.md`, distributed in the same bundle)
+is fully self-sufficient on its own and works without this file being
+installed at all; deploy this subagent only if you specifically want
+isolated, delegated strict-mode execution via the `task` tool
+(`subagent_type: "ste100-rewrite"`).
 
 ## Prerequisites
 

@@ -4,7 +4,7 @@ created: '2026-12-27T09:53:57.379+01:00'
 id: feat-3-agent-harness-bundle
 status: planning
 type: feat
-updated: '2026-12-27T09:53:57.379+01:00'
+updated: '2026-12-27T11:27:20.933+01:00'
 version: 1.0.0
 ---
 
@@ -40,7 +40,7 @@ Port the agent harness deployment mechanism from the sibling repo `biz.dfch.Spec
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: for REQ-001 — `git ls-files .opencode/` on the branch lists exactly the two seed files under their scoped paths; the agent file's Deployment note references the bundle install flow and the seeded skill path (`.opencode/skill/ste100-rewrite/SKILL.md`).
+- [x] ACC-001: for REQ-001 — `git ls-files .opencode/` on the branch lists exactly the two seed files under their scoped paths; the agent file's Deployment note references the bundle install flow and the seeded skill path (`.opencode/skill/ste100-rewrite/SKILL.md`).
 
 - [ ] ACC-002: for REQ-002 — two consecutive runs over an unchanged tree produce a byte-identical `src/biz/dfch/asdste100mcp/data/harness_bundle.json`; the JSON has the required shape with `files` sorted by path and each `sha256` equal to the hex digest of the UTF-8 bytes of its `content`; stray warnings number at most one per stray top-level entry; each usage error exits 2 with one deterministic stderr message and writes nothing.
 
@@ -132,7 +132,7 @@ This repo's specifics:
 
 #### Phase 100: Harness content
 
-- [ ] Task 100.100: Adapt the `ste100-rewrite` agent's "Deployment note" to the bundle install flow and fix its two stale details: the skill reference (`ste100-skill.md` → the seeded `.opencode/skill/ste100-rewrite/SKILL.md`) and the "copy this file to `.opencode/agent/ste100-rewrite.md`" instruction (the file already lives there — describe installation via the `asdste100://harness-bundle` resource instead). The seed content is already committed (`2fb223e`); `doc/` no longer exists anywhere, so nothing is removed.
+- [x] Task 100.100: Adapt the `ste100-rewrite` agent's "Deployment note" to the bundle install flow and fix its two stale details: the skill reference (`ste100-skill.md` → the seeded `.opencode/skill/ste100-rewrite/SKILL.md`) and the "copy this file to `.opencode/agent/ste100-rewrite.md`" instruction (the file already lives there — describe installation via the `asdste100://harness-bundle` resource instead). The seed content is already committed (`2fb223e`); `doc/` no longer exists anywhere, so nothing is removed.
 
 #### Phase 110: Bundle mechanism
 
@@ -158,7 +158,7 @@ This repo's specifics:
 
 ### Current Status
 
-**As of 2026-12-27**: plan created from the user's A/B/C decisions and the SpecMgr feat-167 Phase 130 findings; tracking issue #3 opened; worktree `/home/user/src/biz.dfch.AsdSte100Mcp.tree/feat-3-agent-harness-bundle` created from `dev` (7cb4b59); this plan and the verbatim seed content are committed on the feat branch (nothing committed on `dev`). Implementation has not started per the user's instruction.
+**As of 2026-12-27**: Phase 100 complete — Deployment note adapted to the bundle install flow; awaiting orchestrator verification and commit.
 
 ### Blockers
 
@@ -167,6 +167,10 @@ This repo's specifics:
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 11:26:17.000+01:00 - Phase 100 complete
+
+Task 100.100 done: rewrote the `## Deployment note` section of `.opencode/agent/ste100-rewrite.md` for the bundle install flow — the file is distributed via the `asdste100://harness-bundle` MCP resource (its `instructions` field is the complete install protocol; each `files` entry carries `path` relative to `.opencode/`, `sha256`, and verbatim `content`); an agent in the consuming harness installs each file byte-exact into the harness config root (project `.opencode/` or global `~/.config/opencode/`), skipping sha256-identical files and asking before overwriting differing ones, never touching `opencode.json`. Fixed both stale details: the skill reference is now `.opencode/skill/ste100-rewrite/SKILL.md` (distributed in the same bundle), and the "copy this file to ..." instruction is dropped (the agent already lives at the canonical repo path `.opencode/agent/ste100-rewrite.md`). The optional-subagent positioning (skill is self-sufficient; deploy only for isolated delegated strict-mode execution via `task` with `subagent_type: "ste100-rewrite"`) is kept. Frontmatter and all other sections untouched. No mechanism code — the resource/generator lands in Phase 110. Uncommitted in the working tree for orchestrator review.
 
 #### 2026-12-27 10:45:00.000+01:00 - Refinement fixes applied
 
