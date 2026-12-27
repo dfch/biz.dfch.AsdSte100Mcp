@@ -245,8 +245,10 @@ tools, new resources); the underlying facts live in Key Architecture above:
 ## CI/Release Workflow
 
 - **Branch strategy**: `dev` (feature branch) → `main` (stable) → tag → publish
-- **CI trigger**: Pylint + ruff checks + unittest on push/PR (all Python versions);
-  plus a harness-bundle parity step on the 3.13 leg
+- **CI trigger**: Pylint + ruff checks + unittest on every `pull_request` and on
+  pushes to `dev`/`main` only, all Python versions; a workflow-level `concurrency`
+  group keyed on workflow + head/ref short name (with `cancel-in-progress: true`)
+  cancels superseded runs; plus a harness-bundle parity step on the 3.13 leg
 - **Release**: the normative procedure is the release SOP +
   `scripts/release.sh` + the `/release` command (Key Architecture →
   "Release process"; `README.md` § "Make a Release"). Tag on `main` triggers
