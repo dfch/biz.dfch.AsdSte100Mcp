@@ -4,7 +4,7 @@ created: '2026-12-27T10:47:00.161+01:00'
 id: feat-2-mcp-protocol
 status: planning
 type: feat
-updated: '2026-12-27T11:35:21.203+01:00'
+updated: '2026-12-27T11:59:29.998+01:00'
 version: 1.0.0
 ---
 
@@ -69,9 +69,9 @@ The Python `mcp` SDK 2.4.1 stdio transport implements the `initialize` handshake
 
 #### Phase 100: Investigation
 
-- [ ] Task 100.100: Check whether a newer `mcp` SDK release adds modern stdio / `server/discover` support (MCP 2026-07-28).
-- [ ] Task 100.110: Verify by direct stdio probing whether asdste100-mcp can serve the 2026-07-28 protocol after an SDK upgrade or configuration change.
-- [ ] Task 100.120: Confirm whether the failure is purely an OpenCode-side negotiation defect (OpenCode #66577) and pick the remedy: serve the modern protocol (a) or document the client setting (b); record the pick in the Progress `### Decisions Made` section. If (b) is picked (or the probe experiment is abandoned), revert any experimental SDK upgrade or configuration change so the worktree and `uv.lock` are clean before Phase 110.
+- [x] Task 100.100: Check whether a newer `mcp` SDK release adds modern stdio / `server/discover` support (MCP 2026-07-28).
+- [x] Task 100.110: Verify by direct stdio probing whether asdste100-mcp can serve the 2026-07-28 protocol after an SDK upgrade or configuration change.
+- [x] Task 100.120: Confirm whether the failure is purely an OpenCode-side negotiation defect (OpenCode #66577) and pick the remedy: serve the modern protocol (a) or document the client setting (b); record the pick in the Progress `### Decisions Made` section. If (b) is picked (or the probe experiment is abandoned), revert any experimental SDK upgrade or configuration change so the worktree and `uv.lock` are clean before Phase 110.
 
 #### Phase 110: Remedy
 
@@ -89,11 +89,15 @@ The Python `mcp` SDK 2.4.1 stdio transport implements the `initialize` handshake
 
 ### Current Status
 
-**As of 2026-12-27**: Planning started. Root cause is identified: OpenCode's `auto` negotiation races against a server that cannot serve `server/discover` or the 2026-07-28 revision over stdio, matching upstream OpenCode #66577. A client-side workaround (`protocol: "legacy"`) is known; the server-side remedy (serve the modern protocol vs. document the client setting) is not yet decided. A pre-implementation refine-feature pass adopted all ten findings (see Updates); the plan is ready for Phase 100.
+**As of 2026-12-27**: Phase 100 (Investigation) complete - tasks 100.100-100.120 done. Direct stdio probes prove the unmodified server (locked `mcp` 2.0.0) already serves the MCP 2026-07-28 protocol over stdio (enveloped `server/discover` returns `supportedVersions: ["2026-07-28"]`; the modern era serves all 15 tools; SDK auto-mode clients connect end-to-end at protocol_version 2026-07-28), and the issue-#2 failure is confirmed as an OpenCode-side negotiation defect (#66577). The plan's premise that the SDK's stdio transport lacks `server/discover` is refuted: the handler exists (also in the locked 2.0.0), and the original probe's `-32601` was an artifact of sending a bare, unenveloped discover, which is version-gated to 2026-07-28 peers by design. Remedy (a) - serve the modern protocol - is picked (see Decisions Made); since the capability already ships in the locked SDK, Phase 110 needs no SDK upgrade: its work is verification, race hardening where server-side levers exist, and documenting the #66577 interaction and the `protocol: "legacy"` fallback. Worktree and `uv.lock` are pristine (the 2.4.1 equivalence check ran as an ephemeral overlay). Ready for Phase 110.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T11:57:57.955+01:00 - Phase 100 investigation complete
+
+Phase 100 (tasks 100.100-100.120) complete; all three marked done. Findings: (1) No newer `mcp` release exists - 2.4.1 is the PyPI latest as of today - and the modern-stdio support the plan expected an upgrade to provide is already present in the locked 2.0.0 and in every 2.x release: the `server/discover` handler (`server/lowlevel/server.py:517`), the dual-era stdio loop (`serve_dual_era_loop`, `server/runner.py:603`), and the 2026-07-28 version gating (`mcp_types/methods.py:122`). (2) Direct stdio probes against the unmodified worktree server prove it already serves 2026-07-28: an enveloped `server/discover` returns `supportedVersions: ["2026-07-28"]`, `tools/list` in the modern era returns all 15 tools, and `initialize` on a modern-locked connection returns the exact `-32022` error from issue #2. The original probe's `-32601` was an artifact of sending a bare (unenveloped) discover, which is version-gated to 2026-07-28 peers by design - the Design Notes premise that SDK 2.4.1 stdio lacks `server/discover` is refuted. (3) The failure is confirmed as an OpenCode-side negotiation defect (#66577): OpenCode's probe locks the connection modern, then its fallback `initialize` is refused (spec-correct) and OpenCode fails the connect instead of adopting 2026-07-28; the SDK's own auto client handles this race (re-probe on -32022) and connects end-to-end at protocol_version 2026-07-28 with both SDK 2.0.0 and 2.4.1. Decision: remedy (a) - see Decisions Made. Worktree state: pristine - no SDK upgrade or configuration change was needed or made; the 2.4.1 equivalence check ran as an ephemeral `uv run --frozen --with mcp==2.4.1` overlay, and `git status` confirms `pyproject.toml`/`uv.lock` untouched. Server first-response latency is ~1.0 s (not a slow-starting server). Full outputs, source references, and probe sources: `evidence/probe_results_2026-12-27.md`.
 
 #### 2026-12-27T11:34:44.467+01:00 - Adopted refine-feature findings
 
@@ -111,6 +115,10 @@ Feature plan created. This document is the source of truth for the feature; GitH
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-27T11:57:57.955+01:00 - Remedy (a) picked: serve the modern protocol over stdio
+
+Per the plan's decision rule - (a) only if the SDK can actually serve the 2026-07-28 protocol over stdio, verified by probe - remedy (a) is picked. The probes verified it on the unmodified, locked-SDK server: enveloped `server/discover` returns `supportedVersions: ["2026-07-28"]`, the modern era serves all 15 tools, and SDK auto-mode clients (2.0.0 and 2.4.1) connect end-to-end at protocol_version 2026-07-28 (`evidence/probe_results_2026-12-27.md`). The issue-#2 failure is confirmed as purely an OpenCode-side negotiation defect (#66577): the server's `-32022` refusal of `initialize` on a modern-locked connection is spec-correct, and OpenCode fails the connect instead of adopting the named modern version, while the SDK's `negotiate_auto` recovers from exactly this race by re-probing. Rationale and implication for Phase 110: because the modern protocol is already served by the locked SDK (2.0.0), (a) requires no SDK upgrade - Phase 110's work is verification, server-side race hardening where levers exist, and documenting the #66577 interaction plus the `protocol: "legacy"` fallback (REQ-003). Caveat for the orchestrator: if OpenCode's mishandling of -32022 is unconditional rather than latency-triggered, REQ-001 ultimately depends on the upstream OpenCode fix (out of scope); the ~1.0 s first-response latency suggests the slow-start trigger may not apply, and Phase 120's OpenCode verification will settle it.
+
 #### 2026-12-27T11:34:44.467+01:00 - Adopted all refine-feature findings before implementation
 
 The maintainer adopted all ten findings (G1-G3, D1, I1-I6) of the pre-implementation refine-feature pass; the plan changes are detailed in the Updates entry of the same timestamp. The (a)/(b) remedy pick will be recorded here once Task 100.120 decides it.
@@ -123,5 +131,5 @@ The maintainer adopted all ten findings (G1-G3, D1, I1-I6) of the pre-implementa
 
 - Upstream defect: OpenCode issue #66577 ("slow-starting local server fails under default protocol - initialize handshake is not accepted"); its documented remedy is to set `protocol` explicitly on the server.
 - Client-side workaround (per-client, unblocks users today): set `"protocol": "legacy"` for the asdste100 server in the OpenCode config; OpenCode then skips the `server/discover` probe and connects via `initialize`, which the server supports.
-- Investigation artifacts: this feature's `evidence/` folder collects the 2026-12-27 issue-#2 investigation - `probe_mcp.py` (direct stdio probe of `server/discover`/`initialize`), `probe_race.py` (negotiation-race simulation), `asdste100-issue.md` (issue #2 body draft), and OpenCode bundle evidence greps `p1.txt`, `p7.txt`, `p8.txt`, `q1.txt`, `q2.txt`, `q3.txt`.
-- Sibling-repo dependency: the evidence probes (and the issue's repro config) hardcode absolute `--file` paths into `biz.dfch.AsdSte100TechnicalWords` (vocab-ears.jsonl, cpre-glossary-en.jsonl, vocab-rfc2119.jsonl, vocab-google-style-guide.jsonl); re-running the probes or wiring the OpenCode verification config requires that checkout (or parameterized paths).
+- Investigation artifacts: this feature's `evidence/` folder collects the 2026-12-27 issue-#2 investigation - `probe_mcp.py` (direct stdio probe of `server/discover`/`initialize`), `probe_race.py` (negotiation-race simulation), `asdste100-issue.md` (issue #2 body draft), and OpenCode bundle evidence greps `p1.txt`, `p7.txt`, `p8.txt`, `q1.txt`, `q2.txt`, `q3.txt`. Phase 100 (2026-12-27) added `probe_results_2026-12-27.md` - SDK-release survey, direct stdio probe outputs (locked SDK and 2.4.1 overlay), end-to-end auto/legacy client results, startup latency, and the embedded probe-script sources.
+- Sibling-repo dependency: the evidence probes (and the issue's repro config) hardcode absolute `--file` paths into `biz.dfch.AsdSte100TechnicalWords` (vocab-ears.jsonl, cpre-glossary-en.jsonl, vocab-rfc2119.jsonl, vocab-google-style-guide.jsonl); re-running the probes or wiring the OpenCode verification config requires that checkout (or parameterized paths). The Phase 100 probes (`probe_results_2026-12-27.md`) do not need the sibling repo - they run the server with built-in vocab/rules defaults.
