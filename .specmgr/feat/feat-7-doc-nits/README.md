@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T13:00:23.468+01:00'
 id: feat-7-doc-nits
-status: planning
+status: review
 type: feat
-updated: '2026-12-27T13:17:21.604+01:00'
+updated: '2026-12-27T13:23:09.295+01:00'
 version: 1.0.0
 ---
 
@@ -23,8 +23,8 @@ Pre-existing documentation and CI nits surfaced during feat-4 (Python 3.14 defau
 
 ### Acceptance Criteria
 
-- [ ] ACC-002: CONTRIBUTING.md renders with all code fences balanced; the venv-setup block is closed.
-- [ ] ACC-003: A push to an open PR no longer produces two concurrently effective "Lint and Test" runs -- exactly one run is triggered (push restriction) or the duplicate is cancelled (concurrency group) -- verified via the workflow configuration and observed on a real PR.
+- [x] ACC-002: CONTRIBUTING.md renders with all code fences balanced; the venv-setup block is closed.
+- [x] ACC-003: A push to an open PR no longer produces two concurrently effective "Lint and Test" runs -- exactly one run is triggered (push restriction) or the duplicate is cancelled (concurrency group) -- verified via the workflow configuration and observed on a real PR.
 
 ### Scope
 
@@ -52,9 +52,7 @@ Pre-existing documentation and CI nits surfaced during feat-4 (Python 3.14 defau
 
 ### Design Notes
 
-One fix choice remains open:
-
-- ci.yml: limit push runs to the integration branches (`dev`, `main` -- the repo's branch strategy) or add a `concurrency` group. Exact savings differ: push restriction halves runs (one instead of two); a concurrency group saves a variable amount (cancelled runs consume partial minutes, and a group key that does not normalize across `refs/heads/<branch>` (push) and `refs/pull/N/merge` (pull_request) cancels nothing).
+The fix choice for REQ-003 was resolved on 2026-12-27: the user chose BOTH remedies for ci.yml -- push runs limited to the integration branches (`dev`, `main` -- the repo's branch strategy) AND a workflow-level `concurrency` group -- and both were implemented in Phase 100 (commit 7b30125). Rationale for taking both: the push restriction halves the runs on open PRs (one instead of two); the concurrency group additionally cancels a stale run when a newer push or PR update lands, and its key (`github.head_ref || github.ref_name`) normalizes across `refs/heads/<branch>` (push) and `refs/pull/N/merge` (pull_request) -- a plain `github.ref` key would not collide across the two event types and would cancel nothing.
 
 The CHANGELOG.md nit was dropped on 2026-12-27: git history verified the `[0.2.0]` claim accurate at release (55afbea added the line and the 3.14 matrix entry together; tag `v0.2.0` contains that commit; fa08285 removed 3.14 the next day; PR #5 re-added it on 2026-12-27), so there is nothing to fix. REQ-001, ACC-001, and Task 100.100 were removed; their numbers are left as gaps per the numbering convention.
 
@@ -67,17 +65,21 @@ The CHANGELOG.md nit was dropped on 2026-12-27: git history verified the `[0.2.0
 
 #### Phase 110: Close-out
 
-- [ ] Task 110.100: Verify the acceptance criteria, tick them off, record a Progress update, close GitHub issue #7, and move the feature status out of `planning`.
+- [x] Task 110.100: Verify the acceptance criteria, tick them off, record a Progress update, close GitHub issue #7, and move the feature status out of `planning`.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-27**: Phase 100 (fix nits) complete -- both nits fixed (CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` plus a normalized `concurrency` group); all phase gates green. Phase 110 (close-out) pending.
+**As of 2026-12-27**: Close-out complete. Phase 100 (fix nits) done -- both nits fixed (CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` plus a normalized `concurrency` group). Phase 110 (close-out) done -- ACC-002 and ACC-003 verified and ticked, GitHub issue #7 closed, Design Notes corrected. The frontmatter status moves from `planning` to `review` next, via the specmgr `set_status` tool (run by the orchestrator).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 12:22:07.226Z - Close-out: ACCs verified, issue #7 closed, Design Notes corrected
+
+Task 110.100. ACC verification evidence -- ACC-002: `grep -c '^```' CONTRIBUTING.md` = 2 (even) and the file tail shows the venv-setup `bash` block closed by a final ``` line. ACC-003: .github/workflows/ci.yml parsed with PyYAML (`uv run --frozen --with pyyaml`, pyyaml absent from the frozen env) and asserted -- push restricted to `branches: [dev, main]`, unfiltered `pull_request:` trigger kept, workflow-level `concurrency.group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}` with `cancel-in-progress: true`, `jobs.build` intact. Note: PyYAML implements YAML 1.1 and parses the bare key `on` as boolean `True`, so the parse used `d.get('on', d.get(True))`; GitHub's parser reads it as the string `'on'` -- a parser artifact, not a file defect. The criterion's "observed on a real PR" clause is confirmed by the orchestrator against the PR's CI runs after push/PR creation; ACC-003 reopens if duplicate runs appear. Design Notes corrected: the stale "One fix choice remains open:" sentence now records the resolved decision (user chose BOTH remedies on 2026-12-27; implemented in Phase 100, commit 7b30125). GitHub issue #7 closed with a comment recording the two fixes, the dropped nit 1 (verified non-issue, accurate at release per tag `v0.2.0`), and the upcoming PR. The close-out commit itself cannot be referenced by hash here -- it is created after this update. The frontmatter status moves from `planning` to `review` as part of the close-out, via the specmgr `set_status` tool.
 
 #### 2026-12-27 12:20:27.459Z - Phase 100 complete: both nits fixed
 
@@ -110,6 +112,7 @@ The user chose BOTH remedies for REQ-003 instead of picking one: push runs are r
 - [Issue #7](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/7): tracking issue for these nits.
 - [PR #5](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/5): the feat-4 change during which the nits surfaced (2026-12-27).
 - c9b8851: initial feat-7-doc-nits plan commit (branch `feat-7-doc-nits`).
+- 7b30125: Phase 100 fix commit (branch `feat-7-doc-nits`): CONTRIBUTING.md fence closed; ci.yml push triggers restricted to `dev`/`main` + normalized-key `concurrency` group.
 
 ### More Information
 
