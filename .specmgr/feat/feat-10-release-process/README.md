@@ -4,7 +4,7 @@ created: '2026-12-27T14:37:30.000+01:00'
 id: feat-10-release-process
 status: progress
 type: feat
-updated: '2026-12-27T14:49:04.113+01:00'
+updated: '2026-12-27T14:50:19.771+01:00'
 version: 1.0.0
 ---
 
@@ -100,8 +100,8 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 
 #### Phase 120: /release command and harness bundle
 
-- [ ] Task 120.100: Write `.opencode/command/release.md` per REQ-004 (the stage driving, the agent-judgment steps, the merge gate, the dry-run mode, the failure protocol; this repo's SOP path and job graph).
-- [ ] Task 120.110: Regenerate the harness bundle (2 → 3 files) and update the file-count pin in `tests/test_harness_bundle.py` in the same commit; verify the pre-commit hook and the CI parity step pass.
+- [x] Task 120.100: Write `.opencode/command/release.md` per REQ-004 (the stage driving, the agent-judgment steps, the merge gate, the dry-run mode, the failure protocol; this repo's SOP path and job graph).
+- [x] Task 120.110: Regenerate the harness bundle (2 → 3 files) and update the file-count pin in `tests/test_harness_bundle.py` in the same commit; verify the pre-commit hook and the CI parity step pass.
 
 #### Phase 130: Documentation sync and wrap-up
 
@@ -114,7 +114,7 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 
 ### Current Status
 
-**As of 2026-12-27**: Phases 100–110 complete — the release SOP (`docs/sop/en/ae/aefccaf9-…`, status `draft`) and the staged `scripts/release.sh` with its 121-test fake-`gh` suite are in; the suite is green on Python 3.11–3.14 and the dry-run chain against 3.1.0 passes with zero mutations. Phase 120 (`/release` command + harness-bundle count pin 2 → 3) is next. Tracking issue #10.
+**As of 2026-12-27**: Phases 100–120 complete — the release SOP (`docs/sop/en/ae/aefccaf9-…`, status `draft`), the staged `scripts/release.sh` with its 121-test fake-`gh` suite, and the bundled `/release` command (harness bundle now 3 files, count pin updated in the same commit) are in. Phase 130 (README/AGENTS/CHANGELOG sync + quality gates + PR) is next. Tracking issue #10.
 
 ### Blockers
 
@@ -123,6 +123,10 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T14:50:19.771+01:00 - Phase 120: /release command and harness bundle
+
+Tasks 120.100/120.110 done. `.opencode/command/release.md` written (adapted from the SpecMgr command: this repo's SOP path, the standing precheck checks without the reuse/notice items, the compare-link note in the curation step, the sdist+wheel asset check in the finish step). The harness bundle regenerated 2 → 3 files (`agent/ste100-rewrite.md`, `command/release.md`, `skill/ste100-rewrite/SKILL.md`) and the file-count pin in `tests/test_harness_bundle.py` updated in the same commit (the count-pin trap; commit f039695). Gates: the 24 bundle tests green (count pin + drift pin + resource), ruff format/check green, regeneration byte-identical (drift pin). The pre-commit hook is not installed in this clone (only `.sample` hooks present), so the drift guard was verified through the test suite's drift pin and a manual regenerate-and-compare.
 
 #### 2026-12-27T14:49:04.113+01:00 - Phase 110: Release script and tests
 
