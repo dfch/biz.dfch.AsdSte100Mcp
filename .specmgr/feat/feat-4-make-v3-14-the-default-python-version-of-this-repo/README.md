@@ -58,9 +58,9 @@ Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 
 
 #### Phase 100: Bump the default
 
-- [ ] Task 100.100: Update `.python-version` to 3.14.
-- [ ] Task 100.110: Add the `Programming Language :: Python :: 3.14` trove classifier to `pyproject.toml`; keep `requires-python = ">=3.11"`.
-- [ ] Task 100.120: Verify `uv sync --frozen --python 3.14 --all-extras` and `uv run --frozen python --version` on 3.14; run `uv lock` only if verification fails.
+- [x] Task 100.100: Update `.python-version` to 3.14.
+- [x] Task 100.110: Add the `Programming Language :: Python :: 3.14` trove classifier to `pyproject.toml`; keep `requires-python = ">=3.11"`.
+- [x] Task 100.120: Verify `uv sync --frozen --python 3.14 --all-extras` and `uv run --frozen python --version` on 3.14; run `uv lock` only if verification fails.
 
 #### Phase 110: CI and gates
 
@@ -78,11 +78,18 @@ Keep `requires-python = ">=3.11"` so existing 3.11-3.13 consumers keep working; 
 
 ### Current Status
 
-**As of 2026-12-27**: Planning - drafted from GitHub issue #4, revised after a feat-refiner review; no implementation started.
+**As of 2026-12-27**: Phase 100 complete - `.python-version` bumped to 3.14, the `Programming Language :: Python :: 3.14` classifier added with `requires-python` unchanged at `>=3.11`; 3.14 verification passed without a `uv.lock` refresh (ACC-001 evidence: `Python 3.14.11`). Remaining: Phase 110 (CI and gates), Phase 120 (docs and close-out).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:09:47.542Z - Phase 100: Bump the default
+
+- Task 100.100: `.python-version` updated from 3.13 to 3.14.
+- Task 100.110: added the `Programming Language :: Python :: 3.14` trove classifier to `pyproject.toml`; `requires-python` remains `>=3.11` (ACC-005 half satisfied).
+- Task 100.120: verify-first passed - `uv sync --frozen --python 3.14 --all-extras` succeeded on CPython 3.14.11 (83 packages installed) and `uv run --frozen python --version` reports `Python 3.14.11` (ACC-001 evidence); no `uv.lock` refresh was needed.
+- Gate evidence: `ruff format --check` (86 files already formatted), `ruff check` (All checks passed!), and unittest (Ran 97 tests, OK) all pass on 3.14.
 
 #### 2026-12-27 10:04:34.468Z - Revised after feat-refiner review
 
