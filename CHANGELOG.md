@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-27
+
 ### Added
 
 - Agent harness bundle mechanism: the `asdste100-mcp harness-bundle` CLI
@@ -26,12 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release machinery: the staged `scripts/release.sh` (idempotent stages —
   resolve, precheck, bump, changelog, commit-push, pr-create, pr-merge,
   tag-push, publish-wait, release-notes, status, and the `all` chain —
-  with `--dry-run` and a fake-`gh` test suite), the `/release` OpenCode command (ships in the agent
-  harness bundle, which now carries three files), and the release SOP (the
+  with `--dry-run` and a fake-`gh` test suite), the `/release` OpenCode
+  command (ships in the agent harness bundle), and the release SOP (the
   repository's first `sop` document, under `docs/sop/en/`). The release
-  commit is documented as exactly three files — `pyproject.toml`, `uv.lock`,
-  `CHANGELOG.md`; the previous README wording omitted the lockfile, which
-  pins the root package version.
+  commit is exactly three files: `pyproject.toml`, `uv.lock`, and
+  `CHANGELOG.md`.
 - README.md: new "Protocol negotiation (MCP eras)" and "OpenCode auto-negotiation
   caveat" sections — OpenCode auto-negotiation defect context and the
   `protocol: "legacy"` workaround.
@@ -41,6 +42,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The default Python version for local development is now 3.14 (pinned via
   `.python-version`), and the CI test matrix was extended to cover Python
   3.11, 3.12, 3.13, and 3.14. `requires-python` remains `>=3.11`.
+
+### Fixed
+
+- CI: duplicate Lint/Test runs on open pull requests — push runs are now
+  restricted to `dev`/`main`, and a concurrency group keyed on workflow +
+  head/ref short name (with `cancel-in-progress: true`) cancels superseded
+  runs.
+
+### Doc
+
+- README: lead with OpenCode; replace `Claude Desktop` with `Claude Code`
+  in the MCP host examples.
+- CONTRIBUTING.md: close the unclosed bash code fence in the venv-setup
+  block; update prerequisites to the Python 3.14 default.
+- AGENTS.md: expand architecture and workflow documentation (server
+  internals, resources, release chain, Common Tasks checklist, Git &
+  Commits section) and sync the CI-trigger description with the new
+  `ci.yml`.
 
 ## [3.0.0] - 2026-08-02
 
@@ -314,7 +333,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [1.0.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.2...v0.1.3
-[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v1.0.0...v2.0.0
 [0.1.2]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.1...v0.1.2
