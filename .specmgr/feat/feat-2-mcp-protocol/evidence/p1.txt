@@ -1,0 +1,2 @@
+. Set "protocol" for this server to one of those or to "legacy".
+new q9({server:s,message:ue.message});if(ke instanceof DP)return yield*new W4({server:s,message:`${ke.message}; the server supports ${ke.supported.join(", ")}. Set "protocol" for this server to one of those or to "legacy".`});return yield*new W4({server:s,message:se(ke),refusal:Rr(ue)?"missing":Pr(ue)?void 0:"answered"})}),Tr=vH(Ht(e({error:e({code:C(-32601)})})));functio

@@ -1,0 +1,8 @@
+=== is serving ===
+=== serving the ===
+=== the initialize handshake ===
+Cannot run the initialize handshake: supportedProtocolVersions contains no pre-2026-07-28 protocol version
+MCP protocol negotiation. "auto" (default) probes for the 2026-07-28 revision and falls back to legacy when the server does not support it. "legacy" opens with the initialize handshake and speaks protocol revisions up to 2025-11-25. "2026-07-28" requires that revision and fails otherwise.
+import{p$,GH,_,Xr}from"/$bunfs/root/chunk-ed26a0rr.js";import{ti,ie,F$}from"/$bunfs/root/chunk-e2qsfbzv.js";import{Wr}from"/$bunfs/root/chunk-3j89xdxm.js";import{x_}from"/$bunfs/root/chunk-azjnddgf.js";import{mr,C,t,P,x,e,V,h,S,K,xe,Tr,Gu,BH,u$,hH,hm,H8,st,le}from"/$bunfs/root/chunk-d3dp9xcs.js";import{y}from"/$bunfs/root/chunk-fxqyws72.js";var xY={};y(xY,{Artifact:()=>xY,Binding:()=>ZnH,Capabilit
+=== handshake is not ===
+=== not accepted; the server ===

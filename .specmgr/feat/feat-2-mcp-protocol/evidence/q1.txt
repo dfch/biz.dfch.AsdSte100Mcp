@@ -1,0 +1,2 @@
+mcp reconnect failed
+ 0;if(O$)yield*k(yield*L$(n$,n$.credentialID??void 0),Y.remove,{discard:!0});let lL=zL(n$,fL(l$,uL,gL));if(uL)yield*LH("mcp reconnect failed",{server:WH,error:l$.error});else yield*LH("mcp connect failed",{server:WH,status:l$});if(lL)yield*s$(WH);yield*i.publish(l0,{server:WH})}),settled:M(()=>(zL(n$,{_tag:"Settled"}),n$.startup.open)),closed:(l$,w$)=>$$(WH,n$,l$,w$),expired:o(function*(){zL(n$,{_tag:"Failed",error:"MCP session expired",retained:DL(n$),retry:{failures:0,retryAt:0}}),yield*i.publish(l0,{server:WH})}),changed:(l$

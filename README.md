@@ -143,6 +143,34 @@ bunx @modelcontextprotocol/inspector
 
 ![MCP Inspector with `sse`](./assets/mcp-sse.png)
 
+### Protocol negotiation (MCP eras)
+
+`asdste100-mcp` speaks both MCP protocol eras over `stdio`, via the Python `mcp` SDK
+2.x dual-era stdio loop. The client's first request decides the era of a connection:
+
+- **Legacy era** — the classic `initialize` handshake, protocol versions up to and
+  including `2025-11-25`. A connection opens in the legacy era when its first request
+  is the `initialize` handshake or any other legacy-era request.
+- **Modern era** — the `2026-07-28` revision. A connection opens in the modern era when
+  its first request carries the 2026-07-28 `_meta` protocol-version envelope
+  (`io.modelcontextprotocol/protocolVersion`); the client then calls the enveloped
+  `server/discover`, which reports `supportedVersions: ["2026-07-28"]`, and all tools
+  and resources are served in that era.
+
+Two behaviors are spec-designed and can look like failures:
+
+- A **bare (unenveloped) `server/discover`** returns `-32601 Method not found`. The
+  method is registered only for 2026-07-28-era peers, and a bare request opens a legacy
+  connection, where the method is not registered. This is SDK version gating, not a
+  missing feature — send `server/discover` enveloped (with the `io.modelcontextprotocol/protocolVersion`
+  `_meta` key) to reach the modern era.
+- An `initialize` handshake on a connection already locked to the modern era is refused
+  with `-32022` (UNSUPPORTED_PROTOCOL_VERSION); the error data names the versions the
+  server supports. The 2026-07-28 revision has no `initialize` handshake, so the refusal
+  is correct, and a client that recovers by adopting a named version (as the Python `mcp`
+  SDK's own auto mode does) connects at `2026-07-28`. Some clients do not recover — see
+  the [OpenCode auto-negotiation caveat](#opencode-auto-negotiation-caveat) below.
+
 ### Options
 
 | Option | Env var | Default | Description |
@@ -188,6 +216,42 @@ To add the ASD-STE100 (Simplified Technical English) MCP server to your OpenCode
 3. Save the file and restart OpenCode
 
 This enables OpenCode to access ASD-STE100 vocabulary and rules lookups for technical writing and documentation compliance.
+
+### OpenCode auto-negotiation caveat
+
+OpenCode (>= v2.4.0) defaults each server's `protocol` setting to `auto`: it probes the
+server with `server/discover` (the MCP 2026-07-28 revision) before connecting and is meant
+to fall back to the classic `initialize` handshake when the server does not support the
+probe. Because `asdste100-mcp` [serves both protocol eras](#protocol-negotiation-mcp-eras),
+the probe succeeds and locks the connection to 2026-07-28; OpenCode's fallback `initialize`
+is then refused with `-32022` ("connection is serving the 2026-07-28 protocol; the
+initialize handshake is not accepted"), which is spec-designed behavior — the 2026-07-28
+revision has no `initialize` handshake. Correctly behaving clients (including the Python
+`mcp` SDK's own auto mode, which re-probes after this refusal) adopt 2026-07-28 and connect
+with all tools loaded; OpenCode instead fails the connection. This is an OpenCode-side
+negotiation defect, tracked upstream as
+[anomalyco/opencode#66577](https://github.com/anomalyco/opencode/issues/66577) and in this
+repository as [dfch/biz.dfch.AsdSte100Mcp#2](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/2).
+
+**Workaround:** set `"protocol": "legacy"` for the server in the OpenCode config. OpenCode
+then skips the probe and connects via the `initialize` handshake, which the server supports:
+
+```json
+"asdste100": {
+  "type": "local",
+  "enabled": true,
+  "command": ["uvx", "--from", "biz-dfch-asdste100mcp", "asdste100-mcp"],
+  "protocol": "legacy"
+}
+```
+
+An upstream fix — retrying stdio protocol negotiation
+([anomalyco/opencode#70483](https://github.com/anomalyco/opencode/pull/70483)) — was merged
+on 2026-12-27 but was not yet in a confirmed OpenCode release at the time of writing.
+
+The full investigation record (probe outputs, SDK source references, probe scripts, and the
+feature plan) lives in this repository under
+[`.specmgr/feat/feat-2-mcp-protocol/`](./.specmgr/feat/feat-2-mcp-protocol/).
 
 ## Installing the harness files
 
