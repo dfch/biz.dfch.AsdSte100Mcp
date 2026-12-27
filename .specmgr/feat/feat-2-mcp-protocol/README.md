@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T10:47:00.161+01:00'
 id: feat-2-mcp-protocol
-status: review
+status: done
 type: feat
-updated: '2026-12-27T14:02:02.814+01:00'
+updated: '2026-12-27T14:34:23.482+01:00'
 version: 1.0.0
 ---
 
@@ -90,11 +90,18 @@ Remedy (a) - serve the modern protocol - is therefore already satisfied by the l
 
 ### Current Status
 
-**As of 2026-12-27**: Phase 120 (Verification) complete — the feature is complete. Real-OpenCode verification (headless v2.6.7 — the current release, pre-#70483 — in an isolated config, live environment untouched; local branch build via the editable venv, not the published uvx package): 21 default-auto connects (13 key-absent + 8 explicit `"auto"`) across fresh processes and a persistent serve, including 7 reload-driven in-process reconnect cycles — every connect `connected` with tools=15, 2 resources + 1 resource template, and zero "initialize handshake is not accepted" occurrences; wire capture shows v2.6.7 adopting 2026-07-28 directly from a successful enveloped `server/discover` probe (no `initialize` sent on the happy path). The `protocol: "legacy"` workaround is verified at OpenCode level (2/2) and documented. Upstream fix anomalyco/opencode#70483 (merged 2026-12-27) is not in any confirmed release yet (latest stable v2.6.7, 2026-12-22, predates it), so slow-start probe-failure/race conditions remain dependent on it shipping. Quality gate green on Python 3.11/3.12/3.13 (ruff format/check, 97 unittest OK ×3, pylint advisory 9.54/10 identical). All four acceptance criteria met (verdicts + reasoning in the Updates entry below and `evidence/verification_2026-12-27.md`). Issue dfch/biz.dfch.AsdSte100Mcp#2: outcome comment posted and issue closed. No runtime code changed on the feature branch (12 files, docs/evidence only) — ready for orchestrator review/commit/merge.
+**As of 2026-12-27**: Phase 120 (Verification) complete — the feature is complete. Real-OpenCode verification (headless v2.6.7 — the current release, pre-#70483 — in an isolated config, live environment untouched; local branch build via the editable venv, not the published uvx package): 21 default-auto connects (13 key-absent + 8 explicit `"auto"`) across fresh processes and a persistent serve, including 7 reload-driven in-process reconnect cycles — every connect `connected` with tools=15, 2 resources + 1 resource template, and zero "initialize handshake is not accepted" occurrences; wire capture shows v2.6.7 adopting 2026-07-28 directly from a successful enveloped `server/discover` probe (no `initialize` sent on the happy path). The `protocol: "legacy"` workaround is verified at OpenCode level (2/2) and documented. Upstream fix anomalyco/opencode#70483 (merged 2026-12-27) is not in any confirmed release yet (latest stable v2.6.7, 2026-12-22, predates it), so slow-start probe-failure/race conditions remain dependent on it shipping. Quality gate green on Python 3.11/3.12/3.13 (ruff format/check, 97 unittest OK ×3, pylint advisory 9.54/10 identical). All four acceptance criteria met (verdicts + reasoning in the Updates entry below and `evidence/verification_2026-12-27.md`). Issue dfch/biz.dfch.AsdSte100Mcp#2: outcome comment posted and issue closed. No runtime code changed on the feature branch (12 files, docs/evidence only) — ready for orchestrator review/commit/merge. **Done** — PR #9 merged into dev (0765432) after the branch's README.md conflict with dev was resolved additively (merge commit 6789d7e: both the feat-2 auto-negotiation caveat and the feat-3 harness-file installation section kept; post-merge gates green — ruff format/check, harness-bundle parity, unittest 128 OK on Python 3.11–3.14; PR CI green on all four legs). Issue #2 closed with the outcome comment. Feature closed.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T14:34:23.482+01:00 - PR #9 merged; feature closed
+
+- PR #9 (feat-2-mcp-protocol) merged into dev (0765432).
+- Pre-merge: origin/dev merged into the branch (6789d7e), resolving the README.md conflict additively — the feat-2 OpenCode auto-negotiation caveat (H3 under Add to OpenCode) and the feat-3 harness-file installation section (H2) both kept, neither side's content changed; post-merge gates green (ruff format/check, harness-bundle parity, unittest 128 OK on Python 3.11–3.14); PR CI green on all four legs.
+- Status set to done; issue #2 closed 2026-12-27T12:49:33Z with the outcome comment.
+- PR #9 link added under Related PRs / Commits.
 
 #### 2026-12-27T13:51:23.796+01:00 - Phase 120 verification complete; issue #2 commented and closed
 
@@ -158,6 +165,7 @@ The maintainer adopted all ten findings (G1-G3, D1, I1-I6) of the pre-implementa
 ### Related PRs / Commits
 
 - [Issue #2](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/2): tracking issue for this feature.
+- [PR #9](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/9): implementation PR for this feature; merged into dev (0765432).
 
 ### More Information
 
