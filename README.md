@@ -328,56 +328,75 @@ This server is part of the ASD-STE100 tooling family:
 
 ## Make a Release
 
-### 1. Make sure all tests pass
+Releases follow the normative SOP **"Perform a release of
+biz.dfch.AsdSte100Mcp"**
+(`docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md`),
+implemented by the staged `scripts/release.sh` and driven by the
+`/release` OpenCode command (shipped in the agent harness bundle). The
+script is the single source of truth for release mechanics; the SOP wins
+where the two ever disagree.
 
-Before releasing, make sure the CI pipeline is green on the `dev` branch:
+### Automated release (preferred)
 
-```bash
-uv run --frozen ruff format --check
-uv run --frozen ruff check
-uv run --frozen pylint $(git ls-files '*.py')
-uv run --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"
-```
-
-### 2. Increase the version
-
-Update the version in `pyproject.toml`:
-
-```toml
-version = "x.y.z"
-```
-
-### 3. Commit and push to `dev`
+Run `/release <version>` (or `/release minor`) in an OpenCode session:
+the command drives the stages, performs the agent-judgment steps
+(version confirmation, changelog curation, the merge gate, failure
+triage), and stops at the maintainer gates. Or drive the stages by hand
+from the repo root — every stage is idempotent, so a failed release
+resumes from the failed stage:
 
 ```bash
-git add pyproject.toml CHANGELOG.md
-git commit -m "chore: bump version to vx.y.z"
-git push origin dev
+bash scripts/release.sh resolve <X.Y.Z|patch|minor|major>  # confirm the target version
+bash scripts/release.sh precheck <X.Y.Z>                   # gates (read-only; cleanup report-only under --dry-run)
+# ... curate the CHANGELOG.md [Unreleased] section — the agent's/manual
+#     step; the script never edits prose (SOP step 3) ...
+bash scripts/release.sh bump <X.Y.Z>                       # pyproject.toml + uv lock
+bash scripts/release.sh changelog <X.Y.Z>                  # dated section + compare links
+bash scripts/release.sh commit-push <X.Y.Z>                # 3-file commit, push dev, wait for CI
+bash scripts/release.sh pr-create <X.Y.Z>                  # dev->main PR with the changelog as body
+# ... maintainer merge gate: review the PR, then ...
+bash scripts/release.sh pr-merge <X.Y.Z>                   # ff-only merge + push, close the PR
+bash scripts/release.sh tag-push <X.Y.Z>                   # tag + push (IRREVERSIBLE — publication starts)
+bash scripts/release.sh publish-wait <X.Y.Z>               # all four publish.yml jobs
+bash scripts/release.sh release-notes <X.Y.Z>              # verify sdist+wheel, set the notes
+bash scripts/release.sh status <X.Y.Z>                     # read-only: where does the release stand?
 ```
 
-### 4. Merge `dev` into `main`
+`--dry-run` makes the mutating stages report-only; `resolve`,
+`precheck --dry-run`, `bump --dry-run`, and `changelog --dry-run` are the
+safe first contact with a candidate version.
 
-```bash
-git checkout main
-git merge dev
-git push origin main
-```
+The precheck gates (SOP step 2): clean `dev` in sync with `origin/dev`;
+the fast-forward invariant (`main` an ancestor of `dev`); the latest
+"Lint and Test" CI run on `dev` green; the tag absent; `uv lock --check`;
+`uv`/`gh` present and `gh` authenticated; the feat closeout gate (every
+feat shipped in the window closed out to `status: done`); and the
+previous-release branch cleanup (guarded, report-only under `--dry-run`).
 
-### 5. Create and push a version tag
+### Manual fallback
 
-```bash
-export VERSION=x.y.z
-git tag v${VERSION}
-git push origin v${VERSION}
-```
+The same procedure reduced by hand — the SOP's per-step "Manual
+fallback" blocks are normative. In short: green CI on `dev` → curate
+`[Unreleased]` → bump `pyproject.toml` + `uv lock` → move the changelog
+section + compare links → commit exactly `pyproject.toml`, `uv.lock`,
+`CHANGELOG.md` as `chore(release): bump version to vX.Y.Z` → push `dev`
+→ `git checkout main && git merge --ff-only dev && git push origin main`
+→ `git tag vX.Y.Z && git push origin vX.Y.Z` → watch the four publish
+jobs → verify the release assets and set the notes. Never use
+`--no-ff`, squash, or rebase merges for `dev` → `main`, and never re-tag
+to work around a failed publish run (for a transient external failure,
+re-run its failed jobs on the same tag).
 
-Pushing the tag triggers the `publish.yml` workflow, which will:
+Pushing the tag triggers the `publish.yml` workflow:
 
 1. Build the sdist and wheel.
 2. Publish to **TestPyPI** (environment `testpypi`).
 3. Publish to **PyPI** (environment `pypi`), only if TestPyPI succeeded.
-4. Publish to the **MCP Registry** (`publish-to-mcp-registry` job) — requires the new version to be live on PyPI first.
-5. Create a **GitHub Release** with auto-generated notes and the distribution artifacts attached.
+4. In parallel (each needs PyPI only): create the **GitHub Release**
+   (bare version as its name, sdist + wheel attached) and publish to the
+   **MCP Registry** (`publish-to-mcp-registry` job, version patched into
+   `server.json` from the tag). The `release-notes` stage then replaces
+   the auto-generated release body with the curated changelog section.
 
 Then switch back to `dev` to continue work:
 

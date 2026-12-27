@@ -40,6 +40,19 @@ repo-root `.opencode/{agent,command,skill}/` markdown tree. Run it (and
 commit the regenerated bundle) after any change under that tree — see
 "Harness bundle" under Key Architecture.
 
+### Cut a release
+```bash
+bash scripts/release.sh <stage> [X.Y.Z | patch | minor | major] [--dry-run]
+```
+The normative procedure is the release SOP
+(`docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md`);
+`scripts/release.sh` is its staged, idempotent projection and the
+`/release` OpenCode command (`.opencode/command/release.md`, shipped in
+the harness bundle) drives it. See `README.md` § "Make a Release" and
+"Release process" under Key Architecture. Stages: resolve, precheck,
+bump, changelog, commit-push, pr-create, pr-merge, tag-push,
+publish-wait, release-notes, status, all, help.
+
 ### Install dev dependencies
 ```bash
 uv sync --all-extras
@@ -188,6 +201,15 @@ an instance. Tests that call `create_instance()` must reset it in
   count — update the pin in the same commit as any harness content change,
   or the pre-commit hook, the CI parity step, and the test suite all fail.
 
+### Release process
+
+- **SOP**: `docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md` — the normative procedure (this repo's first `sop` document; `status: draft` until the first release under it succeeds, then `active`).
+- **`scripts/release.sh`**: the staged, idempotent projection of the SOP (stages: resolve, precheck, bump, changelog, commit-push, pr-create, pr-merge, tag-push, publish-wait, release-notes, status, all); the SOP wins where the two disagree. Tests: `tests/test_release_sh.py` (fake `gh` shim, no network; `tests/_git_env.py` cleans the `GIT_*` environment for the fixture repos).
+- **`/release`**: `.opencode/command/release.md` — drives the stages with the agent-judgment steps (version confirmation, changelog curation, merge gate, failure triage); ships in the harness bundle (count pin 3).
+- **Release commit**: exactly `pyproject.toml` + `uv.lock` + `CHANGELOG.md`, message `chore(release): bump version to vX.Y.Z` — `uv.lock` pins the root package version, so `uv lock` must follow every bump and be committed together.
+- **Publication**: the tag push triggers `publish.yml` — TestPyPI → PyPI → {GitHub Release ∥ MCP Registry} (the last two run in parallel, each needing only PyPI). The `release-notes` stage verifies the sdist + wheel assets and sets the release notes from the changelog section (the release name stays the bare version).
+- Adapted from the `biz.dfch.SpecMgr` release machinery (its SOP `98537416-…`; feat-10-release-process / issue #10). The incident-hardened patterns (local `--ff-only` merge, pending-vs-failing check parsing, race-hardened PR close, same-tag rerun remedy) originate in its v0.15.0–v0.36.0 release runs.
+
 ## Common Tasks
 
 ### Adding a new tool or resource
@@ -227,13 +249,19 @@ tools, new resources); the underlying facts live in Key Architecture above:
   pushes to `dev`/`main` only, all Python versions; a workflow-level `concurrency`
   group keyed on workflow + head/ref short name (with `cancel-in-progress: true`)
   cancels superseded runs; plus a harness-bundle parity step on the 3.13 leg
-- **Release**: Tag on `main` triggers `publish.yml` → TestPyPI → PyPI → GitHub
-  Release → MCP Registry (in that order; each job needs the previous one)
+- **Release**: the normative procedure is the release SOP +
+  `scripts/release.sh` + the `/release` command (Key Architecture →
+  "Release process"; `README.md` § "Make a Release"). Tag on `main` triggers
+  `publish.yml`: TestPyPI → PyPI → GitHub Release ∥ MCP Registry (the last
+  two run in parallel, each needing only PyPI)
 - **Publishing**: OIDC Trusted Publishing (no secrets in repo)
 - **Version bumps**: update `version` in `pyproject.toml` (single source) and
   move the `[Unreleased]` section in `CHANGELOG.md` into a new dated
   `## [x.y.z] - YYYY-MM-DD` section (plus compare-link footnotes) in the
-  same commit; see `README.md` § "Make a Release" for the full tag/publish steps
+  same commit — the `changelog` stage does both mechanically; the release
+  commit is exactly `pyproject.toml` + `uv.lock` + `CHANGELOG.md` (`uv lock`
+  after every bump — the lockfile pins the root version); see `README.md` §
+  "Make a Release" for the full steps
 - **`server.json`**: MCP Registry manifest; its `version` fields are
   placeholder `"0.0.0"` in the repo and get overwritten in-CI (`jq`, from the
   pushed tag) by the `publish-to-mcp-registry` job — do not hand-edit them
