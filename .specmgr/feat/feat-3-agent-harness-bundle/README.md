@@ -1,7 +1,7 @@
 ---
 classification: null
 created: '2026-12-27T09:53:57.379+01:00'
-id: feat-0-agent-harness-bundle
+id: feat-3-agent-harness-bundle
 status: planning
 type: feat
 updated: '2026-12-27T09:53:57.379+01:00'
@@ -154,7 +154,7 @@ This repo's specifics:
 
 ### Current Status
 
-**As of 2026-12-27**: plan created from the user's A/B/C decisions and the SpecMgr feat-167 Phase 130 findings; tracking issue #3 opened; worktree `/home/user/src/biz.dfch.AsdSte100Mcp.tree/feat-0-agent-harness-bundle` created from `dev` (7cb4b59); this plan and the verbatim seed content are committed on the feat branch (nothing committed on `dev`). Implementation has not started per the user's instruction.
+**As of 2026-12-27**: plan created from the user's A/B/C decisions and the SpecMgr feat-167 Phase 130 findings; tracking issue #3 opened; worktree `/home/user/src/biz.dfch.AsdSte100Mcp.tree/feat-3-agent-harness-bundle` created from `dev` (7cb4b59); this plan and the verbatim seed content are committed on the feat branch (nothing committed on `dev`). Implementation has not started per the user's instruction.
 
 ### Blockers
 
@@ -163,6 +163,14 @@ This repo's specifics:
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:20:00.000+01:00 - Renamed to feat-3-agent-harness-bundle
+
+Corrected the feat id from `feat-0-agent-harness-bundle` to `feat-3-agent-harness-bundle`: the
+number is the GitHub issue id (issue #3), following the SpecMgr convention observed there
+(`feat-167-mcp-lifecycle-commands-2` tracks issue #167; `feat-0-*` ids are used for feats
+without a tracking issue). Branch, worktree directory, and the issue #3 body updated
+accordingly.
 
 #### 2026-12-27 10:05:00.000+01:00 - Created
 
@@ -186,7 +194,7 @@ Plan drafted from the examination of the SpecMgr mechanism (feat-167 Phase 130 r
 
 - [Issue #3](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/3): tracking issue.
 
-- Setup commits on `feat-0-agent-harness-bundle`: the feature plan and the verbatim seed content.
+- Setup commits on `feat-3-agent-harness-bundle`: the feature plan and the verbatim seed content.
 
 ### More Information
 
