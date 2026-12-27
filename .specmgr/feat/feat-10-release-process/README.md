@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T14:37:30.000+01:00'
 id: feat-10-release-process
-status: progress
+status: review
 type: feat
-updated: '2026-12-27T14:50:19.771+01:00'
+updated: '2026-12-27T14:54:49.173+01:00'
 version: 1.0.0
 ---
 
@@ -105,16 +105,16 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 
 #### Phase 130: Documentation sync and wrap-up
 
-- [ ] Task 130.100: Rewrite the README "Make a Release" section per REQ-005.
-- [ ] Task 130.110: Sync AGENTS.md per REQ-006.
-- [ ] Task 130.120: Add the CHANGELOG `[Unreleased]` Added entry per REQ-007.
+- [x] Task 130.100: Rewrite the README "Make a Release" section per REQ-005.
+- [x] Task 130.110: Sync AGENTS.md per REQ-006.
+- [x] Task 130.120: Add the CHANGELOG `[Unreleased]` Added entry per REQ-007.
 - [ ] Task 130.130: Run the quality gates of REQ-008; open the feature PR into `dev`; review; close out.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-27**: Phases 100–120 complete — the release SOP (`docs/sop/en/ae/aefccaf9-…`, status `draft`), the staged `scripts/release.sh` with its 121-test fake-`gh` suite, and the bundled `/release` command (harness bundle now 3 files, count pin updated in the same commit) are in. Phase 130 (README/AGENTS/CHANGELOG sync + quality gates + PR) is next. Tracking issue #10.
+**As of 2026-12-27**: Phases 100–130 implementation complete — SOP, staged script + suite, bundled `/release` command, and the README/AGENTS/CHANGELOG sync are in; all quality gates green (ruff format/check, bash -n, full suite on Python 3.11–3.14, bundle parity, pylint advisory 9.67/10). Status set to review; the feature PR into dev, the review pass, and the closeout remain under Task 130.130. Tracking issue #10.
 
 ### Blockers
 
@@ -123,6 +123,10 @@ Source pattern: the SpecMgr release machinery — SOP `98537416-0e6e-4a02-925f-9
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27T14:54:49.173+01:00 - Phase 130: documentation sync and quality gates (PR/review/closeout pending)
+
+Tasks 130.100/130.110/130.120 done. README "Make a Release" rewritten around the SOP + staged script + /release command (automated path with the stage sequence, the precheck gate list, the manual fallback with the ff-only/no-re-tag rules, and the corrected publish order — GitHub Release ∥ MCP Registry, each needing only PyPI); the release commit is documented as exactly `pyproject.toml` + `uv.lock` + `CHANGELOG.md` (the `uv.lock` omission fixed) and the commit message standardized to `chore(release): bump version to vX.Y.Z`. AGENTS.md: new "Cut a release" developer command, new "Release process" Key Architecture subsection (SOP/script/command/release-commit/publication/provenance), and the CI/Release Workflow section corrected (parallel publication tail; the changelog stage's mechanical duties). CHANGELOG `[Unreleased]` Added entry for the release machinery. Gates: ruff format --check (107 files) + ruff check green; `bash -n` clean; the full suite green on Python 3.11, 3.12, 3.13, 3.14 (249 tests); harness-bundle regeneration byte-identical; pylint advisory 9.67/10. Task 130.130 remains: open the PR into dev, the review pass, and the closeout.
 
 #### 2026-12-27T14:50:19.771+01:00 - Phase 120: /release command and harness bundle
 
