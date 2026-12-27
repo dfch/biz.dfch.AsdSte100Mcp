@@ -93,6 +93,23 @@ class TestNoArgsStartsServer(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         run.assert_called_once_with(transport="sse", host="localhost", port=1234)
 
+    def test_envvar_binding_reaches_the_server_start(self):
+        """An ``ASDSTE100_MCP_*`` envvar must reach the server start with no CLI options."""
+        with mock.patch.dict(os.environ, {"ASDSTE100_MCP_TRANSPORT": "sse"}):
+            with mock.patch.object(cli.mcp, "run") as run:
+                result = runner.invoke(cli.app, [])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        run.assert_called_once_with(transport="sse", host="localhost", port=8000)
+
+    def test_dash_h_alias_binds_the_host_option(self):
+        """``-h`` must bind ``--host`` (not help): its value must reach the server start."""
+        with mock.patch.object(cli.mcp, "run") as run:
+            result = runner.invoke(cli.app, ["--transport", "sse", "-h", "somehost"])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        run.assert_called_once_with(transport="sse", host="somehost", port=8000)
+
 
 class TestHarnessBundleDispatch(unittest.TestCase):
     """The ``harness-bundle`` subcommand dispatches and generates in a tmp fixture repo."""
@@ -114,7 +131,7 @@ class TestHarnessBundleDispatch(unittest.TestCase):
             self.assertEqual(result.exit_code, 0, result.output)
             bundle = tmp_path / "src" / "biz" / "dfch" / "asdste100mcp" / "data" / "harness_bundle.json"
             self.assertTrue(bundle.is_file())
-            self.assertIn("✓ Wrote 1 harness file(s)", strip_ansi(result.stdout))
+            self.assertIn("Wrote 1 harness file(s)", strip_ansi(result.stdout))
 
 
 if __name__ == "__main__":

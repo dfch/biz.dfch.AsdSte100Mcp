@@ -168,6 +168,10 @@ This repo's specifics:
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-27T12:10:24.346+01:00 - Review follow-ups applied
+
+Applied the feat-reviewer follow-ups (verdict ship-with-follow-ups; the user approved fixing all items). The `asdste100-harness-bundle` pre-commit hook now carries `always_run: true`, so deletion-only commits of bundled files regenerate too (pre-commit skips deleted paths; verified both ways: without the flag a staged deletion was skipped, with it the hook runs and fails on the stale bundle). `tests/test_cli.py` gains the two missing pins the docstring claimed: an envvar-binding test (`ASDSTE100_MCP_TRANSPORT=sse` reaches the server start with no options) and a `-h` alias test (binds `--host`, not help) — removing either the `envvar=` binding or the alias now fails the suite. `server.py`'s module docstring lists the `asdste100://harness-bundle` resource. The pre-commit setup command is aligned on `uv run --frozen --all-extras pre-commit install` (AGENTS.md; the yaml header already used it). The generator's console markers are ASCII-safe (`warning:` prefix replaces `⚠`, `✓` dropped) so a cp1252 stream cannot abort the run against the no-traceback contract — the bundle file and the `INSTRUCTIONS` constant are untouched and the committed bundle stays byte-identical. Nested junk under scoped dirs is documented as bundled (module docstring + AGENTS.md; REQ-002 pins the literal enumeration scope). Symlink containment: a scoped markdown candidate whose resolved target escapes the resolved `.opencode/` tree is skipped and warned (one per escaping entry), with a fixture test. Gates: ruff format/check green; unittest 128 tests OK on 3.11/3.12/3.13; hook checks (clean/drift/deletion) behave as pinned; the committed bundle sha256 is unchanged (`218ec7c4…`).
+
 #### 2026-12-27T11:57:28.509+01:00 - CI fix: ANSI-independent CLI help assertions
 
 GitHub Actions' `FORCE_COLOR` made typer/rich color the CliRunner help output, splitting option names with ANSI escapes; the help-surface assertions now strip ANSI sequences so they hold with and without forced color.

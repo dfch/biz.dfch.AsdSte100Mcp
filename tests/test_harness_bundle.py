@@ -331,7 +331,7 @@ class TestHarnessBundleCommand(_HarnessBundleCommandBase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertTrue(self._bundle_path().is_file())
-        self.assertIn("✓ Wrote 3 harness file(s)", result.stdout)
+        self.assertIn("Wrote 3 harness file(s)", result.stdout)
         self.assertIn(str(self._bundle_path()), result.stdout)
         payload = self._payload()
         self.assertEqual(
@@ -382,6 +382,21 @@ class TestHarnessBundleCommand(_HarnessBundleCommandBase):
         for stray in ("stray.md", "zzz-skill", "node_modules"):
             with self.subTest(stray=stray):
                 self.assertIn(stray, result.stderr)
+
+    def test_symlink_escaping_opencode_is_never_bundled_and_warns(self):
+        """A symlink under a scoped dir resolving outside ``.opencode/`` must not be bundled; it warns."""
+        outside = self.tmp / "outside-target.md"
+        outside.write_text("# Outside\n", encoding="utf-8")
+        (self.tmp / ".opencode" / "agent" / "escape.md").symlink_to(outside)
+
+        result = self._invoke()
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        paths = [entry["path"] for entry in self._payload()["files"]]
+        self.assertNotIn("agent/escape.md", paths)
+        # the normal file in the same fixture still bundles
+        self.assertIn("agent/a-agent.md", paths)
+        self.assertIn("agent/escape.md", result.stderr)
 
 
 class TestHarnessBundleUsageErrors(_HarnessBundleCommandBase):

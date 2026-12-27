@@ -48,7 +48,18 @@ A stray ``*.md`` at the ``.opencode/`` top level or under a non-scoped
 directory (``node_modules/``, a similarly-named directory) warns on stderr
 and is never bundled; each stray top-level entry yields at most one warning
 carrying its recursive markdown count, so the list stays bounded regardless
-of tree size. This module is ``[cli]``-only: no ``mcp`` import, no server
+of tree size.
+
+Markdown nested under a scoped directory (e.g. a stray ``node_modules/``
+inside ``agent/``) IS bundled: the enumeration is the literal recursive
+``*.md`` walk the feature plan pins, so keep the canonical tree free of
+junk -- the stray warnings cover only non-scoped top-level directories and
+never fire for nested junk. A scoped markdown candidate reached through a
+symlink whose resolved target lies outside the resolved ``.opencode/`` tree
+is skipped and warned (one warning per escaping entry): containment against
+a symlink leaking the checkout.
+
+This module is ``[cli]``-only: no ``mcp`` import, no server
 import.
 
 Run this after adding/removing/editing any bundled ``.opencode/`` markdown
@@ -132,19 +143,25 @@ in order.
 
 
 def _scoped_markdown_files(opencode_dir: Path) -> list[Path]:
-    """Every ``*.md`` file under the scoped top-level directories, sorted by bundle ``path``.
+    """Every bundled ``*.md`` file under the scoped top-level directories, sorted by bundle ``path``.
 
     Exact top-level directory-name match on :data:`_SCOPED_DIRS` (recursive
     beneath each); a scoped directory that does not exist contributes
-    nothing. Sorting is by the ``.opencode/``-relative POSIX path string,
-    which is the bundle's own ``path`` field.
+    nothing. A candidate whose resolved target lies outside the resolved
+    ``.opencode/`` tree (a symlink escaping the tree) is skipped --
+    containment; :func:`_escaping_symlink_warnings` warns about it. Sorting
+    is by the ``.opencode/``-relative POSIX path string, which is the
+    bundle's own ``path`` field.
     """
+    root = opencode_dir.resolve()
     files: list[Path] = []
     for name in _SCOPED_DIRS:
         scoped_dir = opencode_dir / name
         if not scoped_dir.is_dir():
             continue
-        files.extend(path for path in scoped_dir.rglob(f"*{_MD_SUFFIX}") if path.is_file())
+        for path in scoped_dir.rglob(f"*{_MD_SUFFIX}"):
+            if path.is_file() and path.resolve().is_relative_to(root):
+                files.append(path)
     result = sorted(files, key=lambda path: path.relative_to(opencode_dir).as_posix())
     return result
 
@@ -178,6 +195,31 @@ def _stray_markdown_warnings(opencode_dir: Path) -> list[str]:
     return result
 
 
+def _escaping_symlink_warnings(opencode_dir: Path) -> list[str]:
+    """One deterministic warning per scoped markdown entry escaping ``.opencode/`` via a symlink.
+
+    A scoped ``*.md`` candidate whose resolved target lies outside the
+    resolved ``.opencode/`` tree is never bundled (containment against a
+    symlink leaking the checkout); each escaping entry yields exactly one
+    warning, in the same style as the stray warnings.
+    """
+    root = opencode_dir.resolve()
+    escaping: list[Path] = []
+    for name in _SCOPED_DIRS:
+        scoped_dir = opencode_dir / name
+        if not scoped_dir.is_dir():
+            continue
+        for path in scoped_dir.rglob(f"*{_MD_SUFFIX}"):
+            if path.is_file() and not path.resolve().is_relative_to(root):
+                escaping.append(path)
+    warnings = [
+        f".opencode/{path.relative_to(opencode_dir).as_posix()}: markdown file reached through a symlink "
+        f"resolving to {path.resolve()} outside the .opencode/ tree; containment -- never bundled"
+        for path in sorted(escaping, key=lambda entry: entry.relative_to(opencode_dir).as_posix())
+    ]
+    return warnings
+
+
 def generate_bundle_text(opencode_dir: Path) -> tuple[str, int]:
     """Serialize the harness bundle over ``opencode_dir``'s scoped markdown tree.
 
@@ -206,9 +248,10 @@ def harness_bundle() -> None:
     Reads the repo layout from the current working directory (which must be
     the repo root): enumerates every ``*.md`` under exactly
     ``.opencode/{agent,command,skill}/`` (sorted by ``.opencode/``-relative
-    path), warns on stderr for every stray markdown file outside that scope
-    (never bundled), and writes the deterministic bundle
-    (``{"instructions", "files": [{"path", "sha256", "content"}]}``,
+    path, skipping symlinked candidates that resolve outside ``.opencode/``),
+    warns on stderr for every stray markdown file outside that scope and for
+    every escaping symlink entry (both never bundled), and writes the deterministic
+    bundle (``{"instructions", "files": [{"path", "sha256", "content"}]}``,
     ``json.dumps(indent=2, ensure_ascii=False)`` + trailing newline, no
     timestamps, LF newlines) to
     ``src/biz/dfch/asdste100mcp/data/harness_bundle.json`` under the repo
@@ -234,7 +277,10 @@ def harness_bundle() -> None:
         raise typer.Exit(2)
 
     for warning in _stray_markdown_warnings(opencode_dir):
-        typer.echo(f"⚠ {warning}", err=True)
+        typer.echo(f"warning: {warning}", err=True)
+
+    for warning in _escaping_symlink_warnings(opencode_dir):
+        typer.echo(f"warning: {warning}", err=True)
 
     try:
         text, file_count = generate_bundle_text(opencode_dir)
@@ -263,4 +309,4 @@ def harness_bundle() -> None:
         raise typer.Exit(2) from None
 
     byte_count = len(text.encode("utf-8"))
-    typer.echo(f"✓ Wrote {file_count} harness file(s) ({byte_count} bytes) to {output_path}")
+    typer.echo(f"Wrote {file_count} harness file(s) ({byte_count} bytes) to {output_path}")

@@ -163,7 +163,10 @@ an instance. Tests that call `create_instance()` must reset it in
 - **Canonical tree**: `.opencode/{agent,command,skill}/` at the repo root —
   every `*.md` under it (recursively) is the canonical harness content
   (subagents, slash commands, skills). Stray top-level `*.md` files or files
-  under other directories are never bundled.
+  under other directories are never bundled. Markdown nested under a scoped
+  directory (e.g. a stray `node_modules/` inside `agent/`) IS bundled — keep
+  the canonical tree free of junk; the stray warnings cover only non-scoped
+  top-level directories.
 - **Generator**: `src/biz/dfch/asdste100mcp/harness_bundle.py` (`[cli]`-only,
   no `mcp` import) — the `asdste100-mcp harness-bundle` subcommand writes the
   deterministic bundle `src/biz/dfch/asdste100mcp/data/harness_bundle.json`
@@ -178,7 +181,7 @@ an instance. Tests that call `create_instance()` must reset it in
   bundle in the same commit.
 - **Drift guards**: the `asdste100-harness-bundle` pre-commit hook
   (`.pre-commit-config.yaml`; set up once per clone with
-  `uv run --frozen pre-commit install`) and the CI parity step
+  `uv run --frozen --all-extras pre-commit install`) and the CI parity step
   (`.github/workflows/ci.yml`, 3.13 matrix leg) both regenerate the bundle
   and fail on any diff.
 - **Count-pin trap**: `tests/test_harness_bundle.py` pins the bundled file
