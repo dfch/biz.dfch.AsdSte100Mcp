@@ -295,9 +295,12 @@ one), re-verifying every write, and reporting installed/skipped/updated/failed
 per file. The install never reads, writes, or merges `opencode.json`.
 
 **What gets installed.** The `ste100-rewrite` skill
-(`.opencode/skill/ste100-rewrite/SKILL.md`) and the `ste100-rewrite` subagent
-(`.opencode/agent/ste100-rewrite.md`) — the bundle is all-inclusive on purpose,
-so the installed dependency closure stays complete as harness content grows.
+(`.opencode/skill/ste100-rewrite/SKILL.md`), the `ste100-rewrite` subagent
+(`.opencode/agent/ste100-rewrite.md`), the `/release` command
+(`.opencode/command/release.md`), and the `release-process` skill
+(`.opencode/skill/release-process/SKILL.md`) — the bundle is all-inclusive on
+purpose, so the installed dependency closure stays complete as harness
+content grows.
 
 **Manual / Claude Code path.** Claude Code's structurally similar
 `.claude/agents/*.md` conventions (one markdown file per agent, YAML

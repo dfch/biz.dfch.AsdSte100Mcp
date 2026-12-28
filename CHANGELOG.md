@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `release-process` skill (`.opencode/skill/release-process/SKILL.md`) —
+  the model-invoked counterpart of the `/release` command (issue #14):
+  when to use the release procedure, stage semantics, gate meanings,
+  failure triage, and pointers to the SOP/script/command. The agent
+  harness bundle now carries four files; the count pin in
+  `tests/test_harness_bundle.py` was updated in the same commit.
+
 ## [3.1.0] - 2026-12-27
 
 ### Added
