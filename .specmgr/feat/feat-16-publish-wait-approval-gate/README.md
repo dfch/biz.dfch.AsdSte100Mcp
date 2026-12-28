@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-28T12:10:51.277+01:00'
 id: feat-16-publish-wait-approval-gate
-status: planning
+status: review
 type: feat
-updated: '2026-12-28T12:21:40.192+01:00'
+updated: '2026-12-28T18:20:38.699+01:00'
 version: 1.0.0
 ---
 
