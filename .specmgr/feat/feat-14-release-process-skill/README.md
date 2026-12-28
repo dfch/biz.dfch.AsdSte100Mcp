@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-28T00:01:50.599+01:00'
 id: feat-14-release-process-skill
-status: planning
+status: progress
 type: feat
-updated: '2026-12-28T06:35:08.060+01:00'
+updated: '2026-12-28T06:35:31.806+01:00'
 version: 1.0.0
 ---
 
@@ -76,8 +76,9 @@ Count-pin trap: the bundle grows 3 -> 4 files. `test_file_count_pin` (`tests/tes
 
 #### Phase 100: Preparation
 
-- [ ] Task 100.100: Create the implementation branch `feat-14-release-process-skill` from `dev` — named exactly like this feat's folder id (the SpecMgr feat-167 attribution lesson per issue #14; the release SOP carries the branch-naming guidance anonymized in its Step 2 closeout-gate text, not in its Definitions).
-- [ ] Task 100.110: Commit this feat plan (`.specmgr/feat/feat-14-release-process-skill/README.md`) on the branch.
+- [x] Task 100.100: Create the implementation branch `feat-14-release-process-skill` from `dev` — named exactly like this feat's folder id (the SpecMgr feat-167 attribution lesson per issue #14; the release SOP carries the branch-naming guidance anonymized in its Step 2 closeout-gate text, not in its Definitions).
+- [x] Task 100.110: Commit this feat plan (`.specmgr/feat/feat-14-release-process-skill/README.md`) on the branch.
+- [x] Task 100.120: Reconcile the feat-10 repair state — push `baff630` to `origin/dev`, rebase this branch onto `dev` (plan commit replayed), discard the worktree's uncommitted feat-10 copy (content identical to `baff630`). Completed 2026-12-28 during refine adoption.
 
 #### Phase 110: Skill draft
 
@@ -106,11 +107,15 @@ Count-pin trap: the bundle grows 3 -> 4 files. `test_file_count_pin` (`tests/tes
 
 ### Current Status
 
-**As of 2026-12-28**: Planning. Issue #14 is open; its ordering precondition ("do not start before v3.1.0 has shipped") was satisfied when v3.1.0 shipped end to end on 2026-12-27 (release commit `0294b34`, PR #15; the SOP was activated in `4fe70f7`). The plan is drafted from issue #14; no implementation yet.
+**As of 2026-12-28**: Phase 100 done — branch `feat-14-release-process-skill` created from `dev`, plan committed, refine-feature findings adopted (`830acf1`), and the dependency repairs reconciled onto `dev` (`baff630` feat-10 parse fix, `38b1b6f` SOP timestamp fix; both pushed, branch rebased). Issue #14's ordering precondition was satisfied by the v3.1.0 release (2026-12-27, `0294b34`, PR #15). Status `progress`; implementation (Phase 110: the SKILL.md draft) is next.
 
 ### Updates
 
 <!-- Ordering gate: this feat was gated on the v3.1.0 release (issue #14); the gate is satisfied: v3.1.0 shipped 2026-12-27. -->
+
+#### 2026-12-28 06:35:11.302+01:00 - Refine pass adopted; Phase 100 done
+
+The `refine-feature` pass on this plan returned 1 error, 4 gaps, 4 discrepancies, 4 improvements, and 5 positives; every finding was adopted. The content fixes landed in `830acf1` (D1 changelog wording, D2 feat-167 citation, D3 More Information, G2 ACC-006, G3 trigger-scenario pass criterion, G4 pre-commit prerequisite, I1 pin wording, I2 README staleness, I3 `FEAT`/`SOP` reference tags, I4 Blocks artifact), and `list_references` now resolves both dependency edges (feat-10, SOP — the SOP edge only after its parse repair). The error (E1) — the SOP failing specmgr parsing because activation commit `4fe70f7` wrote timestamps without the mandatory `.SSS` milliseconds — was repaired independently on `dev` (`38b1b6f`), keeping this feat's Out Of Scope intact. G1 reconciliation completed: `baff630` pushed to `origin/dev`, this branch rebased onto `dev` (plan commit replayed), the worktree's uncommitted feat-10 copy discarded (Task 100.120). Phase 100 done: Tasks 100.100/100.110 ticked, status `planning` -> `progress`. Next: Phase 110 (the SKILL.md draft).
 
 #### 2026-12-28 00:01:17.952+01:00 - Created
 
@@ -134,6 +139,9 @@ Adopted from issue #14 (the SpecMgr feat-167 attribution lesson — issue #14's 
 - PR #13 / merge commit `c1acba2`: feat-10-release-process — the machinery this skill complements; the source pattern.
 - PR #15 / release commit `0294b34`: the v3.1.0 release that satisfied this feat's ordering precondition.
 - Commit `4fe70f7`: the release SOP activated after v3.1.0.
+- Commit `baff630`: the feat-10 plan parse repair (raw `<v>` token wrapped in a code span) on `dev`.
+- Commit `38b1b6f`: the SOP activation-timestamp repair (missing `.SSS` milliseconds; refine finding E1) on `dev`.
+- Commit `830acf1`: refine-feature findings adopted into this plan.
 
 ### More Information
 
