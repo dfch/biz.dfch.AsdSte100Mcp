@@ -88,12 +88,12 @@ The no-pending-deployment path never prints anything extra, keeping the normal f
 
 #### Phase 110: Tests
 
-- [ ] Task 110.100: Extend the fake-`gh` shim in `tests/test_release_sh.py` to serve the `pending_deployments` endpoint (no network).
-- [ ] Task 110.110: Add test case (a): waiting run + pending deployment → guidance printed, wait continues, approval → success.
-- [ ] Task 110.120: Add test case (b): timeout with the gate still pending → die message names environment + URL + remedy.
-- [ ] Task 110.130: Add test case (c), regression: no pending deployments → existing behavior untouched.
-- [ ] Task 110.140: Run the release-script suite on Python 3.11, 3.12, 3.13, and 3.14.
-- [ ] Task 110.150: Add the mechanical no-mutation guard: assert `scripts/release.sh` contains no `POST`/`--method` call against the pending-deployments endpoint (the hard scope limit is test-verifiable, not diff-review-only).
+- [x] Task 110.100: Extend the fake-`gh` shim in `tests/test_release_sh.py` to serve the `pending_deployments` endpoint (no network).
+- [x] Task 110.110: Add test case (a): waiting run + pending deployment → guidance printed, wait continues, approval → success.
+- [x] Task 110.120: Add test case (b): timeout with the gate still pending → die message names environment + URL + remedy.
+- [x] Task 110.130: Add test case (c), regression: no pending deployments → existing behavior untouched.
+- [x] Task 110.140: Run the release-script suite on Python 3.11, 3.12, 3.13, and 3.14.
+- [x] Task 110.150: Add the mechanical no-mutation guard: assert `scripts/release.sh` contains no `POST`/`--method` call against the pending-deployments endpoint (the hard scope limit is test-verifiable, not diff-review-only).
 
 #### Phase 120: Docs and closeout
 
@@ -105,11 +105,15 @@ The no-pending-deployment path never prints anything extra, keeping the normal f
 
 ### Current Status
 
-**As of 2026-12-28**: Phase 100 (detection and surfacing) complete — `scripts/release.sh` now detects the environment approval gate: while a publish run is `waiting`, `wait_for_run()` queries the pending-deployments endpoint (`gh api`, GET-only) and prints the prominent approval notice (pending environment(s), reviewers, `current_user_can_approve`, approval URL, idempotent re-run note) once per pending set / state change; a timeout with the gate still outstanding dies gate-aware (environment(s) + approval URL + "approve, then re-run"). Detection is fail-open (REQ-009), never mutates a pending deployment (REQ-004), and is armed only for the publish wait — every other `wait_for_run()` caller stays byte-identical (REQ-006; verified old-vs-new through a fake-`gh` harness). Full suite green (271 tests). Next: Phase 110 (tests). The motivating v3.1.0 incident (2026-12-27, release commit `0294b34`, PR #15) is recorded in the SOP's Updates section.
+**As of 2026-12-28**: Phase 110 (tests) complete — test coverage landed, four-version green. The fake-`gh` shim in `tests/test_release_sh.py` now serves the pending-deployments endpoint from per-call state-dir fixtures (no network), and the new `ReleaseShApprovalGateTestCase` (12 tests) pins the full contract: case (a) waiting run + pending deployment → approval notice (environment, reviewer, can-approve flag, approval URL, re-run hint) printed, wait continues, approval → success — end-to-end through `stage_publish_wait`, including its armed hint; emit control (notice once per pending set, reprinted only on change); case (b) gate-timeout die naming environment(s) + URL + remedy, with the generic text kept for non-gate timeouts (hint armed or not); case (c) regression — the completed-run fast path is byte-identical and gate-unarmed callers make no pending-deployments call at all (call-log pinned); fail-open coverage (failing query, garbage body, failed timeout re-query — all degrade silently); wrapped-response normalization; and the mechanical no-mutation guard (ACC-004). Phase 100's implementation stands as committed (HEAD `8afd36d`): detection is fail-open, never mutates a pending deployment, and is armed only for the publish wait. Suite green on Python 3.11, 3.12, 3.13, 3.14 — 297 tests each (+26 over the 271-test Phase 100 baseline: 12 new tests + the 14 `ReleaseShGateTestCase` tests the new subclass inherits, the file's established per-class convention). Next: Phase 120 (docs/closeout). The motivating v3.1.0 incident (2026-12-27, release commit `0294b34`, PR #15) is recorded in the SOP's Updates section.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T17:08:27.235Z - Phase 110: approval-gate test coverage landed
+
+`tests/test_release_sh.py` (+384/−1, the only file changed): the fake-`gh` shim's `gh api` branch now serves the pending-deployments endpoint from per-call state-dir fixtures — `pending_<runid>_<k>.json` for call k, then `pending_<runid>_last.json`, defaulting to the empty array (the nothing-pending baseline); `pending_<runid>_rc`/`_rc_from` fail the call for the fail-open cases — so tests flip a run from waiting+pending to approved, or fail the endpoint from a chosen call on, with no network. New `ReleaseShApprovalGateTestCase` (12 tests) pins: ACC-001 end-to-end through `stage_publish_wait` (waiting run + pending deployment → notice with environment/reviewer/can-approve/URL/hint, wait continues, approval → success, and the stage's armed hint reaches the notice); ACC-002 emit control (notice once, silent across an unchanged poll, reprinted once on a set change — team slug + can-approve flip); ACC-003 gate-timeout die (environment(s) + URL + "approve, then re-run" remedy) with the generic text kept for no-pending timeouts and for the no-hint dev-CI caller, which makes zero pending-deployments calls (call-log pinned); ACC-006 regression — the completed-run fast path byte-identical (exact stdout pin) and gate-unarmed waits never query the endpoint; ACC-009 fail-open — a failing query, a garbage body, and a failed timeout re-query all degrade silently (the wait proceeds; the re-query failure keeps the generic die text); the wrapped `{pending_deployments: [...]}` response normalizes identically; and the ACC-004 mechanical no-mutation guard (no `--method`/`-X`/POST/PUT/PATCH/DELETE on or within 3 lines above any `pending_deployments` mention — a backslash-continued call header — and exactly one bare-GET `gh api` call site for the endpoint, its `2>/dev/null || true` pattern pinned with it). Timeout cases use a 0-minute timeout (the poll budget is exhausted after the first status poll); every `gh run view` counts as a view, the url fetch included. Gates: ruff format/check green; full suite green on Python 3.11 (297 tests), 3.12 (297), 3.13 (297), 3.14 (297). No script change in this phase; no script bug found.
 
 #### 2026-12-28T16:49:02.660Z - Phase 100: approval-gate detection and surfacing implemented
 
@@ -126,6 +130,10 @@ Feature drafted from GitHub issue #16 ("publish-wait: surface the environment ap
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T17:08:27.235Z - Approval-gate test design: per-call fixture protocol and line-window no-mutation guard
+
+Two test-design decisions: (1) the shim serves the pending-deployments endpoint from a per-call fixture sequence (`pending_<runid>_<k>.json` → `pending_<runid>_last.json` → the empty-array default; `pending_<runid>_rc`/`_rc_from` for the fail-open failures) rather than one static body — a static body cannot express the pending → approved transition (case (a)) nor a failure that begins only at the timeout re-query (ACC-009's re-query half), and the sequence mirrors the suite's existing `run_<id>_flip` / `pr_checks_<n>` per-call mechanics; because every `gh run view` counts as a view in the shim (the url fetch included), the waiting-run fixtures account for that fetch explicitly. (2) The ACC-004 no-mutation guard is a line-window scan, not a whole-file ban on `--method`: for every line mentioning `pending_deployments`, neither that line nor the 3 lines above it may contain a mutating token (`--method`, `-X`, POST/PUT/PATCH/DELETE) — the window catches same-line and backslash-continued-split mutations alike (verified against mutated copies of the script) — and exactly one bare-GET `gh api` call site may target the endpoint; the window keeps the guard clear of the file's legitimate `gh api --method PATCH` release-notes call, so it stays a pure script-content pin with no false-positive maintenance.
 
 #### 2026-12-28T16:49:02.660Z - Gate detection keyed to an optional wait_for_run remedy hint
 
