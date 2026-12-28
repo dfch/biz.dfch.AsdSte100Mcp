@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-28T12:10:51.277+01:00'
 id: feat-16-publish-wait-approval-gate
-status: review
+status: done
 type: feat
-updated: '2026-12-28T20:49:17.461+01:00'
+updated: '2026-12-28T21:02:52.645+01:00'
 version: 1.0.0
 ---
 
@@ -32,15 +32,15 @@ This feature makes `publish-wait` (and the shared `wait_for_run()` helper) detec
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: A `publish-wait` run against a run with pending deployments prints the pending environment(s), the reviewers (user logins or team slugs), `current_user_can_approve`, and the approval URL within one poll interval, and the wait continues without aborting.
-- [ ] ACC-002: The notice prints once per pending environment and re-prints only on state change; repeated polls observing the same pending deployment produce no duplicate output.
-- [ ] ACC-003: A timeout with the gate still pending produces a die message naming the pending environment(s), the approval URL, and the idempotent re-run remedy; non-gate timeouts keep the generic text.
-- [ ] ACC-004: The script contains no code path that approves, rejects, or otherwise mutates a pending deployment (no mutating call to the pending-deployments endpoint), verified mechanically — a test asserts `scripts/release.sh` contains no `POST`/`--method` call against that endpoint — and confirmed by diff review.
-- [ ] ACC-005: Detection runs through `gh api` only (the endpoint is part of the REST API surface `gh api` reaches); no new `gh run` subcommand or minimum-gh-version dependency is introduced.
-- [ ] ACC-006: With no pending deployments, the fast path and the `all` chain output byte-identically to the pre-change behavior, covered by the regression test.
-- [ ] ACC-007: SOP step 8 (including its failure text) documents the approval gate and the manual approval remedy, the `publish-wait` header comment is updated, and the SOP changes land in the same PR as the script change.
-- [ ] ACC-008: The fake-`gh` shim suite covers guidance+resume, the gate-timeout message, and the no-pending regression, and is green on Python 3.11, 3.12, 3.13, and 3.14.
-- [ ] ACC-009: A failing pending-deployments query (403/404/transient `gh api` error) never aborts the wait: detection degrades silently to the no-pending-deployments path, and a failed timeout re-query produces the generic timeout text.
+- [x] ACC-001: A `publish-wait` run against a run with pending deployments prints the pending environment(s), the reviewers (user logins or team slugs), `current_user_can_approve`, and the approval URL within one poll interval, and the wait continues without aborting.
+- [x] ACC-002: The notice prints once per pending environment and re-prints only on state change; repeated polls observing the same pending deployment produce no duplicate output.
+- [x] ACC-003: A timeout with the gate still pending produces a die message naming the pending environment(s), the approval URL, and the idempotent re-run remedy; non-gate timeouts keep the generic text.
+- [x] ACC-004: The script contains no code path that approves, rejects, or otherwise mutates a pending deployment (no mutating call to the pending-deployments endpoint), verified mechanically — a test asserts `scripts/release.sh` contains no `POST`/`--method` call against that endpoint — and confirmed by diff review.
+- [x] ACC-005: Detection runs through `gh api` only (the endpoint is part of the REST API surface `gh api` reaches); no new `gh run` subcommand or minimum-gh-version dependency is introduced.
+- [x] ACC-006: With no pending deployments, the fast path and the `all` chain output byte-identically to the pre-change behavior, covered by the regression test.
+- [x] ACC-007: SOP step 8 (including its failure text) documents the approval gate and the manual approval remedy, the `publish-wait` header comment is updated, and the SOP changes land in the same PR as the script change.
+- [x] ACC-008: The fake-`gh` shim suite covers guidance+resume, the gate-timeout message, and the no-pending regression, and is green on Python 3.11, 3.12, 3.13, and 3.14.
+- [x] ACC-009: A failing pending-deployments query (403/404/transient `gh api` error) never aborts the wait: detection degrades silently to the no-pending-deployments path, and a failed timeout re-query produces the generic timeout text.
 
 ### Scope
 
@@ -99,17 +99,21 @@ The no-pending-deployment path never prints anything extra, keeping the normal f
 
 - [x] Task 120.100: Update SOP step 8 (approval-gate behavior; the manual approval remedy; the failure text), in the same PR as the script change.
 - [x] Task 120.110: All gates green: ruff format/check, unittest on Python 3.11–3.14, pylint advisory.
-- [ ] Task 120.120: Open the PR into `dev`, review, merge; close out this feature to `status: done`; close issue #16.
+- [x] Task 120.120: Open the PR into `dev`, review, merge; close out this feature to `status: done`; close issue #16.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-28**: Phase 120 (docs and gates) complete — task 120.120 (closeout) is the only remaining task and is pending orchestrator/user action. The release SOP (`docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md`) now documents the approval-gate behavior of `publish-wait` in step 8: the pending-deployments query and approval notice, the gate-aware timeout, the detection-only hard limit, the manual approval remedy, and failure text naming the approval gate as a cause of a `waiting` state or a timeout (issue #16 / feat-16; the SOP change lands in the same PR as the script change). The SOP's frontmatter `updated` is bumped (status stays `active`, no other field changed) and its Updates section records the change; the document parses as a valid `sop` with all sections intact. Gates green: ruff format/check; full suite on Python 3.11, 3.12, 3.13, and 3.14 — 297 tests each; pylint advisory 9.72/10 (69 pre-existing C/R/W messages, zero errors; no Python code changed in this phase). Remaining closeout steps — PR into `dev`, review, merge, feature `status: done`, issue #16 closure — are orchestrator/user actions that happen after this phase (scope override); the feature's frontmatter status is now `review` (stepped planning -> progress -> review per the feat status machine).
+**As of 2026-12-28**: **Done** — closed out after the PR #18 merge (`180eb44`). The approval-gate detection and surfacing (`scripts/release.sh`), its 14 approval-gate tests, the SOP step-8 documentation, the CHANGELOG entry, and this plan are on `dev`; the plan refine pass, the implementation review, and the adoption re-review all clean; all gates green (299 tests on Python 3.11–3.14); issue #16 auto-closed. The merged branch awaits the next release's precheck branch-cleanup.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T20:02:47.156Z - Closed out after PR #18 merge
+
+PR #18 merged into `dev` (merge commit `180eb44`, 2026-12-28T20:01:51Z); issue #16 auto-closed by the PR's `Closes #16` footer (20:01:52Z). Closeout per task 120.120: ACC-001…ACC-009 verified — the implementation review, the adoption re-review, and the CI matrix on all four Python versions — and ticked at closeout per the feat-10/feat-14 precedent; task 120.120 ticked; frontmatter status `review` → `done`. The feature delivered the plan in full, with the Decisions Made hard limit (detection and surfacing only, never auto-approve) holding through every review pass. Remaining follow-up (recorded as out of scope): the `release-process` skill's stale issue-#16 paragraph (`SKILL.md:83-89`, `:136`) cleanup — a separate follow-up per the Explicitly Out Of Scope note. The merged branch awaits the next release's precheck branch-cleanup.
 
 #### 2026-12-28T19:48:00.755Z - Re-review adoption: changelog entry; parser-contract comment; frontmatter resync
 
@@ -165,8 +169,8 @@ The required-reviewer gate is a human judgment point for production publication,
 
 ### Related PRs / Commits
 
-- PR #18 (review): https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/18 — the implementation PR into `dev` (Phases 100–120); opened, not merged.
-- Issue #16 (tracking): https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/16
+- PR #18 / merge commit `180eb44`: https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/18 — the implementation PR into `dev` (Phases 100–120 + review adoptions); merged 2026-12-28.
+- Issue #16 (tracking): https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/16 — closed 2026-12-28, auto-closed by PR #18's `Closes #16`.
 - PR #15: the v3.1.0 release PR (ff-only merged); its `publish-wait` run surfaced the approval-gate incident.
 - Release commit `0294b34` (dev) and tag `v3.1.0`: the first release executed end to end under the release SOP.
 
