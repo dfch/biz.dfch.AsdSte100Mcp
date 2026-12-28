@@ -46,6 +46,11 @@ Only `resolve` and `all` accept bump keywords (`patch`/`minor`/`major`); every
 other stage takes the full resolved version. Every stage is idempotent —
 after a remediation, re-run the failed stage instead of skipping ahead.
 
+The table's **Mutates** column answers one question: does the stage change
+anything — local files, remote refs, or GitHub resources? Only `resolve`,
+`publish-wait`, and `status` are pure reads; `precheck` stays report-only
+unless its branch cleanup runs.
+
 | Stage | Mutates | What it does |
 |---|---|---|
 | `resolve` | no | Computes the target version from a spec. |
@@ -57,7 +62,7 @@ after a remediation, re-run the failed stage instead of skipping ahead.
 | `pr-merge` | yes | Waits for green checks, then merges locally `--ff-only` and pushes `main` — a plain `gh pr merge --merge` was observed to create merge commits, so the local ff-only merge with SHA assertions is the hardened path. |
 | `tag-push` | yes | Tags `vX.Y.Z` on `main`, pushes the tag — publication starts here and the release is irreversible — then switches back to `dev`. |
 | `publish-wait` | no | Waits for the four `publish.yml` jobs (TestPyPI → PyPI → GitHub Release ∥ MCP Registry). |
-| `release-notes` | no | Verifies the release carries the sdist and the wheel, then sets the notes from the changelog section. |
+| `release-notes` | yes (remote only) | Verifies the release carries the sdist and the wheel, then sets the GitHub Release notes via `gh api`. |
 | `status` | no | Read-only: where does this release stand? Your first call after any failure. |
 | `all` | yes | The whole chain with a TTY merge gate; requires a pre-curated `[Unreleased]`. |
 
