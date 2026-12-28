@@ -279,11 +279,22 @@ pending_deployments_tsv() {
 # $1 = run URL, $2 = pending-deployments TSV (pending_deployments_tsv),
 # $3 = re-run hint (the publish-wait re-run command).
 print_approval_gate_notice() {
-  local run_url="$1" pending="$2" hint="$3" env reviewers can
+  local run_url="$1" pending="$2" hint="$3" line rest env reviewers can
   info "----------------------------------------------------------------"
   info "APPROVAL GATE: the run is WAITING for a required reviewer to approve its environment (GitHub environment protection)"
-  while IFS=$'\t' read -r env reviewers can; do
-    [ -n "$env" ] || continue
+  # Split each TSV line by parameter expansion, NOT by `IFS=$'\t' read`:
+  # TAB is IFS whitespace, so `read` collapses runs of tabs and an empty
+  # field — a pending deployment whose reviewers are empty or absent —
+  # does not survive it (the `<none reported>` default below would then
+  # be unreachable and the can-approve value would shift into `reviewers`).
+  # The expansion keeps every field, empty included — the same idiom
+  # `wait_for_run` uses for its own TSV lines.
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    env=${line%%$'\t'*}
+    rest=${line#*$'\t'}
+    reviewers=${rest%%$'\t'*}
+    can=${rest#*$'\t'}
     info "  pending environment: $env"
     info "  required reviewers:  ${reviewers:-<none reported>}"
     info "  you can approve:     $can"
