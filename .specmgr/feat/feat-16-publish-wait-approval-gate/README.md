@@ -80,11 +80,11 @@ The no-pending-deployment path never prints anything extra, keeping the normal f
 
 #### Phase 100: Detection and surfacing (scripts/release.sh)
 
-- [ ] Task 100.100: Create the implementation branch named exactly `feat-16-publish-wait-approval-gate` from `dev` (branch named like the folder id — the SpecMgr feat-167 attribution lesson).
-- [ ] Task 100.110: Add pending-deployment detection to `wait_for_run()` (or a small helper next to it): while the run status is `waiting`, query the pending-deployments endpoint; on a non-empty list print the prominent notice (environment, reviewers — user logins or team slugs — `current_user_can_approve`, approval URL, idempotent re-run note) once per environment and on state change.
-- [ ] Task 100.120: Make the timeout message gate-aware: with a pending deployment still outstanding, name the environment(s) plus the approval URL plus the "approve, then re-run `publish-wait <version>`" remedy; keep the generic timeout text for non-gate timeouts.
-- [ ] Task 100.130: Update the `publish-wait` header comment in `scripts/release.sh`; verify the no-pending-deployment fast path and the `all` chain output are byte-identical.
-- [ ] Task 100.140: Implement fail-open detection: a failing pending-deployments query degrades silently (treated as no pending deployments; never `die`), and a failing timeout re-query falls back to the generic timeout text.
+- [x] Task 100.100: Create the implementation branch named exactly `feat-16-publish-wait-approval-gate` from `dev` (branch named like the folder id — the SpecMgr feat-167 attribution lesson).
+- [x] Task 100.110: Add pending-deployment detection to `wait_for_run()` (or a small helper next to it): while the run status is `waiting`, query the pending-deployments endpoint; on a non-empty list print the prominent notice (environment, reviewers — user logins or team slugs — `current_user_can_approve`, approval URL, idempotent re-run note) once per environment and on state change.
+- [x] Task 100.120: Make the timeout message gate-aware: with a pending deployment still outstanding, name the environment(s) plus the approval URL plus the "approve, then re-run `publish-wait <version>`" remedy; keep the generic timeout text for non-gate timeouts.
+- [x] Task 100.130: Update the `publish-wait` header comment in `scripts/release.sh`; verify the no-pending-deployment fast path and the `all` chain output are byte-identical.
+- [x] Task 100.140: Implement fail-open detection: a failing pending-deployments query degrades silently (treated as no pending deployments; never `die`), and a failing timeout re-query falls back to the generic timeout text.
 
 #### Phase 110: Tests
 
@@ -105,11 +105,15 @@ The no-pending-deployment path never prints anything extra, keeping the normal f
 
 ### Current Status
 
-**As of 2026-12-28**: Planning — the feature is drafted from GitHub issue #16; no implementation started. The motivating v3.1.0 incident (2026-12-27, release commit `0294b34`, PR #15) is recorded in the SOP's Updates section.
+**As of 2026-12-28**: Phase 100 (detection and surfacing) complete — `scripts/release.sh` now detects the environment approval gate: while a publish run is `waiting`, `wait_for_run()` queries the pending-deployments endpoint (`gh api`, GET-only) and prints the prominent approval notice (pending environment(s), reviewers, `current_user_can_approve`, approval URL, idempotent re-run note) once per pending set / state change; a timeout with the gate still outstanding dies gate-aware (environment(s) + approval URL + "approve, then re-run"). Detection is fail-open (REQ-009), never mutates a pending deployment (REQ-004), and is armed only for the publish wait — every other `wait_for_run()` caller stays byte-identical (REQ-006; verified old-vs-new through a fake-`gh` harness). Full suite green (271 tests). Next: Phase 110 (tests). The motivating v3.1.0 incident (2026-12-27, release commit `0294b34`, PR #15) is recorded in the SOP's Updates section.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T16:49:02.660Z - Phase 100: approval-gate detection and surfacing implemented
+
+`scripts/release.sh`: `pending_deployments_tsv()` (fail-open, GET-only `gh api` query + standalone-jq normalization of the pending-deployments endpoint response) and `print_approval_gate_notice()` added next to `wait_for_run()`; `wait_for_run()` takes an optional 4th argument (the gate re-run hint) that arms the detection — while the run is `waiting`, the notice prints once per pending set / state change, and a timeout with the gate still outstanding dies gate-aware (environment(s) + approval URL + "approve, then re-run"); `stage_publish_wait` arms it with `scripts/release.sh publish-wait <version>`, every other caller stays pre-gate (byte-identical). The `publish-wait` stage-list header documents the gate. `usage()` is now keyed on the bump-keyword note's text instead of the pinned `sed -n '2,51p'` range — the header growth had re-created the silent-truncation failure mode that `test_help_prints_full_usage` pins (the old `2,38p` lesson). Verification: fake-`gh` harness (old-vs-new) — wait fast path, `stage_publish_wait` fast path, no-hint waiting, empty/garbage/failing-query timeouts byte-identical (call logs included where the old script made no detection call); notice printed once / twice-on-set-change / gate-aware timeout die verified; full suite green (271 tests, Python 3.14).
 
 #### 2026-12-28T11:21:16.451Z - Plan refined after review
 
@@ -122,6 +126,10 @@ Feature drafted from GitHub issue #16 ("publish-wait: surface the environment ap
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T16:49:02.660Z - Gate detection keyed to an optional wait_for_run remedy hint
+
+`wait_for_run()` is shared (the dev-CI waits included), so the approval-gate behavior is armed by an optional 4th argument — the publish-wait re-run hint — defaulting to empty: with it empty (every non-publish caller) the pre-gate code path runs unchanged (no pending-deployments query at all, generic timeout text), which is how REQ-006's byte-identical output for the fast path and the `all` chain is guaranteed structurally rather than only by testing. The hint doubles as the remedy text of the gate-aware timeout message, keeping the publish-specific wording ("approve, then re-run ...") from leaking into other callers' timeout messages.
 
 #### 2026-12-28T11:08:28.413Z - Detection-only hard scope limit
 
