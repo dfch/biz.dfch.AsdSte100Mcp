@@ -4,7 +4,7 @@ created: '2026-12-28T12:10:51.277+01:00'
 id: feat-16-publish-wait-approval-gate
 status: review
 type: feat
-updated: '2026-12-28T18:21:08.057+01:00'
+updated: '2026-12-28T20:49:17.461+01:00'
 version: 1.0.0
 ---
 
@@ -110,6 +110,10 @@ The no-pending-deployment path never prints anything extra, keeping the normal f
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T19:48:00.755Z - Re-review adoption: changelog entry; parser-contract comment; frontmatter resync
+
+The adoption delta (`1ca57c0`..`6f0c8d9`) was re-reviewed (feat-reviewer): verdict CLEAN, no errors — the script fix, both new tests including the mutation checks, the SOP fix (verified against the live GitHub REST docs), and the plan entry all verified; the four adjacent `IFS=$'\t' read` sites were independently audited safe. Residuals adopted: (1) `CHANGELOG.md` — an `[Unreleased] → Added` entry for the approval-gate feature, appended after the feat-14 `release-process` entry (the section's precedent). (2) The producer's 3-field TSV contract stated in the `print_approval_gate_notice` parser comment — `pending_deployments_tsv`'s jq emits `@tsv` of a fixed 3-element array (exactly two raw tabs per line, tabs within field values escaped, environment name never null via the `// "unknown"` fallback, `yes`/`no` can-approve), so the parameter-expansion parsing never sees a malformed line; comment-only change, no executable line touched. (3) The frontmatter `updated` is resynced via the specmgr update tool so it pairs with this newest Updates entry — the orchestrator performs the resync after these edits; this entry records the resync as following. Gates: ruff format/check green; full suite green — 299 tests OK.
 
 #### 2026-12-28T17:57:05.264Z - Review adoption: SOP remedy fix; multi-env + empty-reviewers tests; notice TSV-parsing fix
 
