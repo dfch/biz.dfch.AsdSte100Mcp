@@ -4,7 +4,7 @@ created: '2026-12-27T14:38:03.964+01:00'
 id: aefccaf9-f2f9-4dfd-a340-2366dd644fa0
 status: active
 type: sop
-updated: '2026-12-28T18:14:19.429+01:00'
+updated: '2026-12-28T18:53:09.485+01:00'
 version: 1.0.0
 ---
 
@@ -436,8 +436,9 @@ until all four jobs are green.
 `GET /repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments`
 (via `gh api`). A required reviewer then approves the deployment — in
 the GitHub UI ("Review deployments" on the run page) or through the API
-(`POST .../pending_deployments` with `environment_ids` and
-`state: approved`; this is the operator's path, the script never calls
+(`POST .../pending_deployments` with `environment_ids`,
+`state: approved`, and a `comment` — all three are required by the
+endpoint; this is the operator's path, the script never calls
 the POST). Then re-run the idempotent `publish-wait`.
 
 Any failed job stops the release: report the run URL, diagnose from its
@@ -498,6 +499,15 @@ repository's own dev tree.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-28 18:53:09.485+01:00 - Step 8: the manual approval remedy corrected
+
+Review adoption for issue #16 / feat-16-publish-wait-approval-gate
+(PR #18): the Step 8 manual approval remedy text corrected. The
+operator's `POST .../pending_deployments` call needs `comment` as well
+as `environment_ids` and `state: approved` — the GitHub REST endpoint
+requires all three body parameters. An operator who omits `comment`
+gets HTTP 422.
 
 ### 2026-12-28 18:14:19.429+01:00 - Step 8: approval-gate documentation
 
