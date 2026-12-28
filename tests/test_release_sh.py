@@ -842,6 +842,90 @@ class ReleaseShApprovalGateTestCase(ReleaseShGateTestCase):
         self.assertIn("you can approve:     no", result.stdout)
         self.assertIn("publish (v9.9.9): success", result.stdout)
 
+    def test_multi_environment_pending_renders_per_environment_and_timeout_joins_envs(self) -> None:
+        """Review-adoption gap (ACC-001/ACC-003's plural wording, beyond
+        the plan's single-environment cases): TWO environments pending at
+        once. The notice renders one block per environment — each
+        environment name, its own reviewers, and its own can-approve flag —
+        and prints exactly once for the unchanged set; the endpoint then
+        flips to the empty array (the approval) and the wait resumes to
+        success. The timeout half (run 101, the 0-minute convention): with
+        both environments still outstanding the gate-aware die joins the
+        environment names with ", " — the fixture seeds `staging` before
+        `pypi`, pinning the `sort -u` normalization against the response
+        order."""
+        staging = self.pending_deployment("staging", [self.team_reviewer("release-team")], True)
+        pypi = self.pending_deployment("pypi", [self.user_reviewer("alice")], False)
+        two_envs = json.dumps(staging + pypi)
+
+        # The notice half: the pending set is unchanged across the second
+        # poll (exactly one print), then flips to the empty array (the
+        # approval) and the run completes.
+        self.write_waiting_run_fixtures(100, flip=4)
+        self.write_pending_body(100, 1, two_envs)
+        self.write_pending_body(100, 2, two_envs)
+        self.write_pending_fallback(100, "[]")
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 1)
+        self.assertEqual(result.stdout.count("pending environment: staging\n"), 1)
+        self.assertEqual(result.stdout.count("pending environment: pypi\n"), 1)
+        self.assertEqual(result.stdout.count("required reviewers:  release-team\n"), 1)
+        self.assertEqual(result.stdout.count("required reviewers:  alice\n"), 1)
+        self.assertIn("you can approve:     yes", result.stdout)
+        self.assertIn("you can approve:     no", result.stdout)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+        self.assertEqual(len(self.pending_calls()), 3)
+
+        # The timeout half: a separate run (its own fixture namespace)
+        # stays waiting with both environments outstanding; the gate-aware
+        # die names them sorted and comma-space joined, plus the approval
+        # URL and the re-run remedy.
+        self.write_waiting_run_fixtures(101, flip=99)
+        self.write_pending_fallback(101, two_envs)
+
+        result = self.run_release(f'wait_for_run 101 "publish (v9.9.9)" 0 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("approval gate still pending (environment(s): pypi, staging)", result.stderr)
+        self.assertIn(
+            "a required reviewer must approve the deployment at https://example/runs/101 (Review deployments)",
+            result.stderr,
+        )
+        self.assertIn("approve, then re-run: scripts/release.sh publish-wait 9.9.9", result.stderr)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 1)
+        self.assertEqual(len(self.pending_calls()), 5)
+
+    def test_empty_and_missing_reviewers_render_none_reported_and_do_not_abort(self) -> None:
+        """Review-adoption gap: a pending deployment without reviewers —
+        one entry with the `reviewers` array empty, one with the
+        `reviewers` key missing entirely (the jq normalization uses
+        `.reviewers[]?`, so both shapes must parse without a crash). The
+        notice renders the `<none reported>` placeholder for each
+        environment, the wait proceeds to success — an empty-reviewers
+        pending set never aborts it — and no gate text leaks to stderr."""
+        empty_reviewers = self.pending_deployment("pypi", [], False)
+        missing_key = self.pending_deployment("staging", [], True)
+        del missing_key[0]["reviewers"]  # the `reviewers` key absent entirely
+        self.write_waiting_run_fixtures(100, flip=3)
+        self.write_pending_body(100, 1, json.dumps(empty_reviewers + missing_key))
+        self.write_pending_body(100, 2, "[]")
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 1)
+        self.assertIn("pending environment: pypi", result.stdout)
+        self.assertIn("pending environment: staging", result.stdout)
+        self.assertEqual(result.stdout.count("required reviewers:  <none reported>\n"), 2)
+        self.assertIn("you can approve:     no", result.stdout)
+        self.assertIn("you can approve:     yes", result.stdout)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(len(self.pending_calls()), 2)
+
     #: A mutating HTTP verb or method flag — any of these near the
     #: pending-deployments endpoint would break the hard scope limit
     #: (REQ-004: detection only, never a mutation).
