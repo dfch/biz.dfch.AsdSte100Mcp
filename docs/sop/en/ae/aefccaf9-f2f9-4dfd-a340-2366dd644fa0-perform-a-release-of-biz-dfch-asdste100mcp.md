@@ -4,7 +4,7 @@ created: '2026-12-27T14:38:03.964+01:00'
 id: aefccaf9-f2f9-4dfd-a340-2366dd644fa0
 status: active
 type: sop
-updated: '2026-12-27T20:14:43.952+01:00'
+updated: '2026-12-28T18:14:19.429+01:00'
 version: 1.0.0
 ---
 
@@ -408,14 +408,47 @@ sdist and the wheel from `dist/`) ∥ *Publish to MCP Registry* (patches
 `server.json`'s version from the tag and publishes via `mcp-publisher`
 with GitHub OIDC).
 
+**Approval gate:** the `pypi` environment carries a `required_reviewers`
+protection rule; `testpypi` has none. GitHub holds a run in status
+`waiting` until a required reviewer approves the deployment of a
+protected environment. While the publication run is `waiting`,
+`publish-wait` queries the pending deployments
+(`GET /repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments`
+via `gh api`) and prints a prominent notice: the pending environment(s),
+the required reviewers (user logins or team slugs), whether the
+authenticated user can approve (`current_user_can_approve`), and the
+approval URL — the run's "Review deployments" page. The notice states
+that `publish-wait` is idempotent and can be re-run after approval. It
+prints once per pending set and reprints only when the set changes.
+Detection is fail-open: a failing query degrades silently to the
+no-pending path. A timeout with the gate still pending names the
+environment(s), the approval URL, and the remedy: approve, then re-run
+`scripts/release.sh publish-wait <X.Y.Z>`. A timeout without a pending
+gate keeps the generic timeout text. The script never approves, rejects,
+or mutates a pending deployment — detection and surfacing only, because
+the required-reviewer gate is a human judgment point for production
+publication.
+
 **Manual fallback:** watch the "Publish to PyPI" Actions run for the tag
 until all four jobs are green.
 
+**Manual approval remedy:** inspect the pending deployments first:
+`GET /repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments`
+(via `gh api`). A required reviewer then approves the deployment — in
+the GitHub UI ("Review deployments" on the run page) or through the API
+(`POST .../pending_deployments` with `environment_ids` and
+`state: approved`; this is the operator's path, the script never calls
+the POST). Then re-run the idempotent `publish-wait`.
+
 Any failed job stops the release: report the run URL, diagnose from its
-logs, and escalate to the maintainer. The tag already exists, so the
-remedy is never re-tagging — for a transient external failure with nothing
-published, re-run the failed jobs on the SAME tag (see Safety and
-Precautions); otherwise it is a fix plus a new, higher version.
+logs, and escalate to the maintainer. A `waiting` run or a timeout can
+also stop the release: the approval gate may be pending — the notice or
+the gate-aware timeout message names the environment(s) and the approval
+URL. Apply the manual approval remedy, then re-run the idempotent
+`publish-wait`. The tag already exists, so the remedy is never re-tagging
+— for a transient external failure with nothing published, re-run the
+failed jobs on the SAME tag (see Safety and Precautions); otherwise it
+is a fix plus a new, higher version.
 
 ### Step 9: Verify the publication and finalize the release notes
 
@@ -465,6 +498,19 @@ repository's own dev tree.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-28 18:14:19.429+01:00 - Step 8: approval-gate documentation
+
+Step 8 now documents the approval-gate behavior of `publish-wait`
+(issue #16, feat-16-publish-wait-approval-gate): the
+pending-deployments query and the approval notice (pending environment(s),
+required reviewers, can-approve flag, approval URL, idempotent re-run),
+the gate-aware timeout message, the detection-only hard limit (the
+script never approves or mutates a pending deployment), and the manual
+approval remedy for operators. The Step 8 failure text now names the
+approval gate as a cause of a `waiting` state or a timeout. This update
+lands in the same PR as the script change; the v3.1.0 incident recorded
+in the "Activated" entry above is unchanged history.
 
 ### 2026-12-27 20:14:43.952+01:00 - Activated
 

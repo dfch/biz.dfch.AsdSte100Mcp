@@ -97,19 +97,23 @@ The no-pending-deployment path never prints anything extra, keeping the normal f
 
 #### Phase 120: Docs and closeout
 
-- [ ] Task 120.100: Update SOP step 8 (approval-gate behavior; the manual approval remedy; the failure text), in the same PR as the script change.
-- [ ] Task 120.110: All gates green: ruff format/check, unittest on Python 3.11–3.14, pylint advisory.
+- [x] Task 120.100: Update SOP step 8 (approval-gate behavior; the manual approval remedy; the failure text), in the same PR as the script change.
+- [x] Task 120.110: All gates green: ruff format/check, unittest on Python 3.11–3.14, pylint advisory.
 - [ ] Task 120.120: Open the PR into `dev`, review, merge; close out this feature to `status: done`; close issue #16.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-28**: Phase 110 (tests) complete — test coverage landed, four-version green. The fake-`gh` shim in `tests/test_release_sh.py` now serves the pending-deployments endpoint from per-call state-dir fixtures (no network), and the new `ReleaseShApprovalGateTestCase` (12 tests) pins the full contract: case (a) waiting run + pending deployment → approval notice (environment, reviewer, can-approve flag, approval URL, re-run hint) printed, wait continues, approval → success — end-to-end through `stage_publish_wait`, including its armed hint; emit control (notice once per pending set, reprinted only on change); case (b) gate-timeout die naming environment(s) + URL + remedy, with the generic text kept for non-gate timeouts (hint armed or not); case (c) regression — the completed-run fast path is byte-identical and gate-unarmed callers make no pending-deployments call at all (call-log pinned); fail-open coverage (failing query, garbage body, failed timeout re-query — all degrade silently); wrapped-response normalization; and the mechanical no-mutation guard (ACC-004). Phase 100's implementation stands as committed (HEAD `8afd36d`): detection is fail-open, never mutates a pending deployment, and is armed only for the publish wait. Suite green on Python 3.11, 3.12, 3.13, 3.14 — 297 tests each (+26 over the 271-test Phase 100 baseline: 12 new tests + the 14 `ReleaseShGateTestCase` tests the new subclass inherits, the file's established per-class convention). Next: Phase 120 (docs/closeout). The motivating v3.1.0 incident (2026-12-27, release commit `0294b34`, PR #15) is recorded in the SOP's Updates section.
+**As of 2026-12-28**: Phase 120 (docs and gates) complete — task 120.120 (closeout) is the only remaining task and is pending orchestrator/user action. The release SOP (`docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md`) now documents the approval-gate behavior of `publish-wait` in step 8: the pending-deployments query and approval notice, the gate-aware timeout, the detection-only hard limit, the manual approval remedy, and failure text naming the approval gate as a cause of a `waiting` state or a timeout (issue #16 / feat-16; the SOP change lands in the same PR as the script change). The SOP's frontmatter `updated` is bumped (status stays `active`, no other field changed) and its Updates section records the change; the document parses as a valid `sop` with all sections intact. Gates green: ruff format/check; full suite on Python 3.11, 3.12, 3.13, and 3.14 — 297 tests each; pylint advisory 9.72/10 (69 pre-existing C/R/W messages, zero errors; no Python code changed in this phase). Remaining closeout steps — PR into `dev`, review, merge, feature `status: done`, issue #16 closure — are orchestrator/user actions that happen after this phase (scope override); the feature's frontmatter status stays `planning` until then.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T17:18:53.635Z - Phase 120: SOP step-8 approval-gate documentation; gates green
+
+Task 120.100: the release SOP's step 8 now documents the approval gate — the `pypi` environment's `required_reviewers` rule (`testpypi` has none), the pending-deployments query (`GET /repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments` via `gh api`) and the approval notice (pending environment(s), required reviewers, `current_user_can_approve`, approval URL, idempotent re-run), the once-per-pending-set emit control, fail-open detection, the gate-aware timeout message, and the detection-only hard limit — plus a **Manual approval remedy** paragraph for the operator (inspect via the GET, approve in the GitHub UI "Review deployments" page or via the operator's `POST .../pending_deployments` with `environment_ids`/`state: approved` — never called by the script — then re-run the idempotent `publish-wait`). The step's failure text now names the approval gate as a cause of a `waiting` state or a timeout. The SOP frontmatter `updated` is bumped (status stays `active`; no other field changed) and a dated Updates entry records the change (issue #16 / feat-16, same-PR requirement); the document re-parses as a valid `sop` via the specmgr parse tool (frontmatter + all sections intact). Task 120.110 gates: `ruff format --check` (110 files) and `ruff check` green; full suite green on Python 3.11 (297 tests), 3.12 (297), 3.13 (297), 3.14 (297); pylint advisory 9.72/10 — 69 pre-existing C/R/W messages, zero E/F findings (no Python code changed in this phase). Task 120.120 (closeout: PR into `dev`, merge, `status: done`, issue #16 closure) remains open — pending orchestrator/user action per the phase scope override.
 
 #### 2026-12-28T17:08:27.235Z - Phase 110: approval-gate test coverage landed
 
@@ -130,6 +134,10 @@ Feature drafted from GitHub issue #16 ("publish-wait: surface the environment ap
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T17:18:53.635Z - Failure-text update confined to SOP step 8; Safety section unchanged
+
+Task 120.100's failure-text scope ("Step 8 or the Safety section … that says a failed/timed-out job stops the release") resolves to Step 8 only. The SOP's publication-wait failure guidance is the Step 8 "Any failed job stops the release" paragraph — the update extends it in place to the `waiting`/timeout case, keeping the original failed-job and same-tag-rerun guidance intact. The Safety and Precautions section has no failure text about the publication wait: its transient-publication-failure bullet governs re-running FAILED jobs on the same tag — a different state from the `waiting` approval gate — so it is unchanged, and the approval-gate remedy lives entirely in Step 8. The SOP Updates entry uses the document's own local-offset timestamp style (`+01:00`), matching the frontmatter `updated` value — the same pairing the Created/Activated entries use.
 
 #### 2026-12-28T17:08:27.235Z - Approval-gate test design: per-call fixture protocol and line-window no-mutation guard
 
