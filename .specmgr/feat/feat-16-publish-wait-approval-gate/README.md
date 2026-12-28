@@ -4,7 +4,7 @@ created: '2026-12-28T12:10:51.277+01:00'
 id: feat-16-publish-wait-approval-gate
 status: review
 type: feat
-updated: '2026-12-28T18:20:38.699+01:00'
+updated: '2026-12-28T18:21:08.057+01:00'
 version: 1.0.0
 ---
 
@@ -105,11 +105,15 @@ The no-pending-deployment path never prints anything extra, keeping the normal f
 
 ### Current Status
 
-**As of 2026-12-28**: Phase 120 (docs and gates) complete — task 120.120 (closeout) is the only remaining task and is pending orchestrator/user action. The release SOP (`docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md`) now documents the approval-gate behavior of `publish-wait` in step 8: the pending-deployments query and approval notice, the gate-aware timeout, the detection-only hard limit, the manual approval remedy, and failure text naming the approval gate as a cause of a `waiting` state or a timeout (issue #16 / feat-16; the SOP change lands in the same PR as the script change). The SOP's frontmatter `updated` is bumped (status stays `active`, no other field changed) and its Updates section records the change; the document parses as a valid `sop` with all sections intact. Gates green: ruff format/check; full suite on Python 3.11, 3.12, 3.13, and 3.14 — 297 tests each; pylint advisory 9.72/10 (69 pre-existing C/R/W messages, zero errors; no Python code changed in this phase). Remaining closeout steps — PR into `dev`, review, merge, feature `status: done`, issue #16 closure — are orchestrator/user actions that happen after this phase (scope override); the feature's frontmatter status stays `planning` until then.
+**As of 2026-12-28**: Phase 120 (docs and gates) complete — task 120.120 (closeout) is the only remaining task and is pending orchestrator/user action. The release SOP (`docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md`) now documents the approval-gate behavior of `publish-wait` in step 8: the pending-deployments query and approval notice, the gate-aware timeout, the detection-only hard limit, the manual approval remedy, and failure text naming the approval gate as a cause of a `waiting` state or a timeout (issue #16 / feat-16; the SOP change lands in the same PR as the script change). The SOP's frontmatter `updated` is bumped (status stays `active`, no other field changed) and its Updates section records the change; the document parses as a valid `sop` with all sections intact. Gates green: ruff format/check; full suite on Python 3.11, 3.12, 3.13, and 3.14 — 297 tests each; pylint advisory 9.72/10 (69 pre-existing C/R/W messages, zero errors; no Python code changed in this phase). Remaining closeout steps — PR into `dev`, review, merge, feature `status: done`, issue #16 closure — are orchestrator/user actions that happen after this phase (scope override); the feature's frontmatter status is now `review` (stepped planning -> progress -> review per the feat status machine).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T17:21:07.746Z - Implementation complete — status review, PR #18
+
+Implementation complete: Phase 100 (`8afd36d`), Phase 110 (`e8d8c75`), Phase 120 (`35111e7`); all gates green (ruff format/check; 297 tests OK on Python 3.11–3.14; pylint advisory, zero E/F findings). Feature status set to `review` (`dea8101`). PR #18 opened into `dev` (not merged): https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/18 — the SOP change and the script/test changes land in the same PR per REQ-007/ACC-007. Remaining closeout (review, merge, `status: done`, issue #16 closure — the PR's "Closes #16" fires on merge) awaits the user.
 
 #### 2026-12-28T17:18:53.635Z - Phase 120: SOP step-8 approval-gate documentation; gates green
 
@@ -153,6 +157,7 @@ The required-reviewer gate is a human judgment point for production publication,
 
 ### Related PRs / Commits
 
+- PR #18 (review): https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/18 — the implementation PR into `dev` (Phases 100–120); opened, not merged.
 - Issue #16 (tracking): https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/16
 - PR #15: the v3.1.0 release PR (ff-only merged); its `publish-wait` run surfaced the approval-gate incident.
 - Release commit `0294b34` (dev) and tag `v3.1.0`: the first release executed end to end under the release SOP.
