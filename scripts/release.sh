@@ -288,7 +288,12 @@ print_approval_gate_notice() {
   # does not survive it (the `<none reported>` default below would then
   # be unreachable and the can-approve value would shift into `reviewers`).
   # The expansion keeps every field, empty included — the same idiom
-  # `wait_for_run` uses for its own TSV lines.
+  # `wait_for_run` uses for its own TSV lines. The input contract is
+  # guaranteed by `pending_deployments_tsv`: its jq emits `@tsv` of a
+  # fixed 3-element array — exactly two raw tabs per line (a tab within
+  # a field value is escaped), an environment name that is never null
+  # (`// "unknown"` fallback), and a `yes`/`no` can-approve — so the
+  # expansion never sees a malformed line.
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     env=${line%%$'\t'*}
