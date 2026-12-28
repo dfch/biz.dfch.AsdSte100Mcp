@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-28T00:01:50.599+01:00'
 id: feat-14-release-process-skill
-status: progress
+status: done
 type: feat
-updated: '2026-12-28T06:45:41.040+01:00'
+updated: '2026-12-28T11:03:15.353+01:00'
 version: 1.0.0
 ---
 
@@ -26,12 +26,12 @@ feat-10-release-process (issue #10, PR #13, merged `c1acba2`) delivered the rele
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `.opencode/skill/release-process/SKILL.md` exists with a trigger-quality `description` covering the enumerated trigger scenarios (cutting/bumping/publishing a release; stage/gate semantics; release-failure triage; "how do I release this repo"), verified via the `skill-creator` evals or an explicit scenario checklist; the body cross-references the command, the SOP, and `scripts/release.sh` and contains no duplication of the SOP's normative text.
-- [ ] ACC-002: The regenerated bundle carries 4 files; the count pin is updated in the same commit; the pre-commit hook, the CI parity step, and the test suite are all green.
-- [ ] ACC-003: The README "Installing the harness files", AGENTS.md "Release process", and the CHANGELOG each reflect the four-file bundle; the CHANGELOG change is a new `[Unreleased]` entry, not an edit of the released `[3.1.0]` section.
-- [ ] ACC-004: All gates green (ruff format/check, unittest on Python 3.11–3.14, harness-bundle parity; pylint advisory); the PR's CI is green on all four legs.
-- [ ] ACC-005: After the merge, the feat is closed out to `status: done` and issue #14 is closed.
-- [ ] ACC-006: The implementation branch is named exactly `feat-14-release-process-skill` and the PR targets `dev`.
+- [x] ACC-001: `.opencode/skill/release-process/SKILL.md` exists with a trigger-quality `description` covering the enumerated trigger scenarios (cutting/bumping/publishing a release; stage/gate semantics; release-failure triage; "how do I release this repo"), verified via the `skill-creator` evals or an explicit scenario checklist; the body cross-references the command, the SOP, and `scripts/release.sh` and contains no duplication of the SOP's normative text.
+- [x] ACC-002: The regenerated bundle carries 4 files; the count pin is updated in the same commit; the pre-commit hook, the CI parity step, and the test suite are all green.
+- [x] ACC-003: The README "Installing the harness files", AGENTS.md "Release process", and the CHANGELOG each reflect the four-file bundle; the CHANGELOG change is a new `[Unreleased]` entry, not an edit of the released `[3.1.0]` section.
+- [x] ACC-004: All gates green (ruff format/check, unittest on Python 3.11–3.14, harness-bundle parity; pylint advisory); the PR's CI is green on all four legs.
+- [x] ACC-005: After the merge, the feat is closed out to `status: done` and issue #14 is closed.
+- [x] ACC-006: The implementation branch is named exactly `feat-14-release-process-skill` and the PR targets `dev`.
 
 ### Scope
 
@@ -101,17 +101,21 @@ Count-pin trap: the bundle grows 3 -> 4 files. `test_file_count_pin` (`tests/tes
 
 - [x] Task 140.100: Run the gates: ruff format/check, unittest on Python 3.11–3.14 (including the release-script suite and the harness-bundle tests), pylint advisory.
 - [x] Task 140.110: Open the PR into `dev`; review; address findings.
-- [ ] Task 140.120: Closeout: set this feat to `status: done` after the merge and close issue #14.
+- [x] Task 140.120: Closeout: set this feat to `status: done` after the merge and close issue #14.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-28**: Phase 140 in progress — gates green locally (271 tests × Python 3.11–3.14, ruff format/check, pylint advisory 9.70/10) and in PR #17's CI (all four legs); the `feat-reviewer` pass returned PASS on ACC-001–004/006 (ACC-005 post-merge) with one stage-table inconsistency, fixed in `f4a0ca9`. Awaiting the maintainer's merge decision; after the merge, Task 140.120's closeout runs (this feat -> `status: done`, finalization entry on `dev`; issue #14 auto-closes via the PR's `Closes #14`).
+**As of 2026-12-28**: **Done** — closed out after the PR #17 merge (`a36eabe`). The `release-process` skill (harness bundle 3 -> 4), the doc syncs, and this plan are on `dev`; both review passes clean; issue #14 auto-closed. The merged branch awaits the next release's precheck branch-cleanup.
 
 ### Updates
 
 <!-- Ordering gate: this feat was gated on the v3.1.0 release (issue #14); the gate is satisfied: v3.1.0 shipped 2026-12-27. -->
+
+#### 2026-12-28 11:02:47.118+01:00 - Closed out after PR #17 merge
+
+PR #17 merged into `dev` as `a36eabe` (merge commit, per the feature-PR precedent); issue #14 auto-closed via the PR body's `Closes #14` (ACC-005 satisfied). Both review passes are clean: the first pass's single inconsistency was fixed in `f4a0ca9` before the merge; the second pass (an independent `feat-reviewer` run) returned 0 errors / 0 gaps / 0 discrepancies, re-verified the gates, the pins, the PR CI legs, and the SOP-primacy scan (0 verbatim lines), and confirmed the count-pin commit discipline and the code-verified stage table. Disposition of its two improvements: I1 adopted here — the branch's bookkeeping commits (`ee3617a`, `b14f23d`, `4b1b24c`, `672aa2b`) are now recorded under Related PRs / Commits; I2 deferred — the `[Unreleased]` entry keeps its issue citation, since the next release's changelog curation (SOP step 3) normalizes entries. Task 140.120 ticked, ACC-001–006 ticked, status `progress` -> `done`. Cleanup: the session moved back to the main checkout, the pre-commit hook was reinstalled from the main checkout's `.venv`, and the feat-14 worktree was removed; the merged branch (local + origin) is left for the next release's precheck branch-cleanup, per repo convention (the feat-10 precedent).
 
 #### 2026-12-28 06:45:19.361+01:00 - Review pass applied; stage-table fix
 
@@ -143,17 +147,21 @@ Adopted from issue #14 (the SpecMgr feat-167 attribution lesson — issue #14's 
 
 ### Related PRs / Commits
 
-- Issue #14: tracking issue for this feature (open).
+- Issue #14: tracking issue for this feature (closed 2026-12-28, auto-closed by PR #17's `Closes #14`).
 - PR #13 / merge commit `c1acba2`: feat-10-release-process — the machinery this skill complements; the source pattern.
 - PR #15 / release commit `0294b34`: the v3.1.0 release that satisfied this feat's ordering precondition.
 - Commit `4fe70f7`: the release SOP activated after v3.1.0.
 - Commit `baff630`: the feat-10 plan parse repair (raw `<v>` token wrapped in a code span) on `dev`.
 - Commit `38b1b6f`: the SOP activation-timestamp repair (missing `.SSS` milliseconds; refine finding E1) on `dev`.
+- Commit `ee3617a`: this feat plan, committed on the implementation branch (rebased onto `38b1b6f`).
 - Commit `830acf1`: refine-feature findings adopted into this plan.
+- Commit `b14f23d`: Phase 100 bookkeeping (tasks ticked, status `progress`).
 - Commit `b88f794`: the release-process skill + regenerated harness bundle (4 files) + count pin, in one commit.
 - Commit `ed92d0f`: README/AGENTS.md/CHANGELOG synced to the skill (four-file enumeration, count pin 4, new `[Unreleased]` entry).
-- PR #17: the implementation PR (`feat-14-release-process-skill` -> `dev`); its body carries `Closes #14`, so the issue auto-closes on merge.
+- Commit `4b1b24c`: Phases 110–130 bookkeeping.
 - Commit `f4a0ca9`: the review-pass stage-table fix (`release-notes` mutation semantics + column definition), bundle regenerated in the same commit.
+- Commit `672aa2b`: review-pass bookkeeping (Tasks 140.100/140.110 ticked).
+- PR #17: the implementation PR (`feat-14-release-process-skill` -> `dev`), merged as `a36eabe`; its body carried `Closes #14`.
 
 ### More Information
 
