@@ -1,0 +1,140 @@
+---
+classification: null
+created: '2026-12-28T12:10:51.277+01:00'
+id: feat-16-publish-wait-approval-gate
+status: planning
+type: feat
+updated: '2026-12-28T12:21:40.192+01:00'
+version: 1.0.0
+---
+
+# Feature: publish-wait: surface the environment approval gate instead of a silent 45-minute timeout
+
+## Plan
+
+### Overview
+
+The `publish-wait` stage of `scripts/release.sh` waits for the `publish.yml` publication run that a release tag starts. During the v3.1.0 release (2026-12-27) this stage surfaced an operational gap: the `pypi` GitHub environment carries a `required_reviewers` protection rule, and GitHub parks a job that targets such an environment in status `waiting` until a required reviewer approves the deployment. The shared `wait_for_run()` helper polls only `status` and `conclusion`, so a `waiting` run is indistinguishable from slow CI: the stage polled for the full 45-minute `PUBLISH_TIMEOUT_MIN` and then died with a generic timeout message — no hint that a human approval was pending, which environment, which reviewer, or where to approve. Recovery was manual, and the diagnosis had to be reconstructed by hand.
+
+This feature makes `publish-wait` (and the shared `wait_for_run()` helper) detect and surface the environment approval gate: while waiting, and in the timeout message, it reports the pending environment(s), the required reviewer(s), whether the authenticated user can approve, and the approval location. Hard scope limit: detection and surfacing only — the script never auto-approves a pending deployment, because the required-reviewer gate is a human judgment point for production publication. Tracks GitHub issue #16.
+
+### Requirements
+
+- REQ-001: While the waited-on run's status is `waiting` and it has pending deployments, `publish-wait` prints a prominent notice within one poll interval; per pending environment it names the environment, the required reviewer(s) — user logins or team slugs, since the endpoint's `reviewers[]` entries are typed `User | Team` — `current_user_can_approve` for the authenticated user, the approval URL (the run's "Review deployments" page), and the fact that `publish-wait` is idempotent and can be re-run after approval.
+- REQ-002: The pending-deployment notice prints once per pending environment (or on state change), never on every poll.
+- REQ-003: On timeout with a pending deployment still outstanding, the failure message names the pending environment(s) and the approval URL and states the remedy ("approve, then re-run `publish-wait <version>`"); the existing generic timeout text remains for non-gate timeouts.
+- REQ-004: The script never approves, rejects, or otherwise mutates a pending deployment — no auto-approve path exists.
+- REQ-005: Detection uses `gh api` against the pending-deployments REST endpoint (`GET /repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments`), keeping call sites gh-version-agnostic — no `gh run` subcommand dependency.
+- REQ-006: With no pending deployments, behavior is unchanged: the normal fast path and the `all` chain produce byte-identical output.
+- REQ-007: SOP step 8 (publication wait), including its failure text, and the `publish-wait` header comment in `scripts/release.sh`, document the approval-gate behavior and the manual approval remedy; where the SOP and the script could disagree, the SOP is updated in the same PR.
+- REQ-008: Tests with the fake-`gh` shim (no network) cover the three cases — guidance printed and wait resumed after approval, gate-timeout die message, no-pending-deployments regression — and the suite is green on Python 3.11, 3.12, 3.13, and 3.14.
+- REQ-009: A failing pending-deployments query never aborts the wait: detection is fail-open — a failed query is treated as no pending deployments and degrades silently (the `2>/dev/null || true` pattern the script's other `gh api` call sites use), and the timeout re-query falls back to the generic timeout text.
+
+### Acceptance Criteria
+
+- [ ] ACC-001: A `publish-wait` run against a run with pending deployments prints the pending environment(s), the reviewers (user logins or team slugs), `current_user_can_approve`, and the approval URL within one poll interval, and the wait continues without aborting.
+- [ ] ACC-002: The notice prints once per pending environment and re-prints only on state change; repeated polls observing the same pending deployment produce no duplicate output.
+- [ ] ACC-003: A timeout with the gate still pending produces a die message naming the pending environment(s), the approval URL, and the idempotent re-run remedy; non-gate timeouts keep the generic text.
+- [ ] ACC-004: The script contains no code path that approves, rejects, or otherwise mutates a pending deployment (no mutating call to the pending-deployments endpoint), verified mechanically — a test asserts `scripts/release.sh` contains no `POST`/`--method` call against that endpoint — and confirmed by diff review.
+- [ ] ACC-005: Detection runs through `gh api` only (the endpoint is part of the REST API surface `gh api` reaches); no new `gh run` subcommand or minimum-gh-version dependency is introduced.
+- [ ] ACC-006: With no pending deployments, the fast path and the `all` chain output byte-identically to the pre-change behavior, covered by the regression test.
+- [ ] ACC-007: SOP step 8 (including its failure text) documents the approval gate and the manual approval remedy, the `publish-wait` header comment is updated, and the SOP changes land in the same PR as the script change.
+- [ ] ACC-008: The fake-`gh` shim suite covers guidance+resume, the gate-timeout message, and the no-pending regression, and is green on Python 3.11, 3.12, 3.13, and 3.14.
+- [ ] ACC-009: A failing pending-deployments query (403/404/transient `gh api` error) never aborts the wait: detection degrades silently to the no-pending-deployments path, and a failed timeout re-query produces the generic timeout text.
+
+### Scope
+
+#### Included
+
+- `scripts/release.sh`: pending-deployment detection plus the prominent notice in `wait_for_run()` (or a small helper next to it); the gate-aware timeout message; the updated `publish-wait` header comment.
+- `tests/test_release_sh.py`: the fake-`gh` shim serves the `pending_deployments` endpoint; three cases — (a) waiting run + pending deployment → guidance printed, wait continues, approval → success; (b) timeout with the gate still pending → die message names environment + URL + remedy; (c) regression: no pending deployments → existing behavior untouched.
+- Docs: SOP step 8 (publication wait) and its failure text — the approval-gate behavior and the manual approval remedy (`GET`/`POST .../actions/runs/{run_id}/pending_deployments`); the SOP wins where the script disagrees.
+
+#### Explicitly Out Of Scope
+
+- Any auto-approval or other mutation of a pending deployment (hard limit — the required-reviewer gate is a human judgment point for production publication).
+- The maintainer-side approval API call (`POST .../pending_deployments`) as an automated step — documented for the operator, not implemented.
+- Changes to `publish.yml` or the GitHub environment protection rules themselves — the gate stays as configured.
+- The `.opencode/` harness tree (agents/commands/skills) — including the `/release` command's failure-triage text and the `release-process` skill — is explicitly excluded: no harness-tree change and no bundle regeneration in this feature. Rationale: keeping the diff to script + tests + SOP keeps the publication-gate change independently reviewable and verifiable. The `release-process` skill's "Publication approval" paragraph (`SKILL.md:83-89`) and tracking note (`:136`) reference issue #16 and go stale on merge; their cleanup is recorded as a separate follow-up. Mechanical note for any future harness edit: a content-only edit to an already-bundled file requires bundle regeneration (the drift hook and the CI parity step fail on any content diff) but does not change the file-count pin asserted by `test_file_count_pin`; the pin changes only if the bundled file set changes.
+
+### Dependencies
+
+#### Depends On
+
+- FEAT feat-10-release-process: the release machinery (SOP + staged release script + `/release` command) this feature hardens — status: done.
+- SOP aefccaf9-f2f9-4dfd-a340-2366dd644fa0: the normative release procedure this feature amends (step 8 failure text); its Updates section ("Activated", 2026-12-27) records the v3.1.0 approval-gate incident and names this hardening a candidate follow-up — status: active. Where the SOP and the script could disagree, the SOP wins.
+
+### Design Notes
+
+Detection point: inside `wait_for_run()`'s poll loop, while the run status is `waiting`, call `gh api repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments` — the same `gh api` call-site pattern `release-notes` already uses, so no `gh run` subcommand and no specific gh version is required. A non-empty response is formatted into a prominent notice: per pending environment — environment name, reviewers (user logins or team slugs; `reviewers[]` is typed `User | Team`), `current_user_can_approve`, the run URL (GitHub's "Review deployments" approval page), and the note that `publish-wait` is idempotent and can be re-run after approval.
+
+Emit control: remember the pending-environment set last printed for the run; print on first sighting and whenever the set changes, never on every poll.
+
+Timeout path: before `wait_for_run()` dies on timeout, re-query pending deployments once; if any are still outstanding, compose the gate-aware message (pending environment(s) + approval URL + "approve, then re-run `publish-wait <version>`"), otherwise fall back to the existing generic text.
+
+Fail-open detection: the pending-deployments query is wrapped in the script's established fail-open pattern (`2>/dev/null || true`); a failed query is treated as no pending deployments — silent degradation to the pre-feature behavior — and a failed timeout re-query falls back to the generic text. Detection must not become a new failure mode during the very scenario this feature hardens.
+
+The no-pending-deployment path never prints anything extra, keeping the normal fast path — and the `all` chain built on it — byte-identical.
+
+### Task List
+
+#### Phase 100: Detection and surfacing (scripts/release.sh)
+
+- [ ] Task 100.100: Create the implementation branch named exactly `feat-16-publish-wait-approval-gate` from `dev` (branch named like the folder id — the SpecMgr feat-167 attribution lesson).
+- [ ] Task 100.110: Add pending-deployment detection to `wait_for_run()` (or a small helper next to it): while the run status is `waiting`, query the pending-deployments endpoint; on a non-empty list print the prominent notice (environment, reviewers — user logins or team slugs — `current_user_can_approve`, approval URL, idempotent re-run note) once per environment and on state change.
+- [ ] Task 100.120: Make the timeout message gate-aware: with a pending deployment still outstanding, name the environment(s) plus the approval URL plus the "approve, then re-run `publish-wait <version>`" remedy; keep the generic timeout text for non-gate timeouts.
+- [ ] Task 100.130: Update the `publish-wait` header comment in `scripts/release.sh`; verify the no-pending-deployment fast path and the `all` chain output are byte-identical.
+- [ ] Task 100.140: Implement fail-open detection: a failing pending-deployments query degrades silently (treated as no pending deployments; never `die`), and a failing timeout re-query falls back to the generic timeout text.
+
+#### Phase 110: Tests
+
+- [ ] Task 110.100: Extend the fake-`gh` shim in `tests/test_release_sh.py` to serve the `pending_deployments` endpoint (no network).
+- [ ] Task 110.110: Add test case (a): waiting run + pending deployment → guidance printed, wait continues, approval → success.
+- [ ] Task 110.120: Add test case (b): timeout with the gate still pending → die message names environment + URL + remedy.
+- [ ] Task 110.130: Add test case (c), regression: no pending deployments → existing behavior untouched.
+- [ ] Task 110.140: Run the release-script suite on Python 3.11, 3.12, 3.13, and 3.14.
+- [ ] Task 110.150: Add the mechanical no-mutation guard: assert `scripts/release.sh` contains no `POST`/`--method` call against the pending-deployments endpoint (the hard scope limit is test-verifiable, not diff-review-only).
+
+#### Phase 120: Docs and closeout
+
+- [ ] Task 120.100: Update SOP step 8 (approval-gate behavior; the manual approval remedy; the failure text), in the same PR as the script change.
+- [ ] Task 120.110: All gates green: ruff format/check, unittest on Python 3.11–3.14, pylint advisory.
+- [ ] Task 120.120: Open the PR into `dev`, review, merge; close out this feature to `status: done`; close issue #16.
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-28**: Planning — the feature is drafted from GitHub issue #16; no implementation started. The motivating v3.1.0 incident (2026-12-27, release commit `0294b34`, PR #15) is recorded in the SOP's Updates section.
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T11:21:16.451Z - Plan refined after review
+
+Plan review pass applied: reference citations tagged (`FEAT ` / `SOP `) so the reference graph resolves both edges (E1); the SOP citation moved to Depends On and the now-empty Related Decisions section dropped (D2); fail-open detection added (REQ-009 / ACC-009 / Task 100.140 + Design Notes) so a failing pending-deployments query never aborts the wait (G1); the harness tree explicitly excluded from scope — `/release` command and `release-process` skill untouched, the skill's stale issue-#16 paragraph recorded as a separate follow-up, REQ-007 narrowed to SOP step 8 + script header (G2/D1); count-pin wording corrected — a content-only harness edit requires regeneration but no pin change (D3); reviewer wording now covers `User | Team` reviewer types (I1); mechanical no-mutation guard added (Task 110.150, ACC-004) (I2).
+
+#### 2026-12-28T11:08:28.413Z - Created
+
+Feature drafted from GitHub issue #16 ("publish-wait: surface the environment approval gate instead of a silent 45-minute timeout"). Planning status; no implementation started. Scope locked to detection and surfacing only — the script never auto-approves a pending deployment.
+
+### Decisions Made
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-28T11:08:28.413Z - Detection-only hard scope limit
+
+The required-reviewer gate is a human judgment point for production publication, so the script detects and surfaces pending environment approvals but never approves, rejects, or otherwise mutates a pending deployment. The maintainer-side approval API call (`POST .../pending_deployments`) is documented for the operator, not implemented as an automated step.
+
+### Related PRs / Commits
+
+- Issue #16 (tracking): https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/16
+- PR #15: the v3.1.0 release PR (ff-only merged); its `publish-wait` run surfaced the approval-gate incident.
+- Release commit `0294b34` (dev) and tag `v3.1.0`: the first release executed end to end under the release SOP.
+
+### More Information
+
+- Incident publish run: https://github.com/dfch/biz.dfch.AsdSte100Mcp/actions/runs/52149942979 (v3.1.0); release page: https://github.com/dfch/biz.dfch.AsdSte100Mcp/releases/tag/v3.1.0
+- GitHub REST: "Get pending deployments for a workflow run" (`GET /repos/{owner}/{repo}/actions/runs/{run_id}/pending_deployments`) and "Review pending deployments for a workflow run" (`POST .../pending_deployments`, body `environment_ids`/`state`/`comment`; required reviewers only) — the POST is documented for operators and never called by the script.
+- Precedent: feat-10-release-process (issue #10, PR #13) — the machinery this feature hardens; the incident-hardened release patterns originate in the SpecMgr v0.15.0–v0.36.0 release runs.
