@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failure triage, and pointers to the SOP/script/command. The agent
   harness bundle now carries four files; the count pin in
   `tests/test_harness_bundle.py` was updated in the same commit.
+- `publish-wait` approval-gate surfacing (`scripts/release.sh`) —
+  issue #16: while a publication run waits on a publish environment's
+  required reviewers, the wait detects the pending deployment(s)
+  (GET-only `gh api` query, fail-open) and prints the pending
+  environment(s), reviewers, can-approve flag, and approval URL; a
+  timeout with the gate outstanding names them plus the re-run remedy.
+  Detection and surfacing only — the script never auto-approves. The
+  release SOP step 8 documents the gate and the manual approval remedy.
 
 ## [3.1.0] - 2026-12-27
 

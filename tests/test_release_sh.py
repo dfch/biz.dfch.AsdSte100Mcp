@@ -41,7 +41,13 @@ sdist and the wheel only.
 throwaway `bash -c` process (the file's `BASH_SOURCE` dispatch guard keeps
 a source from running `main`) and intercepts every `gh` call with a fake
 `gh` shim that answers from JSON fixtures in a per-test state directory.
-No network access is needed. The suite also runs the FULL `stage_precheck`
+No network access is needed. The approval-gate cases (issue #16) extend
+the shim's `gh api` branch to serve the pending-deployments endpoint from
+per-call fixtures — `pending_<runid>_<k>.json` for call k, then
+`pending_<runid>_last.json`, defaulting to the empty array (the
+nothing-pending baseline); `pending_<runid>_rc`/`_rc_from` fail the call
+for the fail-open cases (`ReleaseShApprovalGateTestCase`). The suite also
+runs the FULL `stage_precheck`
 over fixture repos for the two step-2 sub-items — the feat closeout gate
 (`ReleaseShCloseoutGateTestCase`) and the previous-release branch cleanup
 (`ReleaseShBranchCleanupTestCase`) — and pins the changelog stage's
@@ -127,6 +133,41 @@ case "$cmd" in
     case " $* " in
       *" --method PATCH "*)
         exit 0
+        ;;
+    esac
+    case "$*" in
+      *pending_deployments*)
+        # Approval-gate detection (issue #16): the pending-deployments
+        # endpoint, served from per-call fixtures in the state dir. Call k
+        # is served from pending_<runid>_<k>.json; once the numbered
+        # fixtures run out, pending_<runid>_last.json answers (with neither,
+        # the empty array -- the "nothing pending" baseline). A non-zero
+        # pending_<runid>_rc fails the call from pending_<runid>_rc_from on
+        # (default 1: every call) -- the fail-open gh-error case. The run id
+        # is parsed from the endpoint path:
+        # repos/{owner}/{repo}/actions/runs/<runid>/pending_deployments.
+        ep="${1:-}"
+        rest="${ep##*runs/}"
+        id="${rest%%/*}"
+        views=0
+        if [ -f "$S/pending_${id}_views" ]; then views=$(cat "$S/pending_${id}_views"); fi
+        views=$((views + 1))
+        printf '%s' "$views" >"$S/pending_${id}_views"
+        rc_from=1
+        if [ -f "$S/pending_${id}_rc_from" ]; then rc_from=$(cat "$S/pending_${id}_rc_from"); fi
+        if [ -f "$S/pending_${id}_rc" ] && [ "$views" -ge "$rc_from" ]; then
+          rc=$(cat "$S/pending_${id}_rc")
+          if [ "$rc" -ne 0 ]; then
+            echo "gh: HTTP 403: Resource protected by organization or enterprise administrators" >&2
+            exit "$rc"
+          fi
+        fi
+        f="$S/pending_${id}_${views}.json"
+        if [ ! -f "$f" ]; then
+          f="$S/pending_${id}_last.json"
+          if [ ! -f "$f" ]; then printf '[]\\n'; exit 0; fi
+        fi
+        cat "$f"
         ;;
     esac
     case "$*" in
@@ -487,6 +528,432 @@ class ReleaseShGateTestCase(unittest.TestCase):
 
         self.assertEqual(result.returncode, 2)
         self.assertIn("full resolved version.", result.stdout)
+
+
+class ReleaseShApprovalGateTestCase(ReleaseShGateTestCase):
+    """Tests for `release.sh`'s environment approval-gate detection
+    (issue #16): while a gate-armed wait — the 4th `wait_for_run` argument,
+    the publish-wait re-run hint — polls a `waiting` run, the
+    pending-deployments endpoint is queried and the approval notice prints
+    on the first sighting of a pending set and on every change of it; a
+    timeout with the gate still outstanding dies gate-aware.
+
+    The fake `gh` shim serves the endpoint from per-call fixtures (the
+    `write_pending_*` helpers). Every `gh run view` counts as a view in the
+    shim's counter, the url fetch included, so
+    `write_waiting_run_fixtures(run_id, flip)` keeps the run `waiting` for
+    views 1..`flip` (the url fetch plus `flip - 1` status polls) and
+    completed/success from view `flip + 1` on — a large `flip` keeps it
+    waiting forever (the timeout cases). Time is shrunk the suite's way
+    (`run_release` pins `POLL_INTERVAL=1`); the timeout cases pass a
+    0-minute timeout — the poll budget (`timeout_min * 60 / POLL_INTERVAL`)
+    is exhausted after the first status poll, so the timeout path runs
+    without any wait. No network access anywhere.
+    """
+
+    #: The gate re-run hint `stage_publish_wait` arms `wait_for_run` with
+    #: (issue #16); the direct `wait_for_run` tests pass the same hint, so
+    #: the printed remedy text is the real publish-wait remedy.
+    GATE_HINT = "scripts/release.sh publish-wait 9.9.9"
+
+    @staticmethod
+    def pending_deployment(
+        environment: str, reviewers: list[dict[str, object]], can_approve: bool
+    ) -> list[dict[str, object]]:
+        """One pending-deployments response — the GitHub REST shape: a
+        top-level array of objects with `environment.name`, `reviewers[]`
+        typed `User` (login) / `Team` (slug), and `current_user_can_approve`."""
+        return [
+            {
+                "environment": {"name": environment},
+                "reviewers": reviewers,
+                "current_user_can_approve": can_approve,
+            }
+        ]
+
+    @staticmethod
+    def user_reviewer(login: str) -> dict[str, object]:
+        """A `User`-typed reviewer entry (the login under `.reviewer.login`)."""
+        return {"type": "User", "reviewer": {"login": login}}
+
+    @staticmethod
+    def team_reviewer(slug: str) -> dict[str, object]:
+        """A `Team`-typed reviewer entry (the slug under `.reviewer.slug`)."""
+        return {"type": "Team", "reviewer": {"slug": slug}}
+
+    def write_waiting_run_fixtures(self, run_id: int, flip: int) -> None:
+        """Run-view fixtures for a WAITING run: `waiting` for views 1..`flip`
+        (the url fetch plus `flip - 1` status polls — every `gh run view`
+        counts), completed/success from view `flip + 1` on."""
+        url = f"https://example/runs/{run_id}"
+        self.write_state(
+            f"run_{run_id}_inprogress.json",
+            json.dumps({"url": url, "status": "waiting", "conclusion": None}),
+        )
+        self.write_state(
+            f"run_{run_id}_done.json",
+            json.dumps({"url": url, "status": "completed", "conclusion": "success"}),
+        )
+        self.write_state(f"run_{run_id}_flip", str(flip))
+
+    def write_pending_body(self, run_id: int, call: int, body: str) -> None:
+        """Seed the raw response body of pending-deployments call `call` for
+        run `run_id` (JSON text, or garbage to pin the jq fail-open path)."""
+        self.write_state(f"pending_{run_id}_{call}.json", body)
+
+    def write_pending_fallback(self, run_id: int, body: str) -> None:
+        """Seed the fallback body (`pending_<runid>_last.json`), served from
+        the first call past the numbered fixtures; with neither a numbered
+        fixture nor a fallback the shim answers the empty array — the
+        nothing-pending baseline."""
+        self.write_state(f"pending_{run_id}_last.json", body)
+
+    def write_pending_failure(self, run_id: int, rc: int = 1, from_call: int = 1) -> None:
+        """Fail the pending-deployments endpoint from call `from_call` on
+        (the fail-open gh-error case; `from_call=1` — the default — fails
+        every call)."""
+        self.write_state(f"pending_{run_id}_rc", str(rc))
+        self.write_state(f"pending_{run_id}_rc_from", str(from_call))
+
+    def pending_calls(self) -> list[str]:
+        """The logged pending-deployments calls (empty when none happened)."""
+        if not (self.state / "gh_calls.log").exists():
+            return []
+        return [
+            line for line in (self.state / "gh_calls.log").read_text().splitlines() if "pending_deployments" in line
+        ]
+
+    def test_stage_publish_wait_surfaces_gate_and_succeeds_after_approval(self) -> None:
+        """Case (a), end to end through the real stage (ACC-001): a waiting
+        publish run with a pending deployment prints the approval notice
+        (environment, reviewer login, can-approve flag, review-deployments
+        URL, re-run hint), the wait CONTINUES, and once the deployment is
+        approved (the endpoint flips to the empty array) the run completes —
+        success. Also pins that `stage_publish_wait` arms the gate with the
+        publish-wait re-run hint: the hint reaches the notice only via the
+        4th `wait_for_run` argument."""
+        repo, sha = self.make_repo()
+        _git(["tag", "v9.9.9"], repo)
+        self.write_state("run_list.json", json.dumps([{"databaseId": 100, "headSha": sha, "status": "waiting"}]))
+        self.write_waiting_run_fixtures(100, flip=3)
+        self.write_pending_body(
+            100, 1, json.dumps(self.pending_deployment("pypi", [self.user_reviewer("alice")], False))
+        )
+        self.write_pending_body(100, 2, "[]")
+
+        result = self.run_release("PUBLISH_TIMEOUT_MIN=2; stage_publish_wait 9.9.9", git_repo=repo)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("APPROVAL GATE:", result.stdout)
+        self.assertIn("pending environment: pypi", result.stdout)
+        self.assertIn("required reviewers:  alice", result.stdout)
+        self.assertIn("you can approve:     no", result.stdout)
+        self.assertIn("review deployments:    https://example/runs/100", result.stdout)
+        self.assertIn("approve, then re-run: scripts/release.sh publish-wait 9.9.9", result.stdout)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+        self.assertIn("publish-wait: done", result.stdout)
+        self.assertEqual(len(self.pending_calls()), 2)
+
+    def test_notice_prints_once_and_reprints_only_on_state_change(self) -> None:
+        """ACC-002's emit control, pinned through the helper directly: the
+        notice prints on the first sighting of the pending set, stays
+        silent across the repeated poll observing the SAME set, and reprints
+        once when the set changes (here: a team reviewer is added — the Team
+        slug — and the can-approve flag flips)."""
+        self.write_waiting_run_fixtures(100, flip=4)
+        one = json.dumps(self.pending_deployment("pypi", [self.user_reviewer("alice")], False))
+        changed = json.dumps(
+            self.pending_deployment("pypi", [self.user_reviewer("alice"), self.team_reviewer("release-team")], True)
+        )
+        self.write_pending_body(100, 1, one)
+        self.write_pending_body(100, 2, one)
+        self.write_pending_body(100, 3, changed)
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 2)
+        self.assertEqual(result.stdout.count("you can approve:     no\n"), 1)
+        self.assertEqual(result.stdout.count("you can approve:     yes\n"), 1)
+        self.assertEqual(result.stdout.count("required reviewers:  alice\n"), 1)
+        self.assertIn("required reviewers:  alice, release-team", result.stdout)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+        self.assertEqual(len(self.pending_calls()), 3)
+
+    def test_timeout_with_gate_pending_dies_gate_aware(self) -> None:
+        """Case (b) (ACC-003): a timeout with the gate still pending dies
+        naming the pending environment(s), the approval (review-deployments)
+        URL, and the idempotent re-run remedy; the notice printed during the
+        wait stays exactly one."""
+        self.write_waiting_run_fixtures(100, flip=99)
+        self.write_pending_fallback(
+            100,
+            json.dumps(self.pending_deployment("pypi", [self.user_reviewer("alice")], False)),
+        )
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 0 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("timed out waiting for publish (v9.9.9): https://example/runs/100", result.stderr)
+        self.assertIn("approval gate still pending (environment(s): pypi)", result.stderr)
+        self.assertIn(
+            "a required reviewer must approve the deployment at https://example/runs/100 (Review deployments)",
+            result.stderr,
+        )
+        self.assertIn("approve, then re-run: scripts/release.sh publish-wait 9.9.9", result.stderr)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 1)
+        self.assertEqual(len(self.pending_calls()), 2)
+
+    def test_timeout_with_hint_and_no_pending_keeps_generic_message(self) -> None:
+        """ACC-003's other half: a timeout with the gate armed but NOTHING
+        pending keeps the generic timeout text — no gate wording anywhere
+        (the detection and the timeout re-query both ran and answered empty)."""
+        self.write_waiting_run_fixtures(100, flip=99)
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 0 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(
+            result.stderr,
+            "release: ERROR: timed out waiting for publish (v9.9.9): https://example/runs/100\n",
+        )
+        self.assertNotIn("APPROVAL GATE", result.stdout)
+        self.assertEqual(len(self.pending_calls()), 2)
+
+    def test_timeout_without_hint_never_queries_pending_deployments(self) -> None:
+        """REQ-006's structural guarantee, pinned through the call log: a
+        non-gate caller (the dev-CI waits — no 4th argument) keeps the
+        generic timeout text AND makes no pending-deployments call at all,
+        even though the endpoint would report one."""
+        self.write_waiting_run_fixtures(100, flip=99)
+        self.write_pending_fallback(
+            100,
+            json.dumps(self.pending_deployment("pypi", [self.user_reviewer("alice")], False)),
+        )
+
+        result = self.run_release('wait_for_run 100 "dev CI" 0')
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, "release: ERROR: timed out waiting for dev CI: https://example/runs/100\n")
+        self.assertEqual(self.pending_calls(), [])
+
+    def test_completed_run_with_hint_armed_prints_no_gate_output(self) -> None:
+        """Case (c), the fast path (ACC-006): a run that is already complete
+        when the gate-armed wait starts succeeds with the plain waiting +
+        success lines — byte-identical to the pre-gate behavior, no notice,
+        no pending-deployments call (detection only runs while the run is
+        `waiting`)."""
+        self.write_run_fixtures(100, flip=0)
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout,
+            "release: waiting for publish (v9.9.9): https://example/runs/100 (poll every 1s, timeout 45m)\n"
+            "release: publish (v9.9.9): success\n",
+        )
+        self.assertEqual(self.pending_calls(), [])
+
+    def test_waiting_run_without_hint_never_queries_pending_deployments(self) -> None:
+        """REQ-006 on the wait path: a gate-unarmed caller waiting through a
+        `waiting` run makes no pending-deployments call at all, even when the
+        endpoint would report one (the call log proves the query never
+        fires)."""
+        self.write_waiting_run_fixtures(100, flip=2)
+        self.write_pending_fallback(
+            100,
+            json.dumps(self.pending_deployment("pypi", [self.user_reviewer("alice")], False)),
+        )
+
+        result = self.run_release('wait_for_run 100 "dev CI (in-flight)" 45')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("dev CI (in-flight): success", result.stdout)
+        self.assertNotIn("APPROVAL GATE", result.stdout)
+        self.assertEqual(self.pending_calls(), [])
+
+    def test_failing_pending_query_degrades_silently(self) -> None:
+        """ACC-009: a failing pending-deployments query (the fail-open
+        `2>/dev/null || true` pattern) degrades to "no pending deployments"
+        — no notice, no die, the wait runs to success; the shim's error
+        output never reaches the test's stderr."""
+        self.write_waiting_run_fixtures(100, flip=3)
+        self.write_pending_failure(100)
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+        self.assertNotIn("APPROVAL GATE", result.stdout)
+        self.assertNotIn("HTTP 403", result.stderr)
+        self.assertEqual(len(self.pending_calls()), 2)
+
+    def test_garbage_pending_body_degrades_silently(self) -> None:
+        """ACC-009's unparseable variant: a non-JSON body makes the jq
+        normalization fail — swallowed (`|| true`), read as "no pending
+        deployments"; the wait runs to success without any gate text and
+        without a single stderr byte."""
+        self.write_waiting_run_fixtures(100, flip=3)
+        self.write_pending_fallback(100, "<html><body>404: Not Found</body></html>")
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+        self.assertNotIn("APPROVAL GATE", result.stdout)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(len(self.pending_calls()), 2)
+
+    def test_failed_timeout_requery_keeps_generic_timeout_text(self) -> None:
+        """ACC-009's timeout half: a re-query that fails AT timeout falls
+        back to the generic text (no gate wording in the die) even though
+        the wait had printed the notice while the endpoint still answered."""
+        self.write_waiting_run_fixtures(100, flip=99)
+        self.write_pending_body(
+            100,
+            1,
+            json.dumps(self.pending_deployment("pypi", [self.user_reviewer("alice")], False)),
+        )
+        self.write_pending_failure(100, from_call=2)
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 0 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 1)
+        self.assertEqual(
+            result.stderr,
+            "release: ERROR: timed out waiting for publish (v9.9.9): https://example/runs/100\n",
+        )
+
+    def test_wrapped_pending_response_is_normalized(self) -> None:
+        """The endpoint's documented response is a top-level array; the jq
+        normalization also accepts the wrapped `{pending_deployments: [...]}`
+        object defensively — the notice content is identical either way."""
+        wrapped = {"pending_deployments": self.pending_deployment("pypi", [self.user_reviewer("alice")], False)}
+        self.write_waiting_run_fixtures(100, flip=2)
+        self.write_pending_body(100, 1, json.dumps(wrapped))
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("pending environment: pypi", result.stdout)
+        self.assertIn("required reviewers:  alice", result.stdout)
+        self.assertIn("you can approve:     no", result.stdout)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+
+    def test_multi_environment_pending_renders_per_environment_and_timeout_joins_envs(self) -> None:
+        """Review-adoption gap (ACC-001/ACC-003's plural wording, beyond
+        the plan's single-environment cases): TWO environments pending at
+        once. The notice renders one block per environment — each
+        environment name, its own reviewers, and its own can-approve flag —
+        and prints exactly once for the unchanged set; the endpoint then
+        flips to the empty array (the approval) and the wait resumes to
+        success. The timeout half (run 101, the 0-minute convention): with
+        both environments still outstanding the gate-aware die joins the
+        environment names with ", " — the fixture seeds `staging` before
+        `pypi`, pinning the `sort -u` normalization against the response
+        order."""
+        staging = self.pending_deployment("staging", [self.team_reviewer("release-team")], True)
+        pypi = self.pending_deployment("pypi", [self.user_reviewer("alice")], False)
+        two_envs = json.dumps(staging + pypi)
+
+        # The notice half: the pending set is unchanged across the second
+        # poll (exactly one print), then flips to the empty array (the
+        # approval) and the run completes.
+        self.write_waiting_run_fixtures(100, flip=4)
+        self.write_pending_body(100, 1, two_envs)
+        self.write_pending_body(100, 2, two_envs)
+        self.write_pending_fallback(100, "[]")
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 1)
+        self.assertEqual(result.stdout.count("pending environment: staging\n"), 1)
+        self.assertEqual(result.stdout.count("pending environment: pypi\n"), 1)
+        self.assertEqual(result.stdout.count("required reviewers:  release-team\n"), 1)
+        self.assertEqual(result.stdout.count("required reviewers:  alice\n"), 1)
+        self.assertIn("you can approve:     yes", result.stdout)
+        self.assertIn("you can approve:     no", result.stdout)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+        self.assertEqual(len(self.pending_calls()), 3)
+
+        # The timeout half: a separate run (its own fixture namespace)
+        # stays waiting with both environments outstanding; the gate-aware
+        # die names them sorted and comma-space joined, plus the approval
+        # URL and the re-run remedy.
+        self.write_waiting_run_fixtures(101, flip=99)
+        self.write_pending_fallback(101, two_envs)
+
+        result = self.run_release(f'wait_for_run 101 "publish (v9.9.9)" 0 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("approval gate still pending (environment(s): pypi, staging)", result.stderr)
+        self.assertIn(
+            "a required reviewer must approve the deployment at https://example/runs/101 (Review deployments)",
+            result.stderr,
+        )
+        self.assertIn("approve, then re-run: scripts/release.sh publish-wait 9.9.9", result.stderr)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 1)
+        self.assertEqual(len(self.pending_calls()), 5)
+
+    def test_empty_and_missing_reviewers_render_none_reported_and_do_not_abort(self) -> None:
+        """Review-adoption gap: a pending deployment without reviewers —
+        one entry with the `reviewers` array empty, one with the
+        `reviewers` key missing entirely (the jq normalization uses
+        `.reviewers[]?`, so both shapes must parse without a crash). The
+        notice renders the `<none reported>` placeholder for each
+        environment, the wait proceeds to success — an empty-reviewers
+        pending set never aborts it — and no gate text leaks to stderr."""
+        empty_reviewers = self.pending_deployment("pypi", [], False)
+        missing_key = self.pending_deployment("staging", [], True)
+        del missing_key[0]["reviewers"]  # the `reviewers` key absent entirely
+        self.write_waiting_run_fixtures(100, flip=3)
+        self.write_pending_body(100, 1, json.dumps(empty_reviewers + missing_key))
+        self.write_pending_body(100, 2, "[]")
+
+        result = self.run_release(f'wait_for_run 100 "publish (v9.9.9)" 45 "{self.GATE_HINT}"')
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.count("APPROVAL GATE:"), 1)
+        self.assertIn("pending environment: pypi", result.stdout)
+        self.assertIn("pending environment: staging", result.stdout)
+        self.assertEqual(result.stdout.count("required reviewers:  <none reported>\n"), 2)
+        self.assertIn("you can approve:     no", result.stdout)
+        self.assertIn("you can approve:     yes", result.stdout)
+        self.assertIn("publish (v9.9.9): success", result.stdout)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(len(self.pending_calls()), 2)
+
+    #: A mutating HTTP verb or method flag — any of these near the
+    #: pending-deployments endpoint would break the hard scope limit
+    #: (REQ-004: detection only, never a mutation).
+    _MUTATION = re.compile(r"--method|-X\s|\bPOST\b|\bPUT\b|\bPATCH\b|\bDELETE\b")
+
+    def test_no_mutation_call_against_pending_deployments_endpoint(self) -> None:
+        """The mechanical no-mutation guard (ACC-004 / task 110.150): the
+        script must never approve, reject, or otherwise mutate a pending
+        deployment. Formulation (documented so a future edit can read it as
+        intended): for every line mentioning `pending_deployments`, neither
+        that line nor the 3 lines above it — a backslash-continued `gh api`
+        header can carry the method flag above the endpoint — may contain a
+        mutating token (`--method`, `-X`, POST/PUT/PATCH/DELETE); and exactly
+        one `gh api` call site may target the endpoint, the bare GET form in
+        `pending_deployments_tsv` (its `2>/dev/null || true` fail-open
+        pattern pinned with it). The file's only `--method` use is the
+        release-notes PATCH, far from any endpoint mention, so the 3-line
+        window never trips on legitimate code."""
+        lines = RELEASE_SH.read_text(encoding="utf-8").splitlines()
+        for index, line in enumerate(lines):
+            if "pending_deployments" not in line:
+                continue
+            for context_line in lines[max(0, index - 3) : index + 1]:
+                with self.subTest(line=context_line):
+                    self.assertNotRegex(context_line, self._MUTATION)
+        call_sites = [line for line in lines if "gh api" in line and "pending_deployments" in line]
+        self.assertEqual(len(call_sites), 1)
+        self.assertIn("2>/dev/null || true", call_sites[0])
 
 
 class ReleaseShReleaseNotesTestCase(ReleaseShGateTestCase):

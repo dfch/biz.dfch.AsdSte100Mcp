@@ -34,7 +34,13 @@
 #                 --merge` cannot be relied on to fast-forward)
 #                 (SOP step 6b, after the merge gate)
 #   tag-push      tag vX.Y.Z on main, push the tag, back to dev (SOP step 7)
-#   publish-wait  wait for the 4 publish.yml jobs (SOP step 8)
+#   publish-wait  wait for the 4 publish.yml jobs (SOP step 8); while the
+#                 run is WAITING on a publish environment's required
+#                 reviewers (the approval gate, issue #16), surface the
+#                 pending environment(s), the reviewers, and the approval
+#                 URL — detection only, never auto-approves — and a timeout
+#                 with the gate still pending names the environment(s) plus
+#                 the re-run remedy
 #   release-notes verify the release + set the GitHub Release notes (the
 #                 name stays the bare version set in SOP step 8) (SOP step 9)
 #   status        read-only: where does this release stand?
@@ -96,7 +102,14 @@ die() { printf 'release: ERROR: %s\n' "$*" >&2; exit 1; }
 is_tty() { [ -t 0 ]; }
 
 usage() {
-  sed -n '2,51p' "$0" | sed 's/^# \{0,1\}//'
+  # The usage block runs from line 2 through the bump-keyword note that
+  # ends it, keyed on that note's text — not a pinned line range: a pinned
+  # range silently truncated the final keyword line once before (the old
+  # `2,38p` range, the lesson test_help_prints_full_usage pins) and would
+  # truncate it again whenever the stage-list comment above grows (the
+  # publish-wait entry grew for the approval gate, issue #16). A
+  # text-keyed range cannot drift with comment edits.
+  sed -n '2,/^# full resolved version\./p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -222,15 +235,99 @@ update_compare_links() {
   info "changelog links: [Unreleased] -> v${v}...HEAD; [${v}] -> ${vprev}...v${v}"
 }
 
+# Print a normalized TSV summary of the run's pending deployments — one
+# line per pending environment: environment<TAB>reviewers<TAB>can-approve
+# (the reviewers cell joins the user logins / team slugs the endpoint
+# reports; can-approve is yes/no for the authenticated user) — or nothing
+# when none are pending. Detection is GET-only and fail-open (REQ-009): a
+# failing or unparseable query (gh error, non-JSON body, jq failure) is
+# swallowed — `2>/dev/null || true`, the pattern the script's other gh api
+# call sites use — and read as "no pending deployments"; detection must
+# never abort the wait or die, and must never mutate a pending deployment
+# (the required-reviewer gate is a human judgment point — hard scope
+# limit, REQ-004: no POST, no --method, no approval/rejection path). The
+# filtering runs in standalone jq (the latest_dev_run_tsv pattern — `gh
+# --jq` in this build takes only the program and its `$ENV` does not see
+# the process environment). Response shape (GitHub REST, "Get pending
+# deployments for a workflow run"): a top-level array of objects with
+# `environment.name`, `reviewers[]` (each `{type: User|Team, reviewer:
+# <user|team>}` — the login or slug sits under `.reviewer`), and
+# `current_user_can_approve`; a bare-array check keeps a wrapped shape
+# from crashing the parse. $1 = run id.
+pending_deployments_tsv() {
+  local run_id="$1" out
+  out=$(gh api "repos/{owner}/{repo}/actions/runs/$run_id/pending_deployments" 2>/dev/null || true)
+  [ -n "$out" ] || return 0
+  jq -r '
+    (if type == "array" then . else (.pending_deployments // []) end)
+    | .[]
+    | [ (.environment.name // "unknown"),
+        ([.reviewers[]? | (.reviewer.login // .reviewer.slug // .reviewer.name // "?")] | join(", ")),
+        (if .current_user_can_approve then "yes" else "no" end) ]
+    | @tsv
+  ' <<<"$out" 2>/dev/null || true
+}
+
+# Print the prominent approval-gate notice (issue #16): one block per
+# pending environment — environment name, required reviewers (user logins
+# or team slugs), whether the authenticated user can approve — plus the
+# review-deployments URL (the run page) and the idempotent re-run note.
+# Called only from the gate-aware wait (stage_publish_wait) and only on
+# the first sighting of a pending set or a change to it: the caller
+# tracks the summary it last printed, so repeated polls observing the
+# same pending deployments stay silent (REQ-002).
+# $1 = run URL, $2 = pending-deployments TSV (pending_deployments_tsv),
+# $3 = re-run hint (the publish-wait re-run command).
+print_approval_gate_notice() {
+  local run_url="$1" pending="$2" hint="$3" line rest env reviewers can
+  info "----------------------------------------------------------------"
+  info "APPROVAL GATE: the run is WAITING for a required reviewer to approve its environment (GitHub environment protection)"
+  # Split each TSV line by parameter expansion, NOT by `IFS=$'\t' read`:
+  # TAB is IFS whitespace, so `read` collapses runs of tabs and an empty
+  # field — a pending deployment whose reviewers are empty or absent —
+  # does not survive it (the `<none reported>` default below would then
+  # be unreachable and the can-approve value would shift into `reviewers`).
+  # The expansion keeps every field, empty included — the same idiom
+  # `wait_for_run` uses for its own TSV lines. The input contract is
+  # guaranteed by `pending_deployments_tsv`: its jq emits `@tsv` of a
+  # fixed 3-element array — exactly two raw tabs per line (a tab within
+  # a field value is escaped), an environment name that is never null
+  # (`// "unknown"` fallback), and a `yes`/`no` can-approve — so the
+  # expansion never sees a malformed line.
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    env=${line%%$'\t'*}
+    rest=${line#*$'\t'}
+    reviewers=${rest%%$'\t'*}
+    can=${rest#*$'\t'}
+    info "  pending environment: $env"
+    info "  required reviewers:  ${reviewers:-<none reported>}"
+    info "  you can approve:     $can"
+  done <<<"$pending"
+  info "  review deployments:    $run_url"
+  info "  publish-wait is idempotent: approve, then re-run: $hint"
+  info "(this wait keeps polling; the notice reprints only when the pending set changes)"
+  info "----------------------------------------------------------------"
+}
+
 # Poll a workflow run every POLL_INTERVAL seconds until it completes.
-# $1 = run id, $2 = label, $3 = timeout in minutes.
+# $1 = run id, $2 = label, $3 = timeout in minutes, $4 = optional gate
+# re-run hint (issue #16): when non-empty the wait is approval-gate aware
+# — while the run is WAITING, the pending deployments are queried and the
+# approval notice printed (once per pending set / state change), and a
+# timeout with the gate still outstanding dies with a gate-aware message
+# built around the hint (environment(s) + approval URL + "approve, then
+# re-run ..."). Empty — the default, every non-publish caller (the dev CI
+# waits) — keeps the pre-gate behavior byte-identical: no
+# pending-deployments query, generic timeout text (REQ-006).
 wait_for_run() {
-  local run_id="$1" label="$2" timeout_min="${3:-$DEV_CI_TIMEOUT_MIN}"
-  local run_url line status conclusion polls max_polls
+  local run_id="$1" label="$2" timeout_min="${3:-$DEV_CI_TIMEOUT_MIN}" gate_remedy="${4:-}"
+  local run_url line status conclusion polls max_polls pending gate_seen envs
   run_url=$(gh run view "$run_id" --json url --jq .url) || die "cannot query run $run_id"
   info "waiting for $label: $run_url (poll every ${POLL_INTERVAL}s, timeout ${timeout_min}m)"
   max_polls=$((timeout_min * 60 / POLL_INTERVAL))
   polls=0
+  gate_seen=""
   while :; do
     line=$(gh run view "$run_id" --json status,conclusion --jq '[.status, (.conclusion // "")] | @tsv') || die "cannot query run $run_id"
     status="${line%%$'\t'*}"
@@ -242,8 +339,32 @@ wait_for_run() {
       fi
       die "$label failed (conclusion: $conclusion): $run_url"
     fi
+    # Approval-gate detection (gate-aware caller only): while the run is
+    # WAITING, surface the pending environment(s) on the first sighting
+    # and on every change of the pending summary — never on every poll.
+    if [ -n "$gate_remedy" ] && [ "$status" = "waiting" ]; then
+      pending=$(pending_deployments_tsv "$run_id")
+      if [ -z "$pending" ]; then
+        gate_seen=""
+      elif [ "$pending" != "$gate_seen" ]; then
+        print_approval_gate_notice "$run_url" "$pending" "$gate_remedy"
+        gate_seen="$pending"
+      fi
+    fi
     polls=$((polls + 1))
     if [ "$polls" -ge "$max_polls" ]; then
+      # Timeout with the gate still outstanding (gate-aware caller only):
+      # re-query once; any pending deployment makes the message name the
+      # environment(s) + the approval URL + the re-run remedy. A failed
+      # re-query (fail-open, REQ-009) and the no-pending case both keep
+      # the generic text.
+      if [ -n "$gate_remedy" ]; then
+        pending=$(pending_deployments_tsv "$run_id")
+        if [ -n "$pending" ]; then
+          envs=$(cut -f1 <<<"$pending" | sort -u | paste -sd, - | sed 's/,/, /g')
+          die "timed out waiting for $label: $run_url — approval gate still pending (environment(s): $envs): a required reviewer must approve the deployment at $run_url (Review deployments); approve, then re-run: $gate_remedy"
+        fi
+      fi
       die "timed out waiting for $label: $run_url"
     fi
     sleep "$POLL_INTERVAL"
@@ -1157,7 +1278,12 @@ stage_publish_wait() {
     line=$(jq -r --arg sha "$tag_sha" '[.[] | select(.headSha == $sha)] | .[0] // empty | [.databaseId, .status] | @tsv' <<<"$runs" 2>/dev/null || true)
     if [ -n "$line" ]; then
       rid="${line%%$'\t'*}"
-      wait_for_run "$rid" "publish (v$v)" "$PUBLISH_TIMEOUT_MIN"
+      # The fourth argument arms the approval-gate detection (issue #16):
+      # the publish run is the only wait whose environments (testpypi,
+      # pypi) can carry required reviewers, and the hint is the idempotent
+      # re-run command for the gate-aware timeout remedy. Every other
+      # wait_for_run caller passes no hint and stays pre-gate (REQ-006).
+      wait_for_run "$rid" "publish (v$v)" "$PUBLISH_TIMEOUT_MIN" "scripts/release.sh publish-wait $v"
       # Parse the plain `gh run view` output for the job list (kept
       # version-agnostic; a run only completes "success" when every job
       # succeeded — the wait_for_run above is the real gate).
