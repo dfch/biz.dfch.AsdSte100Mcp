@@ -4,7 +4,7 @@ created: '2026-12-28T00:01:50.599+01:00'
 id: feat-14-release-process-skill
 status: progress
 type: feat
-updated: '2026-12-28T06:37:32.710+01:00'
+updated: '2026-12-28T06:45:41.040+01:00'
 version: 1.0.0
 ---
 
@@ -99,19 +99,23 @@ Count-pin trap: the bundle grows 3 -> 4 files. `test_file_count_pin` (`tests/tes
 
 #### Phase 140: Gates and closeout
 
-- [ ] Task 140.100: Run the gates: ruff format/check, unittest on Python 3.11–3.14 (including the release-script suite and the harness-bundle tests), pylint advisory.
-- [ ] Task 140.110: Open the PR into `dev`; review; address findings.
+- [x] Task 140.100: Run the gates: ruff format/check, unittest on Python 3.11–3.14 (including the release-script suite and the harness-bundle tests), pylint advisory.
+- [x] Task 140.110: Open the PR into `dev`; review; address findings.
 - [ ] Task 140.120: Closeout: set this feat to `status: done` after the merge and close issue #14.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-28**: Phases 100–130 done — the branch carries the plan, the refine adoption (`830acf1`, `b14f23d`), the skill with the bundle and pin (`b88f794`), and the doc sync (`ed92d0f`). Phase 140 in progress: the local gates (ruff, unittest on Python 3.11–3.14, pylint advisory) are running, then the PR into `dev`.
+**As of 2026-12-28**: Phase 140 in progress — gates green locally (271 tests × Python 3.11–3.14, ruff format/check, pylint advisory 9.70/10) and in PR #17's CI (all four legs); the `feat-reviewer` pass returned PASS on ACC-001–004/006 (ACC-005 post-merge) with one stage-table inconsistency, fixed in `f4a0ca9`. Awaiting the maintainer's merge decision; after the merge, Task 140.120's closeout runs (this feat -> `status: done`, finalization entry on `dev`; issue #14 auto-closes via the PR's `Closes #14`).
 
 ### Updates
 
 <!-- Ordering gate: this feat was gated on the v3.1.0 release (issue #14); the gate is satisfied: v3.1.0 shipped 2026-12-27. -->
+
+#### 2026-12-28 06:45:19.361+01:00 - Review pass applied; stage-table fix
+
+The read-only `feat-reviewer` pass over the branch diff (Task 140.110's review step) returned PASS on ACC-001/002/003/004/006, ACC-005 N/A pre-merge, and clean plan conformance (ticks match reality; no out-of-scope leakage — the diff touches exactly 7 files; the skill directory holds only `SKILL.md`; the bundle is deterministic and sorted; the generator's `INSTRUCTIONS` wording is not stale by the new file). One inconsistency was found and fixed (`f4a0ca9`): the stage table's Mutates column marked `release-notes` "no" although the stage writes remote state (it sets the GitHub Release notes via `gh api`), while `pr-create` — also a remote write — was marked "yes". `release-notes` now reads "yes (remote only)" and the table gained a column definition: Mutates = changes local files, remote refs, or GitHub resources; only `resolve`, `publish-wait`, and `status` are pure reads; `precheck` stays report-only unless its branch cleanup runs. The bundle was regenerated in the same commit; the count pin is unchanged (still 4 files). The reviewer re-verified the gates (ruff clean, 271 tests OK on 3.11–3.14, pylint 9.70/10 with no new findings) and PR #17's CI (green on all four legs). Plan bookkeeping refreshed per the review's gap note: Current Status updated, PR #17 recorded under Related PRs / Commits, Tasks 140.100/140.110 ticked.
 
 #### 2026-12-28 06:37:11.861+01:00 - Phases 110–130 done: skill, bundle, doc sync
 
@@ -148,6 +152,8 @@ Adopted from issue #14 (the SpecMgr feat-167 attribution lesson — issue #14's 
 - Commit `830acf1`: refine-feature findings adopted into this plan.
 - Commit `b88f794`: the release-process skill + regenerated harness bundle (4 files) + count pin, in one commit.
 - Commit `ed92d0f`: README/AGENTS.md/CHANGELOG synced to the skill (four-file enumeration, count pin 4, new `[Unreleased]` entry).
+- PR #17: the implementation PR (`feat-14-release-process-skill` -> `dev`); its body carries `Closes #14`, so the issue auto-closes on merge.
+- Commit `f4a0ca9`: the review-pass stage-table fix (`release-notes` mutation semantics + column definition), bundle regenerated in the same commit.
 
 ### More Information
 
