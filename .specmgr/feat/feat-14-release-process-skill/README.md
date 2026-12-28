@@ -4,7 +4,7 @@ created: '2026-12-28T00:01:50.599+01:00'
 id: feat-14-release-process-skill
 status: planning
 type: feat
-updated: '2026-12-28T00:01:50.599+01:00'
+updated: '2026-12-28T06:35:08.060+01:00'
 version: 1.0.0
 ---
 
@@ -18,19 +18,20 @@ feat-10-release-process (issue #10, PR #13, merged `c1acba2`) delivered the rele
 
 ### Requirements
 
-- REQ-001: A skill exists at `.opencode/skill/release-process/SKILL.md` with a trigger-quality `description` field — the skill's discovery surface.
+- REQ-001: A skill exists at `.opencode/skill/release-process/SKILL.md` with a trigger-quality `description` field — the skill's discovery surface. Pass criterion: the description covers the enumerated trigger scenarios — cutting/bumping/publishing a release; what a release stage or gate means; release-failure triage; "how do I release this repo" — verified via the `skill-creator` evals or an explicit scenario checklist.
 - REQ-002: The skill covers when to use the release procedure, stage semantics, gate meanings, and failure triage, and cross-references the `/release` command, the release SOP, and `scripts/release.sh` without duplicating the SOP's normative text ("SOP wins" extends to both projections).
 - REQ-003: The harness bundle carries 4 files after regeneration (`uv run --frozen asdste100-mcp harness-bundle`); the file-count pin in `tests/test_harness_bundle.py` (`test_file_count_pin`) is updated in the same commit; the `asdste100-harness-bundle` pre-commit hook, the CI parity step, and the test suite are green.
-- REQ-004: README "Installing the harness files", AGENTS.md "Release process", and the CHANGELOG `[Unreleased]` release-machinery entry are synced to the four-file bundle.
+- REQ-004: README "Installing the harness files", AGENTS.md "Release process", and the CHANGELOG are synced to the four-file bundle: the CHANGELOG `[Unreleased]` section is empty, so a new entry is added there (the released `[3.1.0]` section must not be edited).
 - REQ-005: Repo conventions hold: the implementation branch is named exactly `feat-14-release-process-skill` (the folder id), the plan follows the feat-numbering convention, gates are green (ruff format/check, unittest on Python 3.11–3.14, harness-bundle parity; pylint advisory), the PR targets `dev`, and the feat is closed out to `status: done` after the merge.
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `.opencode/skill/release-process/SKILL.md` exists with a trigger-quality `description`; the body cross-references the command, the SOP, and `scripts/release.sh` and contains no duplication of the SOP's normative text.
+- [ ] ACC-001: `.opencode/skill/release-process/SKILL.md` exists with a trigger-quality `description` covering the enumerated trigger scenarios (cutting/bumping/publishing a release; stage/gate semantics; release-failure triage; "how do I release this repo"), verified via the `skill-creator` evals or an explicit scenario checklist; the body cross-references the command, the SOP, and `scripts/release.sh` and contains no duplication of the SOP's normative text.
 - [ ] ACC-002: The regenerated bundle carries 4 files; the count pin is updated in the same commit; the pre-commit hook, the CI parity step, and the test suite are all green.
-- [ ] ACC-003: The README "Installing the harness files", AGENTS.md "Release process", and the CHANGELOG entry each reflect the four-file bundle.
+- [ ] ACC-003: The README "Installing the harness files", AGENTS.md "Release process", and the CHANGELOG each reflect the four-file bundle; the CHANGELOG change is a new `[Unreleased]` entry, not an edit of the released `[3.1.0]` section.
 - [ ] ACC-004: All gates green (ruff format/check, unittest on Python 3.11–3.14, harness-bundle parity; pylint advisory); the PR's CI is green on all four legs.
 - [ ] ACC-005: After the merge, the feat is closed out to `status: done` and issue #14 is closed.
+- [ ] ACC-006: The implementation branch is named exactly `feat-14-release-process-skill` and the PR targets `dev`.
 
 ### Scope
 
@@ -52,12 +53,12 @@ feat-10-release-process (issue #10, PR #13, merged `c1acba2`) delivered the rele
 
 #### Depends On
 
-- feat-10-release-process (done): the release machinery (SOP + `scripts/release.sh` + `/release` command) this skill complements.
-- Release SOP `aefccaf9-f2f9-4dfd-a340-2366dd644fa0` (active): the normative procedure the skill points to.
+- FEAT feat-10-release-process: the release machinery (SOP + `scripts/release.sh` + `/release` command) this skill complements (done).
+- SOP aefccaf9-f2f9-4dfd-a340-2366dd644fa0: the normative release procedure the skill points to (active).
 
 #### Blocks
 
-- The next release carrying the skill (v3.2.0 or the next feature batch): the skill ships with it.
+- The next release carrying the skill — checkable artifact: the CHANGELOG `[Unreleased]` entry added by Task 130.120 moves into a dated section of that release (v3.2.0 or the next feature batch).
 
 ### Design Notes
 
@@ -69,31 +70,31 @@ The division of labor, per issue #14:
 
 Precedent: in `biz.dfch.SpecMgr`, `refine-feature`, `repair`, `review-feature`, and `translation-status` each exist as a skill+command pair. The skill's `description` field is its discovery surface; consider the `skill-creator` skill for drafting/optimizing it (evals included).
 
-Count-pin trap: the bundle grows 3 -> 4 files; the pin in `tests/test_harness_bundle.py` must be updated in the same commit — the `asdste100-harness-bundle` pre-commit hook, the CI parity step, and the pin test all enforce it (AGENTS.md, "Harness bundle").
+Count-pin trap: the bundle grows 3 -> 4 files. `test_file_count_pin` (`tests/test_harness_bundle.py`) asserts an exact ordered path list plus an "exactly 3" docstring — the pin edit inserts `skill/release-process/SKILL.md` at its sorted position (before `skill/ste100-rewrite/SKILL.md`) and updates the docstring/count, in the same commit as the regenerated bundle; the `asdste100-harness-bundle` pre-commit hook, the CI parity step, and the pin test all enforce it (AGENTS.md, "Harness bundle").
 
 ### Task List
 
 #### Phase 100: Preparation
 
-- [ ] Task 100.100: Create the implementation branch `feat-14-release-process-skill` from `dev` — named exactly like this feat's folder id (the SpecMgr feat-167 attribution lesson recorded in the release SOP's Definitions).
+- [ ] Task 100.100: Create the implementation branch `feat-14-release-process-skill` from `dev` — named exactly like this feat's folder id (the SpecMgr feat-167 attribution lesson per issue #14; the release SOP carries the branch-naming guidance anonymized in its Step 2 closeout-gate text, not in its Definitions).
 - [ ] Task 100.110: Commit this feat plan (`.specmgr/feat/feat-14-release-process-skill/README.md`) on the branch.
 
 #### Phase 110: Skill draft
 
-- [ ] Task 110.100: Draft `.opencode/skill/release-process/SKILL.md` — trigger-quality `description` (discovery surface); content: when to use the release procedure, stage semantics, gate meanings, failure triage, pointers to the SOP/script/command; consider the `skill-creator` skill for drafting/optimizing the description (evals included).
+- [ ] Task 110.100: Draft `.opencode/skill/release-process/SKILL.md` — trigger-quality `description` (discovery surface) against the REQ-001 trigger-scenario criterion; content: when to use the release procedure, stage semantics, gate meanings, failure triage, pointers to the SOP/script/command; consider the `skill-creator` skill for drafting/optimizing the description (evals included).
 - [ ] Task 110.110: Verify the skill cross-references the command, the SOP, and `scripts/release.sh` without duplicating the SOP's normative text.
 
 #### Phase 120: Bundle and pin
 
 - [ ] Task 120.100: Regenerate the harness bundle (`uv run --frozen asdste100-mcp harness-bundle`) — 3 -> 4 files.
-- [ ] Task 120.110: Update the file-count pin in `tests/test_harness_bundle.py` (`test_file_count_pin`) in the same commit as the regenerated bundle.
-- [ ] Task 120.120: Confirm the `asdste100-harness-bundle` pre-commit hook passes on the staged tree (no bundle drift).
+- [ ] Task 120.110: Update the pin in `tests/test_harness_bundle.py` (`test_file_count_pin`) in the same commit as the regenerated bundle: insert `skill/release-process/SKILL.md` at its sorted position in the asserted ordered path list (before `skill/ste100-rewrite/SKILL.md`) and update the "exactly 3" docstring/count to 4.
+- [ ] Task 120.120: Confirm the `asdste100-harness-bundle` pre-commit hook passes on the staged tree (no bundle drift). Prerequisite: a fresh clone has no hooks installed — run `uv run --frozen --all-extras pre-commit install` first, or verify equivalently via the suite's drift pin plus manual regeneration and the CI parity step.
 
 #### Phase 130: Doc sync
 
-- [ ] Task 130.100: README "Installing the harness files" — add the release skill to the "what gets installed" text.
+- [ ] Task 130.100: README "Installing the harness files" — the "What gets installed." paragraph is stale (lists only the two `ste100-rewrite` files, omitting `command/release.md` from feat-10); restore the full enumeration of all four bundle files, adding the release-process skill here.
 - [ ] Task 130.110: AGENTS.md "Release process" — mention the skill (and the bundle file count where the text pins it).
-- [ ] Task 130.120: CHANGELOG `[Unreleased]` — update the release-machinery entry (the bundle now carries four files).
+- [ ] Task 130.120: CHANGELOG — add a new `[Unreleased]` entry (release-process skill; the bundle now carries four files). `[Unreleased]` is currently empty; the released `[3.1.0]` section must not be edited.
 
 #### Phase 140: Gates and closeout
 
@@ -125,7 +126,7 @@ Recorded when issue #14 was created: the skill is not an immediate follow-up rel
 
 #### 2026-12-27 14:38:03.964+01:00 - Branch named exactly like the feat folder id
 
-Recorded in the release SOP's Definitions at SOP creation (the SpecMgr feat-167 attribution lesson) and adopted by issue #14: the implementation branch is named exactly like the feat folder id (`feat-14-release-process-skill`), so commits and PRs attribute to the feat unambiguously.
+Adopted from issue #14 (the SpecMgr feat-167 attribution lesson — issue #14's wording cites the release SOP's Definitions; the refine pass verified the SOP instead carries the branch-naming guidance anonymized in its Step 2 closeout-gate text): the implementation branch is named exactly like the feat folder id (`feat-14-release-process-skill`), so commits and PRs attribute to the feat unambiguously.
 
 ### Related PRs / Commits
 
@@ -138,4 +139,4 @@ Recorded in the release SOP's Definitions at SOP creation (the SpecMgr feat-167 
 
 - SpecMgr precedent: `biz.dfch.SpecMgr/.opencode/{command,skill}/` (the skill+command pairs: `refine-feature`, `repair`, `review-feature`, `translation-status`).
 - AGENTS.md sections: "Harness bundle" (count-pin trap), "Release process", "Cut a release".
-- feat-10 plan: `.specmgr/feat/feat-10-release-process/README.md` — note: this document currently fails specmgr parsing (a raw HTML `<v>` token at line 138, per `list_feat`); it may need a repair before specmgr tools can traverse it as a reference.
+- feat-10 plan: `.specmgr/feat/feat-10-release-process/README.md` — repaired 2026-12-28 (`baff630` on `dev`): a raw HTML `<v>` token at raw line 148 failed specmgr parsing; wrapped in a code span, the document parses (`status: done`).
