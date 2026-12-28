@@ -4,7 +4,7 @@ created: '2026-12-27T14:38:03.964+01:00'
 id: aefccaf9-f2f9-4dfd-a340-2366dd644fa0
 status: active
 type: sop
-updated: '2026-12-27T20:14:43+01:00'
+updated: '2026-12-27T20:14:43.952+01:00'
 version: 1.0.0
 ---
 
@@ -466,7 +466,7 @@ repository's own dev tree.
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-### 2026-12-27 20:14:43+01:00 - Activated
+### 2026-12-27 20:14:43.952+01:00 - Activated
 
 Status `draft` → `active`: the first release executed under this SOP,
 v3.1.0, succeeded end to end (release commit `0294b34` on `dev`, PR #15
