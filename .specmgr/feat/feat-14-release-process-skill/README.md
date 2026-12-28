@@ -4,7 +4,7 @@ created: '2026-12-28T00:01:50.599+01:00'
 id: feat-14-release-process-skill
 status: progress
 type: feat
-updated: '2026-12-28T06:35:31.806+01:00'
+updated: '2026-12-28T06:37:32.710+01:00'
 version: 1.0.0
 ---
 
@@ -82,20 +82,20 @@ Count-pin trap: the bundle grows 3 -> 4 files. `test_file_count_pin` (`tests/tes
 
 #### Phase 110: Skill draft
 
-- [ ] Task 110.100: Draft `.opencode/skill/release-process/SKILL.md` — trigger-quality `description` (discovery surface) against the REQ-001 trigger-scenario criterion; content: when to use the release procedure, stage semantics, gate meanings, failure triage, pointers to the SOP/script/command; consider the `skill-creator` skill for drafting/optimizing the description (evals included).
-- [ ] Task 110.110: Verify the skill cross-references the command, the SOP, and `scripts/release.sh` without duplicating the SOP's normative text.
+- [x] Task 110.100: Draft `.opencode/skill/release-process/SKILL.md` — trigger-quality `description` (discovery surface) against the REQ-001 trigger-scenario criterion; content: when to use the release procedure, stage semantics, gate meanings, failure triage, pointers to the SOP/script/command; consider the `skill-creator` skill for drafting/optimizing the description (evals included).
+- [x] Task 110.110: Verify the skill cross-references the command, the SOP, and `scripts/release.sh` without duplicating the SOP's normative text.
 
 #### Phase 120: Bundle and pin
 
-- [ ] Task 120.100: Regenerate the harness bundle (`uv run --frozen asdste100-mcp harness-bundle`) — 3 -> 4 files.
-- [ ] Task 120.110: Update the pin in `tests/test_harness_bundle.py` (`test_file_count_pin`) in the same commit as the regenerated bundle: insert `skill/release-process/SKILL.md` at its sorted position in the asserted ordered path list (before `skill/ste100-rewrite/SKILL.md`) and update the "exactly 3" docstring/count to 4.
-- [ ] Task 120.120: Confirm the `asdste100-harness-bundle` pre-commit hook passes on the staged tree (no bundle drift). Prerequisite: a fresh clone has no hooks installed — run `uv run --frozen --all-extras pre-commit install` first, or verify equivalently via the suite's drift pin plus manual regeneration and the CI parity step.
+- [x] Task 120.100: Regenerate the harness bundle (`uv run --frozen asdste100-mcp harness-bundle`) — 3 -> 4 files.
+- [x] Task 120.110: Update the pin in `tests/test_harness_bundle.py` (`test_file_count_pin`) in the same commit as the regenerated bundle: insert `skill/release-process/SKILL.md` at its sorted position in the asserted ordered path list (before `skill/ste100-rewrite/SKILL.md`) and update the "exactly 3" docstring/count to 4.
+- [x] Task 120.120: Confirm the `asdste100-harness-bundle` pre-commit hook passes on the staged tree (no bundle drift). Prerequisite: a fresh clone has no hooks installed — run `uv run --frozen --all-extras pre-commit install` first, or verify equivalently via the suite's drift pin plus manual regeneration and the CI parity step.
 
 #### Phase 130: Doc sync
 
-- [ ] Task 130.100: README "Installing the harness files" — the "What gets installed." paragraph is stale (lists only the two `ste100-rewrite` files, omitting `command/release.md` from feat-10); restore the full enumeration of all four bundle files, adding the release-process skill here.
-- [ ] Task 130.110: AGENTS.md "Release process" — mention the skill (and the bundle file count where the text pins it).
-- [ ] Task 130.120: CHANGELOG — add a new `[Unreleased]` entry (release-process skill; the bundle now carries four files). `[Unreleased]` is currently empty; the released `[3.1.0]` section must not be edited.
+- [x] Task 130.100: README "Installing the harness files" — the "What gets installed." paragraph is stale (lists only the two `ste100-rewrite` files, omitting `command/release.md` from feat-10); restore the full enumeration of all four bundle files, adding the release-process skill here.
+- [x] Task 130.110: AGENTS.md "Release process" — mention the skill (and the bundle file count where the text pins it).
+- [x] Task 130.120: CHANGELOG — add a new `[Unreleased]` entry (release-process skill; the bundle now carries four files). `[Unreleased]` is currently empty; the released `[3.1.0]` section must not be edited.
 
 #### Phase 140: Gates and closeout
 
@@ -107,11 +107,15 @@ Count-pin trap: the bundle grows 3 -> 4 files. `test_file_count_pin` (`tests/tes
 
 ### Current Status
 
-**As of 2026-12-28**: Phase 100 done — branch `feat-14-release-process-skill` created from `dev`, plan committed, refine-feature findings adopted (`830acf1`), and the dependency repairs reconciled onto `dev` (`baff630` feat-10 parse fix, `38b1b6f` SOP timestamp fix; both pushed, branch rebased). Issue #14's ordering precondition was satisfied by the v3.1.0 release (2026-12-27, `0294b34`, PR #15). Status `progress`; implementation (Phase 110: the SKILL.md draft) is next.
+**As of 2026-12-28**: Phases 100–130 done — the branch carries the plan, the refine adoption (`830acf1`, `b14f23d`), the skill with the bundle and pin (`b88f794`), and the doc sync (`ed92d0f`). Phase 140 in progress: the local gates (ruff, unittest on Python 3.11–3.14, pylint advisory) are running, then the PR into `dev`.
 
 ### Updates
 
 <!-- Ordering gate: this feat was gated on the v3.1.0 release (issue #14); the gate is satisfied: v3.1.0 shipped 2026-12-27. -->
+
+#### 2026-12-28 06:37:11.861+01:00 - Phases 110–130 done: skill, bundle, doc sync
+
+Phase 110 (Tasks 110.100/110.110): drafted `.opencode/skill/release-process/SKILL.md` — frontmatter follows the `ste100-rewrite` precedent (`name`, folded `description`, `license`, `compatibility`, `metadata.version`). The `description` was checked against the REQ-001 trigger-scenario checklist: cutting/bumping/publishing a release (covered), stage/gate semantics (covered), release-failure triage (covered), "how do I release this repo" (covered) — the checklist route, not full `skill-creator` evals, per the REQ-001 pass criterion's alternative; the skill directory deliberately holds only `SKILL.md` because the harness bundle globs every `*.md` under `.opencode/skill/` recursively (eval scaffolding must not ride in the tree). Task 110.110 verified by read-through: the skill cross-references the command, the SOP, and `scripts/release.sh`, and its stage/gate summaries are the skill's own words with pointers — no duplication of the SOP's normative text. Phase 120 (Tasks 120.100/120.110/120.120): pre-commit hooks installed in the shared git dir; bundle regenerated — 4 files, `skill/release-process/SKILL.md` at its sorted position; `test_file_count_pin` updated (ordered path list, test docstring, module docstring); skill + bundle + pin committed together as `b88f794` with the `asdste100-harness-bundle` hook green on that commit. Phase 130 (Tasks 130.100/130.110/130.120): README "What gets installed." restored to the full four-file enumeration (stale since feat-10 — it omitted `command/release.md`), AGENTS.md "Release process" gained the skill bullet and the count pin moved 3 -> 4, CHANGELOG gained the new `[Unreleased]` entry (`ed92d0f`; the released `[3.1.0]` section untouched). Harness-bundle suite: 22 tests OK; ruff format/check green.
 
 #### 2026-12-28 06:35:11.302+01:00 - Refine pass adopted; Phase 100 done
 
@@ -142,6 +146,8 @@ Adopted from issue #14 (the SpecMgr feat-167 attribution lesson — issue #14's 
 - Commit `baff630`: the feat-10 plan parse repair (raw `<v>` token wrapped in a code span) on `dev`.
 - Commit `38b1b6f`: the SOP activation-timestamp repair (missing `.SSS` milliseconds; refine finding E1) on `dev`.
 - Commit `830acf1`: refine-feature findings adopted into this plan.
+- Commit `b88f794`: the release-process skill + regenerated harness bundle (4 files) + count pin, in one commit.
+- Commit `ed92d0f`: README/AGENTS.md/CHANGELOG synced to the skill (four-file enumeration, count pin 4, new `[Unreleased]` entry).
 
 ### More Information
 
