@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: planning
 type: feat
-updated: '2026-12-29T23:31:47.027+01:00'
+updated: '2026-12-29T23:35:19.813+01:00'
 version: 1.0.0
 ---
 
@@ -148,8 +148,8 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 #### Phase 110: Reviewer subagent
 
-- [ ] Task 110.100: Draft `.opencode/agent/ste100-review.md` (`mode: subagent`, `edit: deny`, `bash: deny`), tool-orchestration sequence (`rules_overview`, `rules_examples`, `word_find_many`, `word_find`, `word_fuzzy`, `word_synonym`), skill loading and skill-unavailable behavior, full report verbatim.
-- [ ] Task 110.110: In the same commit as the agent, regenerate the bundle (6 files) and add `agent/ste100-review.md` to the test path list and docstrings.
+- [x] Task 110.100: Draft `.opencode/agent/ste100-review.md` (`mode: subagent`, `edit: deny`, `bash: deny`), tool-orchestration sequence (`rules_overview`, `rules_examples`, `word_find_many`, `word_find`, `word_fuzzy`, `word_synonym`), skill loading and skill-unavailable behavior, full report verbatim.
+- [x] Task 110.110: In the same commit as the agent, regenerate the bundle (6 files) and add `agent/ste100-review.md` to the test path list and docstrings.
 
 #### Phase 120: Commands
 
@@ -189,7 +189,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 ### Current Status
 
-**As of 2026-12-29**: Phase 100 (reviewer skill) is implemented: `.opencode/skill/ste100-review/SKILL.md` 1.0.0, the ACC-001 trigger checklist in `tests/fixtures/ste100-review/trigger-checklist.md`, the bundle at 5 files, and the test pin updated. Gates green (ruff format/check, unittest 305 OK, bundle stable, ACC-011 grep shows only `STE100:9`). Not committed yet. Next: Phase 110 (reviewer subagent).
+**As of 2026-12-29**: Phases 100 (reviewer skill, committed d41ab5d) and 110 (reviewer subagent) are implemented: `.opencode/agent/ste100-review.md` (read-only subagent, tool sequence only, points to the `ste100-review` skill), the bundle at 6 files, and the test pin updated. Gates green (ruff format/check, unittest 305 OK, bundle stable, ACC-011 grep finds no source tag in the agent). Phase 110 not committed yet. Next: Phase 120 (commands).
 
 ### Blockers
 
@@ -198,6 +198,10 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29 23:35:07.730+01:00 - Phase 110 implemented (reviewer subagent)
+
+Added `.opencode/agent/ste100-review.md` (`mode: subagent`, `edit: deny`, `bash: deny`): deployment note, prerequisites (method in the skill; the six MCP tools; read access for a caller-given path), Phase 0 skill loading (harness skill tool, else skill text from the caller's prompt, else state that the skill is not available and stop), Phase 1 input (inline text or file paths; one report per file in a batch), Phase 2 tool sequence mapped to the skill's Steps 1-6, Phase 3 full report verbatim per the skill's "Report Contract" and "Finding Format", and an execution summary. It does not repeat the skill's method, tables, or report contract. Regenerated the bundle (6 files) and updated `tests/test_harness_bundle.py` (module docstring, `test_file_count_pin` docstring, path list). Gates: ruff format/check green, unittest 305 OK, regeneration stable, ACC-011 grep finds no source tag in the agent.
 
 #### 2026-12-29 23:31:32.978+01:00 - Phase 100 implemented (reviewer skill)
 
