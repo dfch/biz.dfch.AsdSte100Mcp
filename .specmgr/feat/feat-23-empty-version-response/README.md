@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-29T07:27:33.279+01:00'
 id: feat-23-empty-version-response
-status: planning
+status: review
 type: feat
-updated: '2026-12-29T11:08:34.498+01:00'
+updated: '2026-12-29T12:14:00+01:00'
 version: 1.0.0
 ---
 
@@ -61,19 +61,60 @@ The `MCPServer` from `mcp.server` takes an `Implementation` (name + version) tha
 
 #### Phase 110: Verification
 
-- [ ] Task 110.100: Run ruff format/check and the unittest suite on Python 3.11, 3.12, 3.13, 3.14.
-- [ ] Task 110.110: Smoke-test a clean install: create a fresh venv (`uv venv /tmp/smoke-venv --python 3.12`), install the distribution into it (`uv pip install --python /tmp/smoke-venv/bin/python biz-dfch-asdste100mcp`), run a minimal stdio MCP client `initialize` handshake against the venv's `asdste100-mcp`, and confirm `serverInfo.version` is non-empty and equals the installed version; record the handshake output under Updates.
-- [ ] Task 110.120: Confirm the Task 100.110 pin is non-vacuous (REQ-003): temporarily force the resolved version to an empty string (e.g. monkeypatch the resolution helper), run the test, and confirm it fails; restore the code afterwards.
+- [x] Task 110.100: Run ruff format/check and the unittest suite on Python 3.11, 3.12, 3.13, 3.14.
+- [x] Task 110.110: Smoke-test a clean install: create a fresh venv (`uv venv /tmp/smoke-venv --python 3.12`), install the distribution into it (`uv pip install --python /tmp/smoke-venv/bin/python biz-dfch-asdste100mcp`), run a minimal stdio MCP client `initialize` handshake against the venv's `asdste100-mcp`, and confirm `serverInfo.version` is non-empty and equals the installed version; record the handshake output under Updates.
+- [x] Task 110.120: Confirm the Task 100.110 pin is non-vacuous (REQ-003): temporarily force the resolved version to an empty string (e.g. monkeypatch the resolution helper), run the test, and confirm it fails; restore the code afterwards.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-29**: Phase 100 (implementation) complete — version-resolution helper and `MCPServer` version populated in `server.py`, `__version__` fallback added to `__init__.py`, initialize-response pin and fallback tests added in `tests/test_server.py`; gate green (ruff format/check, 303 unittests). Phase 110 (verification: multi-version gate, clean-install smoke test, non-vacuity check) not started.
+**As of 2026-12-29**: Phase 110 (verification) complete — ruff format/check green; unittest suite green (303 tests) on Python 3.11, 3.12, 3.13, and 3.14; clean-install smoke test passed against a fresh Python 3.12 venv with the local working-tree distribution (`serverInfo.version` = `3.2.0`, non-empty, equals the installed version); the Task 100.110 pin confirmed non-vacuous (fails when the version is forced empty). Feature ready for review; status set to `review`.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29T11:14:00.000Z - Phase 110 verification complete
+
+Verified Phase 100's implementation; no code changes (working tree restored to commit `9fe3903` after the non-vacuity check).
+
+**Task 110.100 — ruff + multi-version gate (all green):**
+
+- `uv run --frozen ruff format --check` → `112 files already formatted`
+- `uv run --frozen ruff check` → `All checks passed!`
+- `uv run --python 3.11 --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"` → `Ran 303 tests in 53.273s — OK`
+- `uv run --python 3.12 --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"` → `Ran 303 tests in 50.990s — OK`
+- `uv run --python 3.13 --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"` → `Ran 303 tests in 49.241s — OK`
+- `uv run --python 3.14 --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"` → `Ran 303 tests in 51.086s — OK`
+
+**Task 110.110 — clean-install smoke test (passed).** Per orchestrator clarification the LOCAL WORKING TREE distribution was installed (the feature is not published, so a PyPI install could not verify it); the rest of the clean-venv/handshake requirement is unchanged:
+
+```text
+rm -rf /tmp/smoke-venv
+uv venv /tmp/smoke-venv --python 3.12        # CPython 3.12.13, genuinely fresh
+uv pip install --python /tmp/smoke-venv/bin/python .   # local working tree → dist 3.2.0
+```
+
+Minimal stdio MCP client (`mcp.client.Client` over `StdioServerParameters(command="/tmp/smoke-venv/bin/asdste100-mcp")`, mcp 2.4.1) `initialize` handshake output:
+
+```text
+initialize OK; server: asdste100-mcp   (version: '3.2.0')
+installed distribution version (client side): 3.2.0
+serverInfo.version non-empty and equals installed version: True
+```
+
+`serverInfo.version` is non-empty and equals the installed distribution version — the v3.2.0 regression (`version: ""`, issue #23) is fixed on a clean install.
+
+**Task 110.120 — pin non-vacuity (confirmed, REQ-003).** Temporarily set `version=""` in the `MCPServer(...)` construction in `server.py` (Task 100.100 code path); the pin test then failed as required:
+
+```text
+FAIL: test_server_info_version_matches_installed_distribution (tests.test_server.TestInitializeServerInfo...)
+AssertionError: '' != '3.2.0'
+Ran 1 test in 0.180s — FAILED (failures=1)
+```
+
+Source restored via `git checkout -- src/biz/dfch/asdste100mcp/server.py`; `git status` clean, line 169 back to `version=_resolve_version()`, and `tests.test_server` re-run green (4 tests, OK). No temporary regression remains.
 
 #### 2026-12-29T10:28:41.000Z - Phase 100 implementation complete
 
