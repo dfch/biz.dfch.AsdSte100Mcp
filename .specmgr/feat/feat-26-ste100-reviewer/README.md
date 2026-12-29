@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: planning
 type: feat
-updated: '2026-12-29T23:38:53.226+01:00'
+updated: '2026-12-29T23:44:39.251+01:00'
 version: 1.0.0
 ---
 
@@ -159,11 +159,11 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 #### Phase 130: ste100-rewrite alignment
 
-- [ ] Task 130.100: Make the `ste100-rewrite` skill's CHECK mode defer to the reviewer with the fallback; move the "audit" wording; align the technical-word citations; fix the `ste100-agent.md` references and the tool lists in the skill and agent; bump the skill to 1.2.0.
-- [ ] Task 130.105: Align Step 2b in the `ste100-rewrite` skill and agent with the REQ-002 lookup rules (base form, multi-word phrases, dictionary vs technical word, precedence by meaning, words with no entry; review-finding words always looked up).
-- [ ] Task 130.110: Add review-as-input (REQ-011) to the `ste100-rewrite` skill: input forms, re-check (rule and recommendation sets), dispositions, free-form reviews.
-- [ ] Task 130.120: Add review-as-input (REQ-011) to the `ste100-rewrite` agent (text + review in the caller's prompt; disposition table in its report).
-- [ ] Task 130.130: Regenerate the bundle (still 8 files) in the same commit as each change to the `ste100-rewrite` skill or agent.
+- [x] Task 130.100: Make the `ste100-rewrite` skill's CHECK mode defer to the reviewer with the fallback; move the "audit" wording; align the technical-word citations; fix the `ste100-agent.md` references and the tool lists in the skill and agent; bump the skill to 1.2.0.
+- [x] Task 130.105: Align Step 2b in the `ste100-rewrite` skill and agent with the REQ-002 lookup rules (base form, multi-word phrases, dictionary vs technical word, precedence by meaning, words with no entry; review-finding words always looked up).
+- [x] Task 130.110: Add review-as-input (REQ-011) to the `ste100-rewrite` skill: input forms, re-check (rule and recommendation sets), dispositions, free-form reviews.
+- [x] Task 130.120: Add review-as-input (REQ-011) to the `ste100-rewrite` agent (text + review in the caller's prompt; disposition table in its report).
+- [x] Task 130.130: Regenerate the bundle (still 8 files) in the same commit as each change to the `ste100-rewrite` skill or agent.
 
 #### Phase 140: Bundle and test pin check
 
@@ -189,7 +189,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 ### Current Status
 
-**As of 2026-12-29**: Phases 100 (reviewer skill, committed d41ab5d), 110 (reviewer subagent, committed 4352818), and 120 (commands) are implemented: `.opencode/command/ste100-review.md` (delegation to the subagent from the body, skill fallback, verbatim relay, save offer with confirmation) and `.opencode/command/ste100-rewrite.md` (main session, strict default, `--pragmatic`, `--review-input`, error for both together, diff and confirmation before write-back), the bundle at 8 files, and the test pin updated. Gates green (ruff format/check, unittest 305 OK, bundle stable, ACC-011 grep finds no source tag in the commands). Phase 120 not committed yet. Next: Phase 130 (ste100-rewrite alignment; it adds the review-input procedure that `/ste100-rewrite` references).
+**As of 2026-12-29**: Phases 100 (reviewer skill, committed d41ab5d), 110 (reviewer subagent, committed 4352818), 120 (commands, committed ebad5c5), and 130 (ste100-rewrite alignment) are implemented. Phase 130: the `ste100-rewrite` skill (1.2.0) defers CHECK mode to `ste100-review` with the fallback, has no "audit" wording, uses the REQ-002 lookup rules in Step 2b, and has a "Review-Input Procedure" section; the `ste100-rewrite` agent has the same Step 2b rules, an Input section, Step 2d (review re-check), and the disposition table in its report. Bundle regenerated (8 files). Gates green (ruff format/check, unittest 305 OK, bundle stable, ACC-011 grep finds only `STE100:9`). Phase 130 not committed yet. Next: Phase 140 (bundle and test pin check).
 
 ### Blockers
 
@@ -198,6 +198,10 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29 23:44:06.560+01:00 - Phase 130 implemented (ste100-rewrite alignment)
+
+`.opencode/skill/ste100-rewrite/SKILL.md` (1.1.0 -> 1.2.0): `description` says "a mandatory final pass over the draft" (no review phrase left); the intro points to `agent/ste100-rewrite.md`, says "strict-mode rewrites delegated", and names the `ste100-review` skill for conformance verdicts; CHECK mode defers to `ste100-review` with the fallback "list violations as before"; the strict-mode trigger "explicitly requests an audit" became "gives a review of the text as input" and "(audits, certification preparation)" became "(compliance reports, certification preparation)"; Step 2b uses the REQ-002 lookup rules (multi-word phrases first, base form + `spellings`, `word_find_many` in batches of 25, dictionary vs technical word by `source`/`type_`, precedence by meaning with categories from `rules_examples`, no-entry words), keeps the ~100-word limit, and always looks up words named in review findings; citations R1.5/R1.6/R1.8 (nouns) and R1.12 (verbs); `word_find_many` in the tool lists; new section "Review-Input Procedure" (input forms, strict only, evidence not authority, rule/recommendation ID sets, anchor by quoted span, four dispositions, free-form reviews with rewrite-assigned IDs, disposition table before the usual output); the Compliance Report Template has an optional "Review Dispositions" block; References name the companion reviewer skill, subagent, and commands. `.opencode/agent/ste100-rewrite.md`: `description` without "audit" ("batch rewrite"; points to the ste100-review subagent for reviews); tool list with `word_find_many`; new "Input" section; recommendation set loaded with review input; Step 2b with the same lookup rules; new Step 2d (review re-check, referencing the skill section); report item 0 "Review Dispositions"; citations aligned; execution summary rows updated. Bundle regenerated (8 files). Gates: ruff format/check green, unittest 305 OK, regeneration stable, ACC-011 grep finds only `STE100:9`, the description grep and the `ste100-agent.md` grep are empty.
 
 #### 2026-12-29 23:38:27.506+01:00 - Phase 120 implemented (commands)
 
@@ -276,6 +280,8 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - 5a9c949: third refinement applied.
 - d41ab5d: Phase 100, reviewer skill.
 - 4352818: Phase 110, reviewer subagent.
+- 8f76f2f: fourth refinement applied.
+- ebad5c5: Phase 120, commands.
 
 ### More Information
 

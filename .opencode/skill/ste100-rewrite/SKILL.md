@@ -2,7 +2,8 @@
 name: ste100-rewrite
 description: >
   Rewrite technical text to ASD-STE100 Simplified Technical English (Issue 9).
-  Applies structural rules, vocabulary discipline, and a self-check pass.
+  Applies structural rules, vocabulary discipline, and a mandatory final pass
+  over the draft.
   Modeled on the classification-first paradigm from SimpleEnglish but with
   the full authoritative dataset from the ASD-STE100 Issue 9 MCP server.
   Use for documentation, READMEs, runbooks, procedures, error messages,
@@ -15,7 +16,7 @@ license: AGPL-3.0-or-later
 compatibility: opencode claude-code cursor codex gemini-cli goose
 metadata:
   standard: ASD-STE100 Issue 9 (2025)
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # ASD-STE100 Simplified Technical English — Rewriting Guide
@@ -32,10 +33,11 @@ Write for that tired reader. Every sentence must survive one read.
 This skill is self-sufficient: apply it directly, in the current
 conversation, with direct MCP tool calls. It does not require a separate
 agent or subagent. An optional companion subagent
-(`ste100-rewrite` — see the sibling `ste100-agent.md` design) exists only for
-users who want strict-mode audits delegated to an isolated, read-only
+(`ste100-rewrite` — see the sibling `agent/ste100-rewrite.md`) exists only for
+users who want strict-mode rewrites delegated to an isolated, read-only
 execution context through the `task` tool. Nothing in this skill depends on
-that subagent being installed.
+that subagent being installed. To get a conformance verdict on a text
+without a rewrite, use the companion `ste100-review` skill.
 
 ## Your Task
 
@@ -55,23 +57,29 @@ When asked to write or rewrite technical text:
 6. **Never touch untouchables**: code blocks, identifiers, CLI commands, file
    paths, quoted error messages, product names (R1.5, R8.6). Each counts as
    one word toward sentence limits.
+7. **When you get a review of the text as input** (a `ste100-review` report
+   or a free-form review from another agent), use strict mode and follow the
+   "Review-Input Procedure" below.
 
-When asked to **CHECK** text instead of rewriting it, report each violation as:
-rule ID, the offending text, a compliant rewrite. Cite only rule IDs that
-have `type_ == "rule"` in the MCP-cached ruleset (see "Rule ID Discipline"
-below) — never numbers recalled from memory or from general knowledge of the
-standard (agents without cached reference data reliably cite non-existent or
-mis-scoped codes).
+When asked to **CHECK** text instead of rewriting it, use the `ste100-review`
+skill: it gives a verdict with a rule citation for each word, rule, and
+recommendation. If `ste100-review` is not available, list violations as
+before: report each violation as rule ID, the offending text, a compliant
+rewrite. Cite only rule IDs that have `type_ == "rule"` in the MCP-cached
+ruleset (see "Rule ID Discipline" below) — never numbers recalled from
+memory or from general knowledge of the standard (agents without cached
+reference data reliably cite non-existent or mis-scoped codes).
 
 ## Two Modes
 
 | Mode | When to use | What you apply | Tool calls | Output detail |
 |---|---|---|---|---|
 | **Pragmatic** (default) | User says "rewrite", "de-slop", "make readable" | Structural rules only. Domain words like `idempotent` or `webhook` are allowed as technical nouns (R1.5). Report cites rule concepts descriptively, never by ID — avoids hallucination risk when you are not using MCP validation. | None | Rewritten text + brief change notes |
-| **Strict** | User names "ASD-STE100", "compliance", or explicitly requests an audit | Structural rules + full vocabulary discipline. All 53 numbered rules (`type_ == "rule"`) applied. Every violation cited with its authoritative rule ID from the cached MCP data. Rejected words replaced by approved alternatives found through `word_find()` tool calls. | `rules_overview(type_="rule", brief=False)` at start; targeted `word_find()` and `word_fuzzy()` for flagged terms only | Rewrite + detailed compliance report (changes table, violations by rule ID, unresolved issues) |
+| **Strict** | User names "ASD-STE100", "compliance", or gives a review of the text as input | Structural rules + full vocabulary discipline. All 53 numbered rules (`type_ == "rule"`) applied. Every violation cited with its authoritative rule ID from the cached MCP data. Rejected words replaced by approved alternatives found through `word_find_many()`/`word_find()` tool calls. | `rules_overview(type_="rule", brief=False)` at start; targeted `word_find_many()`, `word_find()`, and `word_fuzzy()` for flagged terms only (see Step 2b) | Rewrite + detailed compliance report (changes table, violations by rule ID, unresolved issues) |
 
 When in doubt, use pragmatic mode. Fall back to strict when authoritative
-citations matter (audits, certification preparation).
+citations matter (compliance reports, certification preparation). For a
+conformance review of a text, use the `ste100-review` skill.
 
 ## Rule ID Discipline
 
@@ -141,12 +149,13 @@ rule_map = {r.id_: {"name": r.name, "summary": r.summary, "section": r.section} 
 | 1.13 | Do not use technical verbs as nouns. |
 | 1.14 | Use American English spelling throughout. |
 
-In pragmatic mode, rules 1.5, 1.8, and 1.12 do the heavy lifting: your domain
-vocabulary is legal. In strict mode, `word_find()` confirms each entry against
-the Issue 9 dictionary — but note that domain jargon (`webhook`, `idempotent`,
-etc.) legitimately returns **empty**, since it is not aerospace/defense
-vocabulary; an empty result here is expected and does not by itself mean a
-violation (see "Vocabulary Scan" in the Execution Protocol). The ones agents
+In pragmatic mode, rules 1.5, 1.6, and 1.8 (technical nouns) and 1.12
+(technical verbs) do the heavy lifting: your domain vocabulary is legal. In
+strict mode, the vocabulary scan confirms each word against the loaded
+vocabulary — but note that domain jargon (`webhook`, `idempotent`, etc.) can
+legitimately have **no entry** or only a technical-word entry; that result
+does not by itself mean a violation (see "Step 2b — Vocabulary Scan" in the
+Execution Protocol). The ones agents
 commonly break are 1.7 (technical noun as verb), 1.11 (inconsistent naming),
 and 1.13 (technical verb as noun).
 
@@ -409,7 +418,7 @@ Follow this pipeline in order. It runs directly in the current conversation
 — you already have direct access to the MCP tools listed below; no separate
 agent or subagent hand-off is required for any of this.
 
-**MCP tools used**: `word_find`, `word_match`, `word_fuzzy`,
+**MCP tools used**: `word_find_many`, `word_find`, `word_match`, `word_fuzzy`,
 `rules_overview`, `rules_examples`, `rules_by_section`, `rules_by_category`,
 `rules_search`, `rules_toc`.
 
@@ -433,33 +442,75 @@ one blend.
 
 **Step 2b — Vocabulary Scan (Strict Mode Only).** Pragmatic mode does no
 tool calls here; it uses the slop table and known POS rulings above, plus
-its own judgment for domain terms. In strict mode:
+its own judgment for domain terms. In strict mode, use these lookup rules.
+They are the same rules as in the `ste100-review` skill ("Step 3 — Find the
+candidates" and "Step 4 — Vocabulary scan"), so a rewrite re-check agrees
+with a review. This skill does not need the `ste100-review` skill to apply
+them.
 
-1. Tokenize input into candidate words, excluding untouchables (code blocks,
-   identifiers, CLI commands, quoted errors).
-2. For each candidate word `w`, call `word_find(term=w)`. **This returns a
+1. **Candidates.** Tokenize the input into candidate words. Exclude the
+   untouchables (code blocks, identifiers, CLI commands, quoted errors, file
+   paths).
+2. **Multi-word candidates first.** The vocabulary has multi-word headwords,
+   and R2.x and R9.3 work on word groups. Look up verb + particle groups and
+   noun groups as a phrase before their single words. When the phrase has an
+   entry, the phrase is the candidate. When it has no entry, look up its
+   words one by one.
+3. **Base form.** Exact-headword lookup does not match inflections. Reduce
+   each token to its base form before the lookup: verbs to the infinitive,
+   nouns to the singular, adjectives and adverbs to the positive form. Keep
+   the inflected form, the part of speech, and the meaning in the sentence
+   for each occurrence.
+4. **Lookup.** De-duplicate the base forms and phrases. Call
+   `word_find_many(terms=[...])` with up to 25 terms in each call; use
+   `word_find(term=w)` for a single follow-up lookup. **Each term gives a
    list, not a single entry** — a term commonly has more than one entry, one
    per part of speech or meaning (e.g. `check` returns both an approved noun
    entry and a rejected verb entry; `test`, `work`, and `below` behave the
-   same way). Determine which part of speech `w` is playing in the sentence,
-   then select the matching entry from the list before judging compliance.
-   Do not just inspect the first entry returned.
-3. If the entry matching that part of speech has `status == "rejected"` →
-   record a violation: `{word: w, position, category: "vocabulary_rejected",
-   alternatives: [entry.alternatives]}`.
-4. If the list is empty entirely, this is expected for generic filler
-   already handled by the slop table (leverage, robust, ...) and for
-   legitimate domain/technical nouns (webhook, idempotent, ...) under R1.5 —
-   it is **not** automatically a violation. Only call `word_fuzzy(term=w)`
-   for words that look suspicious on their own merits (misspelling,
-   unfamiliar jargon with no clear domain-noun justification) and record any
-   suggestions for the "Unresolved Issues" section.
-5. Accumulate violations into `vocab_violations`.
+   same way). Select the entry that matches the part of speech and meaning
+   of `w` in the sentence before you judge compliance. Do not just inspect
+   the first entry returned.
+5. **Dictionary or technical word.** An entry with `source == "STE100:9"`
+   and a `type_` that is not `TN` or `TV` is a **dictionary entry**. Every
+   other entry is a **technical word**; an entry with an empty or `Unknown`
+   source is a technical word too. Trust the `source` value as it is. A
+   technical word is a technical noun when its `type_` is a noun type, and a
+   technical verb when its `type_` is a verb type. A technical word with any
+   other `type_` cannot justify a use.
+6. **Precedence by meaning.** Dictionary entries decide R1.1–R1.4. A
+   technical-word entry justifies a use (R1.5/R1.6/R1.8 for a noun, R1.12
+   for a verb) only when its meaning, and the usage note on the entry if
+   there is one, matches the use in the text, and the use fits a technical
+   noun or technical verb category. Get the categories from
+   `rules_examples(id_="R1.5")` and `rules_examples(id_="R1.12")` when you
+   need them; do not use categories from memory. A technical-word entry
+   never makes a rejected dictionary word acceptable in the dictionary
+   sense. A technical-word entry with `status == "rejected"` is an
+   informational note, not a violation.
+7. **Approved form (R1.4).** When the text uses an inflected form, that form
+   must be the headword or one of the `spellings` of the matched entry.
+8. **Record violations.** Record `{word: w, position, rule,
+   category: "vocabulary_rejected", alternatives: [entry.alternatives]}` for:
+   a rejected dictionary entry for this part of speech and meaning (R1.1);
+   an approved dictionary word used as a different part of speech (R1.2),
+   with a different meaning (R1.3), or in a form that is not the headword or
+   in `spellings` (R1.4); a technical noun used as a verb (R1.7); a
+   technical verb used as a noun (R1.13).
+9. **No entry.** An empty result list is not automatically a violation. The
+   slop table already handles generic filler (leverage, robust, ...). A word
+   with no entry is permitted as a technical noun (R1.5) when it is used as
+   a noun and fits a technical noun category (webhook, idempotent, ...).
+   Otherwise the word is unresolved: call `word_fuzzy(term=w)` and record
+   the suggestions in the "Unresolved Issues" section (R1.1).
+10. Accumulate violations into `vocab_violations`.
 
 **Performance note:** this is O(V) where V = candidate words. For inputs
-under 100 words this runs quickly; for longer inputs, restrict lookups to
-words flagged by the slop table or by heuristic scanning (phrasal-verb
-patterns, banned-modal words) rather than every token.
+under ~100 words, look up every candidate; for longer inputs, restrict
+lookups to words flagged by the slop table or by heuristic scanning
+(phrasal-verb patterns, banned-modal words) rather than every token. Words
+named in the findings of a review input (see "Review-Input Procedure") are
+always looked up, whatever the input length. For a verdict on every word,
+use the `ste100-review` skill.
 
 **Step 2c — Sentence Segmentation (All Modes).**
 
@@ -562,11 +613,12 @@ Changes Summary:
 halt. Proceed with whatever data you have and mark the output as using
 incomplete validation in "Unresolved Issues."
 
-**Empty vocabulary result that is genuinely unresolved:** when `word_find()`
+**Empty vocabulary result that is genuinely unresolved:** when the lookup
 returns empty AND the word is not covered by the slop table, a known POS
-ruling, or a plausible domain/technical-noun justification (R1.5/R1.8/R1.12),
-and `word_fuzzy()` also returns nothing useful: flag the word for human
-review. Do not guess or invent an alternative — that would violate R1.1 and
+ruling, or a technical-word justification per Step 2b (R1.5/R1.6/R1.8 for
+nouns, R1.12 for verbs; a word with no entry only as a technical noun,
+R1.5), and `word_fuzzy()` also returns nothing useful: flag the word for
+human review. Do not guess or invent an alternative — that would violate R1.1 and
 R9.1 (do not fabricate STE entries or word-for-word patches where none
 exist).
 
@@ -592,6 +644,86 @@ This step is not optional. Run these four checks on your finished draft:
 
 Fix what the four checks find, then deliver the draft.
 
+## Review-Input Procedure
+
+Use this procedure when you get a review of the text as input: a report of
+the `ste100-review` skill, or a free-form review from another agent.
+
+**Input forms.**
+
+- `/ste100-rewrite` command: `--review-input <path>`, or a review earlier in
+  the conversation.
+- `ste100-rewrite` subagent: the caller's prompt gives the original text
+  (inline, or as a path that the subagent can read) and the review.
+- This skill used directly: the user gives the review in the conversation or
+  as a file.
+
+**Strict mode only.** The re-check needs the MCP data and rule IDs. If the
+user asks for pragmatic mode together with a review, stop and say why.
+
+**The review is evidence, not authority.** A finding can be wrong, or stale
+because the text changed after the review. Do not change the text only
+because a finding says so. Re-check each finding first.
+
+1. **Load the ID sets.** Do Phase 1 (the **rule set**,
+   `rules_overview(type_="rule", brief=False)`). Also call
+   `rules_overview(type_="recommendation")` for the **recommendation set**.
+2. **Read the findings.** A `ste100-review` report gives each finding with
+   the fields of its "Finding Format": finding ID (`W-NNN` word, `R-NNN`
+   rule, `G-NNN` recommendation), rule or recommendation ID, quoted span,
+   location, reason, and fix or alternatives. A **free-form review** without
+   finding IDs is accepted best-effort: give each finding your own ID in the
+   same format, numbered from 001, and quote the finding text in the
+   disposition table.
+3. **Re-check each finding** against the current text and the MCP data:
+   - **Anchor.** Find the quoted span in the current text. The location is a
+     hint only, because you can segment sentences differently. When the
+     span is not in the text, the finding is **not reproducible**.
+   - **ID check.** The rule ID of a `W-` or `R-` finding must be in the rule
+     set. The ID of a `G-` finding must be in the recommendation set. When
+     the ID is not in its set, the finding fails the re-check: it is
+     **kept-with-reason** ("ID not in the local rule set" or "ID not in the
+     local recommendation set").
+   - **Untouchables.** A finding on an untouchable (code block, identifier,
+     CLI command, file path, quoted message, product name) is
+     **kept-with-reason**.
+   - **Word findings.** Always look up the word with the Step 2b rules,
+     whatever the input length. When Step 2b confirms the finding, fix it.
+     When Step 2b finds the use permitted, the finding is
+     **kept-with-reason**. When the word stays unresolved, it is **deferred
+     to human**; give the `word_fuzzy` suggestions.
+   - **Rule and recommendation findings.** Read the rule or recommendation
+     (`rules_examples(id_=...)` when you need the full text) and examine the
+     span. When the finding is correct, fix it. When it is wrong or not
+     applicable (for example, a procedural rule on a descriptive passage),
+     it is **kept-with-reason**.
+   - **Human choices.** When the fix needs a choice that only a human can
+     make (an unclear meaning, two compliant options with a different
+     sense), the finding is **deferred to human**.
+4. **Rewrite.** Do the usual pipeline (Phase 2 and Phase 3). Include the
+   confirmed findings in the passes. Your own scan still runs: it can find
+   problems that the review did not report. Report those in the usual
+   strict-mode output, not in the disposition table.
+5. **Output.** Give the disposition table first. Then give the usual
+   strict-mode output (Compliance Report Template) and do the self-check.
+
+**Dispositions.**
+
+| Disposition | Meaning |
+|---|---|
+| fixed | The finding is correct, and the rewritten text no longer has the problem. |
+| kept-with-reason | The finding is wrong or not applicable, its ID failed the ID check, or it is on an untouchable. Give the reason. |
+| not reproducible | The quoted span is not in the current text. |
+| deferred to human | An unresolved word, or a choice that needs a human. Give the suggestions. |
+
+**Disposition table.** One row for each finding ID in the review. Do not
+leave out a finding.
+
+```
+Review Dispositions:
+| Finding ID | Rule or recommendation ID | Quoted span (or finding text) | Disposition | Reason or change |
+```
+
 ## Limits — What This Standard Does Not Apply To
 
 STE is for technical facts and instructions. Do not apply it to marketing copy,
@@ -606,6 +738,9 @@ instead.
 
 Text Type Detected: [procedural | descriptive]
 Mode: strict
+
+Review Dispositions (only with review input):
+[one row for each finding ID — see "Review-Input Procedure"]
 
 Rewritten Text:
 [full text here]
@@ -630,5 +765,8 @@ Unresolved Issues:
 - The full authoritative ruleset and dictionary are available live as MCP
   tools (ASD-STE100 MCP Server) when running in strict mode. This skill is
   fully self-sufficient with those tools alone; a separate subagent
-  (`ste100-rewrite`, see `ste100-agent.md`) is an optional, separately
+  (`ste100-rewrite`, see `agent/ste100-rewrite.md`) is an optional, separately
   installed component for isolated delegated execution and is not required.
+- Companion content in the same harness bundle: the `ste100-review` skill
+  and subagent (conformance review; their report is valid review input for
+  this skill), and the `/ste100-review` and `/ste100-rewrite` commands.

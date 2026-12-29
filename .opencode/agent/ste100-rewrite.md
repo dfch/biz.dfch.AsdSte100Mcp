@@ -1,10 +1,12 @@
 ---
 description: >
-  Executes ASD-STE100 Issue 9 strict-mode compliance rewrites and audits in an
-  isolated, read-only context using live MCP vocabulary and rule lookups. Use
-  only when a caller explicitly wants strict-mode ASD-STE100 validation
-  delegated out of the main conversation (e.g. a batch audit of many files, or
-  keeping a long rewrite loop out of the primary session's context window).
+  Executes ASD-STE100 Issue 9 strict-mode compliance rewrites in an isolated,
+  read-only context using live MCP vocabulary and rule lookups. Use only when
+  a caller explicitly wants a strict-mode ASD-STE100 rewrite delegated out of
+  the main conversation (e.g. a batch rewrite of many files, a rewrite that
+  acts on the review of a previous agent, or keeping a long rewrite loop out
+  of the primary session's context window). For a conformance review, use
+  the ste100-review subagent.
 mode: subagent
 permission:
   edit: deny
@@ -46,9 +48,16 @@ isolated, delegated strict-mode execution via the `task` tool
   methodology. This file does not repeat those tables — read the skill
   content (or fetch it from the caller's prompt) for that reference material,
   and use this file only for the tool-orchestration sequence.
-- **MCP tools available**: `word_find`, `word_match`, `word_fuzzy`,
-  `rules_overview`, `rules_examples`, `rules_by_section`, `rules_by_category`,
-  `rules_search`, `rules_toc`.
+- **MCP tools available**: `word_find_many`, `word_find`, `word_match`,
+  `word_fuzzy`, `rules_overview`, `rules_examples`, `rules_by_section`,
+  `rules_by_category`, `rules_search`, `rules_toc`.
+
+## Input
+
+The caller's prompt gives the text to rewrite: inline, or as a path that you
+can read. It can also give a review of that text: a `ste100-review` report
+or a free-form review from another agent. With a review, also do Step 2d and
+put the disposition table in the report (Phase 4).
 
 ## Phase 1: Context Loading
 
@@ -68,6 +77,9 @@ as a violated "rule" in the report is itself a compliance error. Fetch full
 rule text on demand only via `rules_examples(id_=...)` when a violation needs
 more context to resolve.
 
+With review input, also call `rules_overview(type_="recommendation")` and
+keep the result as the recommendation set for Step 2d.
+
 ## Phase 2: Analysis
 
 ### Step 2a — Detect Text Type
@@ -79,37 +91,59 @@ passage's base type). No imperatives and explanatory tone → descriptive. Set
 
 ### Step 2b — Vocabulary Scan
 
+Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
+
 1. Tokenize input into candidate words, excluding untouchables (code blocks,
    identifiers, CLI commands, quoted errors, file paths).
-2. For each candidate word `w`, call `word_find(term=w)`.
-   **`word_find` returns a list, not a single entry.** A term routinely has
+2. Look up multi-word candidates (verb + particle groups, noun groups) as a
+   phrase before their single words. When the phrase has no entry, look up
+   its words one by one.
+3. Reduce each token to its base form (infinitive, singular, positive form).
+   Keep the inflected form, the part of speech, and the meaning for each
+   occurrence.
+4. De-duplicate, then call `word_find_many(terms=[...])` with up to 25 terms
+   in each call (`word_find(term=w)` for a single follow-up lookup).
+   **Each term gives a list, not a single entry.** A term routinely has
    more than one entry — one per part of speech or meaning. For example,
    `word_find("check")` returns both an approved noun entry (`CHECK`, "do a
    check") and a rejected verb entry (`check`, alternatives `MAKE SURE` /
    `MEASURE` / `EXAMINE`). `test`, `work`, and `below` behave the same way.
-   Determine which part of speech `w` plays in the source sentence, then
-   select the matching entry from the returned list before judging
-   compliance. Evaluating only the first entry in the list is a bug: it can
-   make a real violation look compliant (e.g. accepting "check the valve" as
-   fine because the noun sense of `check` is approved, while the verb sense
-   used here is rejected).
-3. If the entry matching that part of speech has `status == "rejected"` →
-   record: `{word: w, position, category: "vocabulary_rejected",
-   alternatives: [entry.alternatives]}`.
-4. An **empty** result list is expected and is not automatically a
-   violation: it covers both generic AI-slop filler (`leverage`, `robust`,
-   ...) that the skill's static substitution table already handles, and
-   legitimate domain/technical nouns (`webhook`, `idempotent`, ...) allowed
-   under R1.5/R1.8/R1.12. Only escalate to `word_fuzzy(term=w)` for words
-   that still look suspect after the slop-table pass (misspellings,
-   unfamiliar jargon with no clear domain justification), and record any
-   suggestions under "Unresolved Issues."
-5. Accumulate results into `vocab_violations`.
+   Select the entry that matches the part of speech and meaning of `w` in
+   the sentence before judging compliance. Evaluating only the first entry
+   in the list is a bug: it can make a real violation look compliant (e.g.
+   accepting "check the valve" as fine because the noun sense of `check` is
+   approved, while the verb sense used here is rejected).
+5. An entry with `source == "STE100:9"` and a `type_` that is not `TN` or
+   `TV` is a dictionary entry. Every other entry (also an empty or `Unknown`
+   source) is a technical word: a technical noun when its `type_` is a noun
+   type, a technical verb when its `type_` is a verb type. Any other `type_`
+   cannot justify a use.
+6. Dictionary entries decide R1.1–R1.4. A technical-word entry justifies a
+   use (R1.5/R1.6/R1.8 for a noun, R1.12 for a verb) only when its meaning
+   and usage note match the use and the use fits a technical noun or verb
+   category from `rules_examples(id_="R1.5")` / `rules_examples(id_="R1.12")`.
+   It never makes a rejected dictionary word acceptable in the dictionary
+   sense. A rejected technical-word entry is an informational note.
+7. An inflected form must be the headword or one of the `spellings` of the
+   matched entry (R1.4).
+8. Record `{word: w, position, rule, category: "vocabulary_rejected",
+   alternatives: [entry.alternatives]}` for a rejected dictionary entry
+   (R1.1), a wrong part of speech (R1.2), meaning (R1.3), or form (R1.4), a
+   technical noun used as a verb (R1.7), and a technical verb used as a noun
+   (R1.13).
+9. An **empty** result list is not automatically a violation. Generic
+   AI-slop filler (`leverage`, `robust`, ...) is handled by the skill's
+   static substitution table. A word with no entry is permitted as a
+   technical noun (R1.5) when it is used as a noun and fits a technical noun
+   category (`webhook`, `idempotent`, ...). Otherwise escalate to
+   `word_fuzzy(term=w)` and record the suggestions under "Unresolved
+   Issues."
+10. Accumulate results into `vocab_violations`.
 
 **Performance note:** O(V) in candidate words. For inputs under ~100 words,
 run on every candidate; for longer inputs, restrict to words flagged by the
 slop table or by structural heuristics (phrasal-verb patterns, banned-modal
-words).
+words). Words named in review findings (Step 2d) are always looked up.
 
 ### Step 2c — Sentence Segmentation
 
@@ -119,6 +153,28 @@ sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw_text) if s.strip(
 
 Compute each sentence's word count per R8.6 (numbers, abbreviations, and
 quoted text count as one word each; hyphenated words count as one word).
+
+### Step 2d — Review Re-check (Only With Review Input)
+
+Follow the skill's "Review-Input Procedure". The review is evidence, not
+authority: re-check every finding against the current text and the MCP data
+before you act on it.
+
+1. Read the findings. A free-form review without finding IDs gets your own
+   IDs (`W-NNN`, `R-NNN`, `G-NNN`, from 001); quote the finding text.
+2. Quoted span not in the text → **not reproducible**.
+3. The rule ID of a `W-`/`R-` finding not in `rule_map`, or the ID of a `G-`
+   finding not in the recommendation set → **kept-with-reason**.
+4. Finding on an untouchable → **kept-with-reason**.
+5. Word findings: look up the word with Step 2b. Confirmed → fix it in
+   Phase 3; permitted → **kept-with-reason**; unresolved → **deferred to
+   human** with `word_fuzzy` suggestions.
+6. Rule and recommendation findings: examine the span against the rule text
+   (`rules_examples(id_=...)` when needed). Correct → fix it in Phase 3;
+   wrong or not applicable → **kept-with-reason**; a choice that needs a
+   human → **deferred to human**.
+7. A confirmed finding becomes **fixed** when the rewritten text no longer
+   has the problem.
 
 ## Phase 3: Rewrite Iteration Loop (Max 3 Passes)
 
@@ -169,6 +225,10 @@ and go to Phase 4.
 Assemble the compliance report (full format defined in the `ste100-rewrite`
 skill's "Compliance Report Template"):
 
+0. **Review Dispositions** (only with review input, before all other
+   items): one row for each finding ID — finding ID, rule or recommendation
+   ID, quoted span (or finding text), disposition (fixed, kept-with-reason,
+   not reproducible, deferred to human), reason or change.
 1. **Text Type Detected**: value from Step 2a.
 2. **Rewritten Text**: final text after Phase 3.
 3. **Changes Made table**: `{Original → STE100 Alternative (Rule R.X.Y)}` per
@@ -192,12 +252,13 @@ skill's "Compliance Report Template"):
 accumulated and mark the output as using incomplete validation in
 "Unresolved Issues."
 
-**Genuinely unresolved word:** when `word_find()` returns empty, the word is
-not covered by the slop table, a known part-of-speech ruling, or a plausible
-domain/technical-noun justification (R1.5/R1.8/R1.12), and `word_fuzzy()`
-also returns nothing useful: flag the word for human review. Do not guess or
-invent an alternative — that violates R1.1 and R9.1 (do not fabricate STE
-entries).
+**Genuinely unresolved word:** when the lookup returns empty, the word is
+not covered by the slop table, a known part-of-speech ruling, or a
+technical-word justification per Step 2b (R1.5/R1.6/R1.8 for nouns, R1.12
+for verbs; a word with no entry only as a technical noun, R1.5), and
+`word_fuzzy()` also returns nothing useful: flag the word for human review.
+Do not guess or invent an alternative — that violates R1.1 and R9.1 (do not
+fabricate STE entries).
 
 ## Execution Summary Table
 
@@ -205,10 +266,11 @@ entries).
 |---|---|
 | 1: Context Loading | `rules_overview(type_="rule", brief=False)` → 53-entry cache |
 | 2a: Text Classification | Heuristics (imperative verbs, WARNING/CAUTION/NOTE, section headings) |
-| 2b: Vocabulary Scan | `word_find()` per candidate (list result, POS-matched), `word_fuzzy()` fallback only for words unresolved after the slop-table pass |
+| 2b: Vocabulary Scan | `word_find_many()` over de-duplicated base forms and phrases (list result, POS- and meaning-matched; dictionary vs technical word by `source`/`type_`), `word_fuzzy()` fallback only for words unresolved after the slop-table pass |
 | 2c: Sentence Segmentation | Regex split, R8.6 word counting |
+| 2d: Review Re-check | Only with review input: anchor, ID check (rule set, recommendation set), Step 2b lookup, disposition per finding ID |
 | 3a: Pass 1 — Vocabulary | MCP-validated replacements, modal ladder, synonym collapse |
 | 3b: Pass 2 — Structure | Word count, passive→active, `-ing` removal, phrasal verbs, condition-first |
 | 3c: Pass 3 — Polish | Articles, connectors, paragraph structure, consistency |
 | Self-Check | 4 mandatory scans (word count, banned patterns, condition-first, synonym rotation) |
-| Output | Full compliance report with `type_ == "rule"` IDs, `GR-*` recommendations listed separately, unresolved issues |
+| Output | Review dispositions (with review input), then the full compliance report with `type_ == "rule"` IDs, `GR-*` recommendations listed separately, unresolved issues |
