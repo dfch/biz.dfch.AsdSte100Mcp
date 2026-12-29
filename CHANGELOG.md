@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The MCP `initialize` response now reports the installed
+  `biz-dfch-asdste100mcp` distribution version in `serverInfo.version`
+  instead of an empty value (issue #23); the package's `__version__` is
+  used only when distribution metadata is unavailable.
+
 ## [3.2.0] - 2026-12-28
 
 ### Added

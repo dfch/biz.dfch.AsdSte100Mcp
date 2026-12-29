@@ -17,4 +17,10 @@
 
 """The main library init file."""
 
+# Fallback version for the MCP initialize handshake (serverInfo.version), used only when
+# the installed distribution metadata is unavailable (importlib.metadata.PackageNotFoundError).
+# Mirrors `version` in pyproject.toml; keeping it in sync on release bumps is a release-process
+# concern, not enforced here (see the feat-23-empty-version-response plan).
+__version__: str = "3.2.0"
+
 __all__: list[str] = []

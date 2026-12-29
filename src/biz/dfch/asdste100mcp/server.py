@@ -50,6 +50,7 @@ asdste100://harness-bundle     -- The committed agent harness bundle (agents, co
 
 from __future__ import annotations
 
+import importlib.metadata
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
@@ -62,6 +63,7 @@ from biz.dfch.asdste100nlp import Nlp
 from biz.dfch.asdste100rules.rules import Rules
 from biz.dfch.asdste100vocab import Vocab
 
+from . import __version__
 from .settings import Factory
 
 
@@ -130,12 +132,41 @@ async def _lifespan(server: MCPServer) -> AsyncGenerator[dict[str, Any], None]: 
 
 
 # ---------------------------------------------------------------------------
+# Server version resolution (feat-23-empty-version-response)
+# ---------------------------------------------------------------------------
+
+
+def _resolve_version() -> str:
+    """Resolve the version reported in the initialize handshake's serverInfo.
+
+    Reads the installed ``biz-dfch-asdste100mcp`` distribution metadata first —
+    the same source the ``asdste100://version`` resource reads — and falls back
+    to the package's ``__version__`` only when the lookup raises
+    ``PackageNotFoundError`` (the expected failure mode when distribution
+    metadata is unavailable, e.g. frozen/PyInstaller builds). Any other
+    exception propagates instead of being masked by a possibly-stale fallback.
+
+    Returns
+    -------
+    str
+        The installed distribution version, or ``__version__`` when distribution
+        metadata is unavailable.
+    """
+
+    try:
+        return importlib.metadata.version("biz-dfch-asdste100mcp")
+    except importlib.metadata.PackageNotFoundError:
+        return __version__
+
+
+# ---------------------------------------------------------------------------
 # MCPServer application
 # ---------------------------------------------------------------------------
 
 mcp = MCPServer(
     name="asdste100-mcp",
     instructions="Search ASD-STE100 Issue 9 vocabulary and rules entries.",
+    version=_resolve_version(),
     lifespan=_lifespan,
 )
 
