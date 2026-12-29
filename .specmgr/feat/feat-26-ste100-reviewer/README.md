@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: planning
 type: feat
-updated: '2026-12-29T23:44:39.251+01:00'
+updated: '2026-12-29T23:46:54.440+01:00'
 version: 1.0.0
 ---
 
@@ -167,8 +167,8 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 #### Phase 140: Bundle and test pin check
 
-- [ ] Task 140.100: Confirm the final bundle: regeneration produces no diff and it carries 8 files.
-- [ ] Task 140.110: Confirm `tests/test_harness_bundle.py` (module docstring, `test_file_count_pin` docstring) pins exactly the sorted path list `agent/ste100-review.md`, `agent/ste100-rewrite.md`, `command/release.md`, `command/ste100-review.md`, `command/ste100-rewrite.md`, `skill/release-process/SKILL.md`, `skill/ste100-review/SKILL.md`, `skill/ste100-rewrite/SKILL.md`.
+- [x] Task 140.100: Confirm the final bundle: regeneration produces no diff and it carries 8 files.
+- [x] Task 140.110: Confirm `tests/test_harness_bundle.py` (module docstring, `test_file_count_pin` docstring) pins exactly the sorted path list `agent/ste100-review.md`, `agent/ste100-rewrite.md`, `command/release.md`, `command/ste100-review.md`, `command/ste100-rewrite.md`, `skill/release-process/SKILL.md`, `skill/ste100-review/SKILL.md`, `skill/ste100-rewrite/SKILL.md`.
 
 #### Phase 150: Docs and verification
 
@@ -189,7 +189,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 ### Current Status
 
-**As of 2026-12-29**: Phases 100 (reviewer skill, committed d41ab5d), 110 (reviewer subagent, committed 4352818), 120 (commands, committed ebad5c5), and 130 (ste100-rewrite alignment) are implemented. Phase 130: the `ste100-rewrite` skill (1.2.0) defers CHECK mode to `ste100-review` with the fallback, has no "audit" wording, uses the REQ-002 lookup rules in Step 2b, and has a "Review-Input Procedure" section; the `ste100-rewrite` agent has the same Step 2b rules, an Input section, Step 2d (review re-check), and the disposition table in its report. Bundle regenerated (8 files). Gates green (ruff format/check, unittest 305 OK, bundle stable, ACC-011 grep finds only `STE100:9`). Phase 130 not committed yet. Next: Phase 140 (bundle and test pin check).
+**As of 2026-12-29**: Phases 100 (reviewer skill, committed d41ab5d), 110 (reviewer subagent, committed 4352818), 120 (commands, committed ebad5c5), 130 (ste100-rewrite alignment, committed 9c2a8b1), and 140 (bundle and test pin check) are implemented. Phase 140 changed no code: regeneration produces no diff, the bundle carries the 8 expected files (same as `git ls-files .opencode/`), `tests/test_harness_bundle.py` pins exactly the sorted 8-path list and its docstrings say 8, and every commit since 8f76f2f that changes `.opencode/` also carries the regenerated bundle (ACC-006). Gates green (ruff format/check, `tests.test_harness_bundle` 22 OK). Phase 140 not committed yet (plan edit only). Next: Phase 150.
 
 ### Blockers
 
@@ -198,6 +198,10 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29 23:46:32.541+01:00 - Phase 140 verified (bundle and test pin check)
+
+No code change. `uv run --frozen asdste100-mcp harness-bundle` wrote 8 files and `git status --short` stayed clean. The bundle `files` paths are `agent/ste100-review.md`, `agent/ste100-rewrite.md`, `command/release.md`, `command/ste100-review.md`, `command/ste100-rewrite.md`, `skill/release-process/SKILL.md`, `skill/ste100-review/SKILL.md`, `skill/ste100-rewrite/SKILL.md` (count 8), identical to `git ls-files .opencode/`. `tests/test_harness_bundle.py`: the module docstring and the `test_file_count_pin` docstring say "exactly 8 harness files", and the test asserts exactly that sorted path list. ACC-006: d41ab5d, 4352818, ebad5c5, and 9c2a8b1 each change `.opencode/` and each also change `harness_bundle.json` (9c2a8b1 adds no file, so it correctly leaves the pin unchanged). Gates: ruff format/check green, `tests.test_harness_bundle` 22 tests OK.
 
 #### 2026-12-29 23:44:06.560+01:00 - Phase 130 implemented (ste100-rewrite alignment)
 
@@ -282,6 +286,7 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - 4352818: Phase 110, reviewer subagent.
 - 8f76f2f: fourth refinement applied.
 - ebad5c5: Phase 120, commands.
+- 9c2a8b1: Phase 130, ste100-rewrite alignment.
 
 ### More Information
 
