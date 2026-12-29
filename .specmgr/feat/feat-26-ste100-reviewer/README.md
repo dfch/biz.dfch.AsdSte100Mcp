@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: planning
 type: feat
-updated: '2026-12-29T23:35:19.813+01:00'
+updated: '2026-12-29T23:38:53.226+01:00'
 version: 1.0.0
 ---
 
@@ -153,9 +153,9 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 #### Phase 120: Commands
 
-- [ ] Task 120.100: Draft `.opencode/command/ste100-review.md` (inline text or file path, no `agent:`/`subtask:` frontmatter, delegation from the body with skill fallback, verbatim relay, save-to-file offer with confirmation).
-- [ ] Task 120.110: Draft `.opencode/command/ste100-rewrite.md` (inline text or file path, main session, strict default, `--pragmatic`, `--review-input <path>`, error for both together, diff + confirm before write-back).
-- [ ] Task 120.120: In the same commit as the commands, regenerate the bundle (8 files) and add `command/ste100-review.md` and `command/ste100-rewrite.md` to the test path list and docstrings.
+- [x] Task 120.100: Draft `.opencode/command/ste100-review.md` (inline text or file path, no `agent:`/`subtask:` frontmatter, delegation from the body with skill fallback, verbatim relay, save-to-file offer with confirmation).
+- [x] Task 120.110: Draft `.opencode/command/ste100-rewrite.md` (inline text or file path, main session, strict default, `--pragmatic`, `--review-input <path>`, error for both together, diff + confirm before write-back).
+- [x] Task 120.120: In the same commit as the commands, regenerate the bundle (8 files) and add `command/ste100-review.md` and `command/ste100-rewrite.md` to the test path list and docstrings.
 
 #### Phase 130: ste100-rewrite alignment
 
@@ -189,7 +189,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 ### Current Status
 
-**As of 2026-12-29**: Phases 100 (reviewer skill, committed d41ab5d) and 110 (reviewer subagent) are implemented: `.opencode/agent/ste100-review.md` (read-only subagent, tool sequence only, points to the `ste100-review` skill), the bundle at 6 files, and the test pin updated. Gates green (ruff format/check, unittest 305 OK, bundle stable, ACC-011 grep finds no source tag in the agent). Phase 110 not committed yet. Next: Phase 120 (commands).
+**As of 2026-12-29**: Phases 100 (reviewer skill, committed d41ab5d), 110 (reviewer subagent, committed 4352818), and 120 (commands) are implemented: `.opencode/command/ste100-review.md` (delegation to the subagent from the body, skill fallback, verbatim relay, save offer with confirmation) and `.opencode/command/ste100-rewrite.md` (main session, strict default, `--pragmatic`, `--review-input`, error for both together, diff and confirmation before write-back), the bundle at 8 files, and the test pin updated. Gates green (ruff format/check, unittest 305 OK, bundle stable, ACC-011 grep finds no source tag in the commands). Phase 120 not committed yet. Next: Phase 130 (ste100-rewrite alignment; it adds the review-input procedure that `/ste100-rewrite` references).
 
 ### Blockers
 
@@ -198,6 +198,10 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29 23:38:27.506+01:00 - Phase 120 implemented (commands)
+
+Added `.opencode/command/ste100-review.md` (frontmatter `description` only, no `agent:`/`subtask:`): parse inline text or file path(s), ask on empty input; delegate through the task tool (`subagent_type: "ste100-review"`) when the subagent is installed, else load the `ste100-review` skill in the main session, else state that the review cannot run and stop; relay the full report verbatim; offer to save it with a proposed path and write only after confirmation (ask before overwrite). Added `.opencode/command/ste100-rewrite.md`: inline text or one file path; `--pragmatic`; `--review-input <path>` or a review earlier in the conversation; `--pragmatic` with review input is an error that says why; strict default as a stated override of the skill's "when in doubt, use pragmatic mode" rule; the `ste100-rewrite` skill runs in the main session, never the read-only subagent; review input follows the skill's review-input procedure (Phase 130) with the four dispositions; inline text is output only, a file target gets a diff and a write only after confirmation; it points to `/ste100-review` for a follow-up check (no `--then-review`). Regenerated the bundle (8 files) and updated `tests/test_harness_bundle.py` (module docstring, `test_file_count_pin` docstring, path list). Gates: ruff format/check green, unittest 305 OK, regeneration stable, ACC-011 grep finds no source tag in the commands.
 
 #### 2026-12-29 23:35:07.730+01:00 - Phase 110 implemented (reviewer subagent)
 
@@ -270,6 +274,8 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - 76eedae: first refinement applied; review input for rewrite added.
 - a411583: second refinement applied.
 - 5a9c949: third refinement applied.
+- d41ab5d: Phase 100, reviewer skill.
+- 4352818: Phase 110, reviewer subagent.
 
 ### More Information
 

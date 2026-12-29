@@ -27,7 +27,7 @@ Pins the REQ-002 generator contract:
   ``.opencode/{agent,command,skill}/`` appears, sorted by the
   ``.opencode/``-relative ``path``; a tmp fixture gains a nested file and the
   generated bundle contains it with the correct ``sha256``.
-* **File-count pin** -- the current tree carries exactly 6 harness files
+* **File-count pin** -- the current tree carries exactly 8 harness files
   (update this test in the same commit as any harness content change).
 * **Exclusions** -- ``node_modules/``, ``package.json``/
   ``package-lock.json``, and a top-level stray ``*.md`` never appear (the
@@ -88,7 +88,7 @@ class TestGenerateBundleTextCurrentTree(unittest.TestCase):
         return payload
 
     def test_file_count_pin(self):
-        """The current tree carries exactly 6 harness files -- update in the same commit as any harness change."""
+        """The current tree carries exactly 8 harness files -- update in the same commit as any harness change."""
         payload = self._bundle()
 
         paths = [entry["path"] for entry in payload["files"]]
@@ -99,6 +99,8 @@ class TestGenerateBundleTextCurrentTree(unittest.TestCase):
                 "agent/ste100-review.md",
                 "agent/ste100-rewrite.md",
                 "command/release.md",
+                "command/ste100-review.md",
+                "command/ste100-rewrite.md",
                 "skill/release-process/SKILL.md",
                 "skill/ste100-review/SKILL.md",
                 "skill/ste100-rewrite/SKILL.md",
