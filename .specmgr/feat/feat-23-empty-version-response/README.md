@@ -54,10 +54,10 @@ The `MCPServer` from `mcp.server` takes an `Implementation` (name + version) tha
 
 #### Phase 100: Implementation
 
-- [ ] Task 100.100: Add the version-resolution helper in `server.py` (`importlib.metadata.version("biz-dfch-asdste100mcp")` first, falling back to `__version__` only on `PackageNotFoundError`) and populate the `MCPServer`'s `Implementation` version.
-- [ ] Task 100.110: Add a test pinning the `initialize` response's `serverInfo.version`: assert it equals `importlib.metadata.version("biz-dfch-asdste100mcp")` and is non-empty — no version literal, so the test stays green across release bumps.
-- [ ] Task 100.120: Add `__version__` to `__init__.py`, mirroring the `version` in `pyproject.toml`, so the fallback path has a concrete value.
-- [ ] Task 100.130: Add the fallback test: patch `importlib.metadata.version` to raise `PackageNotFoundError` and assert the resolved version equals `__version__`, is non-empty, and the server constructs without crashing.
+- [x] Task 100.100: Add the version-resolution helper in `server.py` (`importlib.metadata.version("biz-dfch-asdste100mcp")` first, falling back to `__version__` only on `PackageNotFoundError`) and populate the `MCPServer`'s `Implementation` version.
+- [x] Task 100.110: Add a test pinning the `initialize` response's `serverInfo.version`: assert it equals `importlib.metadata.version("biz-dfch-asdste100mcp")` and is non-empty — no version literal, so the test stays green across release bumps.
+- [x] Task 100.120: Add `__version__` to `__init__.py`, mirroring the `version` in `pyproject.toml`, so the fallback path has a concrete value.
+- [x] Task 100.130: Add the fallback test: patch `importlib.metadata.version` to raise `PackageNotFoundError` and assert the resolved version equals `__version__`, is non-empty, and the server constructs without crashing.
 
 #### Phase 110: Verification
 
@@ -69,11 +69,15 @@ The `MCPServer` from `mcp.server` takes an `Implementation` (name + version) tha
 
 ### Current Status
 
-**As of 2026-12-29**: planned from GitHub issue #23; implementation not started.
+**As of 2026-12-29**: Phase 100 (implementation) complete — version-resolution helper and `MCPServer` version populated in `server.py`, `__version__` fallback added to `__init__.py`, initialize-response pin and fallback tests added in `tests/test_server.py`; gate green (ruff format/check, 303 unittests). Phase 110 (verification: multi-version gate, clean-install smoke test, non-vacuity check) not started.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29T10:28:41.000Z - Phase 100 implementation complete
+
+Implemented Phase 100: added the `_resolve_version()` helper to `server.py` (`importlib.metadata.version("biz-dfch-asdste100mcp")` first, `__version__` fallback on `PackageNotFoundError` only, any other exception propagates) and populated the `MCPServer`'s `Implementation` version (Task 100.100); added `tests/test_server.py` with the initialize-response pin — an in-memory legacy `Client` handshake asserting `serverInfo.version` equals live `importlib.metadata.version(...)` and is non-empty, no version literal (Task 100.110) — and the fallback tests patching `importlib.metadata.version` to raise `PackageNotFoundError` (helper resolves to `__version__`, non-empty; module-level `MCPServer` constructs via reload without crashing) (Task 100.130); added `__version__ = "3.2.0"` to `__init__.py` mirroring `pyproject.toml` (Task 100.120). Gate green on the default Python (3.14): `ruff format --check` (112 files), `ruff check`, full unittest suite (303 tests, OK). Pin sanity-checked non-vacuous: temporarily forcing `version=""` fails the pin test; code restored.
 
 #### 2026-12-29T10:08:17.570Z - Plan refined after feat-refiner pass
 
