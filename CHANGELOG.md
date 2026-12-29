@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ASD-STE100 reviewer (issue #26): the `ste100-review` skill
+  (`.opencode/skill/ste100-review/SKILL.md`, 1.0.0) reports which parts of
+  a text conform to ASD-STE100 Issue 9 and why — a verdict with a rule
+  citation and the entry `source` for each word in scope, a verdict (kept,
+  broken, not applicable) for each rule that `rules_overview(type_="rule")`
+  returns, and followed / not followed for each general recommendation,
+  with one finding format (`W-`/`R-`/`G-` IDs, rule ID, quoted span,
+  location, reason, fix). Read-only; vocabulary-agnostic (dictionary vs
+  technical word by `source` and `type_`).
+- `ste100-review` subagent (`.opencode/agent/ste100-review.md`) — runs the
+  review in an isolated, read-only context and returns the full report
+  verbatim.
+- `/ste100-review` command (`.opencode/command/ste100-review.md`) — reviews
+  inline text or files; delegates to the subagent when it is installed,
+  otherwise runs the skill; relays the report verbatim and offers to save
+  it to a file.
+- `/ste100-rewrite` command (`.opencode/command/ste100-rewrite.md`) —
+  rewrites inline text or a file with the `ste100-rewrite` skill in the
+  main session; strict by default, `--pragmatic`, `--review-input <path>`
+  (an error together with `--pragmatic`); a diff and confirmation before
+  any write-back.
+- Review input for the rewrite: the `ste100-rewrite` skill, subagent, and
+  command accept a `ste100-review` report or a free-form review, re-check
+  each finding against the text and the MCP data, and report one
+  disposition per finding (fixed, kept-with-reason, not reproducible,
+  deferred to human). The agent harness bundle now carries eight files.
+
+### Changed
+
+- `ste100-rewrite` skill 1.2.0: CHECK mode defers to the `ste100-review`
+  skill (with a fallback when it is not installed); the "audit" wording
+  moved to the reviewer; technical-word citations are R1.5/R1.6/R1.8
+  (nouns) and R1.12 (verbs).
+- `ste100-rewrite` skill and subagent Step 2b (vocabulary scan) use the
+  reviewer's lookup rules — base form and `spellings`, multi-word phrases
+  first, `word_find_many`, dictionary vs technical word, precedence by
+  meaning — so a rewrite re-check agrees with a review.
+
 ### Fixed
 
 - The MCP `initialize` response now reports the installed
