@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: planning
 type: feat
-updated: '2026-12-29T23:21:55.579+01:00'
+updated: '2026-12-29T23:31:47.027+01:00'
 version: 1.0.0
 ---
 
@@ -142,9 +142,9 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 #### Phase 100: Reviewer skill
 
-- [ ] Task 100.100: Draft `.opencode/skill/ste100-review/SKILL.md` -- frontmatter per the `ste100-rewrite` precedent (`name`, `description`, `license`, `compatibility`, `metadata.version` 1.0.0), review method (base-form step, multi-word phrases, REQ-002 lookup rules, full-scope `word_find_many` scan, per-passage-type applicability, checked-unit guidance), report contract (word table, live rule matrix, live recommendations section, unresolved issues, REQ-012 finding format).
-- [ ] Task 100.110: Verify the `description` against the ACC-001 phrase checklist and record it in `tests/fixtures/ste100-review/trigger-checklist.md`; no eval scaffolding under `.opencode/`.
-- [ ] Task 100.120: In the same commit as the skill, regenerate the bundle (5 files) and add `skill/ste100-review/SKILL.md` to the `tests/test_harness_bundle.py` path list and docstrings.
+- [x] Task 100.100: Draft `.opencode/skill/ste100-review/SKILL.md` -- frontmatter per the `ste100-rewrite` precedent (`name`, `description`, `license`, `compatibility`, `metadata.version` 1.0.0), review method (base-form step, multi-word phrases, REQ-002 lookup rules, full-scope `word_find_many` scan, per-passage-type applicability, checked-unit guidance), report contract (word table, live rule matrix, live recommendations section, unresolved issues, REQ-012 finding format).
+- [x] Task 100.110: Verify the `description` against the ACC-001 phrase checklist and record it in `tests/fixtures/ste100-review/trigger-checklist.md`; no eval scaffolding under `.opencode/`.
+- [x] Task 100.120: In the same commit as the skill, regenerate the bundle (5 files) and add `skill/ste100-review/SKILL.md` to the `tests/test_harness_bundle.py` path list and docstrings.
 
 #### Phase 110: Reviewer subagent
 
@@ -189,7 +189,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 ### Current Status
 
-**As of 2026-12-29**: Plan refined four times; all findings applied; ready for implementation. The bundle and test pin are updated in each phase that changes `.opencode/`. The dictionary vs technical-word rule is `source == "STE100:9"` and `type_` not `TN`/`TV`. Scope trimmed (`--then-review`, agent-path walkthrough, checked-unit report field removed). Implementation has not started.
+**As of 2026-12-29**: Phase 100 (reviewer skill) is implemented: `.opencode/skill/ste100-review/SKILL.md` 1.0.0, the ACC-001 trigger checklist in `tests/fixtures/ste100-review/trigger-checklist.md`, the bundle at 5 files, and the test pin updated. Gates green (ruff format/check, unittest 305 OK, bundle stable, ACC-011 grep shows only `STE100:9`). Not committed yet. Next: Phase 110 (reviewer subagent).
 
 ### Blockers
 
@@ -198,6 +198,10 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29 23:31:32.978+01:00 - Phase 100 implemented (reviewer skill)
+
+Added `.opencode/skill/ste100-review/SKILL.md` (`metadata.version` 1.0.0): review method (live rule and recommendation sets, classification and segmentation, multi-word candidates first, base form + `spellings` for R1.4, full-scope `word_find_many` scan, dictionary vs technical word by `source`/`type_`, precedence by meaning, words with no entry, verdict/citation table, per-passage-type applicability, kept-rule evidence, checked-unit guidance), the REQ-012 finding format, and the report contract (summary, word table, live rule matrix, recommendations, findings, unresolved issues). It reuses the `ste100-rewrite` skill sections by reference. Recorded the ACC-001 checklist in `tests/fixtures/ste100-review/trigger-checklist.md` (8 of 8 PASS; the rewrite description's "self-check" overlap is noted for Phase 130). Regenerated the bundle (5 files) and updated `tests/test_harness_bundle.py` (module docstring, `test_file_count_pin` docstring, path list). Gates: ruff format/check green, unittest 305 OK, regeneration stable, ACC-011 grep finds only `STE100:9`.
 
 #### 2026-12-29 23:21:55.579+01:00 - Fourth refinement applied
 
@@ -222,6 +226,10 @@ Plan created from issue #26 on branch `feat-26-ste100-reviewer` (worktree). Refi
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29 23:31:32.978+01:00 - Recommendation section introduction found by content, not by ID
+
+The skill finds the recommendation section-introduction entry by its content (it only states that the recommendations are not rules and has no example, note, or text items), not by the hard-coded `GR-0`, so a custom rules file stays supported. A recommendation with no occasion in the text is "followed" with the reason stated, so the section keeps the two REQ-003 verdicts only.
 
 #### 2026-12-29 23:15:17.183+01:00 - Dictionary vs technical word by source and type
 
