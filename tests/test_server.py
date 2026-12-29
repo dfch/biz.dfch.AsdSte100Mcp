@@ -74,15 +74,39 @@ class TestResolveVersion(unittest.TestCase):
         self.assertEqual(resolved, distribution_version("biz-dfch-asdste100mcp"))
         self.assertTrue(resolved)
 
+    def test_metadata_precedence_over_fallback_sentinel(self):
+        """Live distribution metadata wins even when the fallback value differs.
+
+        Patches the module's ``__version__`` fallback to a sentinel distinct
+        from the installed version; the helper must still return the live
+        metadata version. Fails if ``_resolve_version`` ever stops consulting
+        ``importlib.metadata.version`` and returns the fallback unconditionally.
+        """
+        with mock.patch("biz.dfch.asdste100mcp.server.__version__", "FALLBACK-SENTINEL"):
+            resolved = server._resolve_version()  # pylint: disable=protected-access
+        self.assertEqual(resolved, distribution_version("biz-dfch-asdste100mcp"))
+        self.assertNotEqual(resolved, "FALLBACK-SENTINEL")
+
     def test_falls_back_to_package_version_on_package_not_found(self):
-        """With metadata raising PackageNotFoundError, the resolved version must be the package __version__."""
+        """With metadata raising PackageNotFoundError, the resolved version must be
+        the module's fallback value (the patched sentinel), non-empty."""
+        with mock.patch("biz.dfch.asdste100mcp.server.__version__", "FALLBACK-SENTINEL"):
+            with mock.patch(
+                "importlib.metadata.version",
+                side_effect=PackageNotFoundError("biz-dfch-asdste100mcp"),
+            ):
+                resolved = server._resolve_version()  # pylint: disable=protected-access
+        self.assertEqual(resolved, "FALLBACK-SENTINEL")
+        self.assertTrue(resolved)
+
+    def test_non_package_not_found_exceptions_propagate(self):
+        """Only PackageNotFoundError falls back; any other exception propagates."""
         with mock.patch(
             "importlib.metadata.version",
-            side_effect=PackageNotFoundError("biz-dfch-asdste100mcp"),
+            side_effect=RuntimeError("metadata backend failure"),
         ):
-            resolved = server._resolve_version()  # pylint: disable=protected-access
-        self.assertEqual(resolved, __version__)
-        self.assertTrue(resolved)
+            with self.assertRaises(RuntimeError):
+                server._resolve_version()  # pylint: disable=protected-access
 
     def test_server_constructs_with_fallback_version(self):
         """The module-level MCPServer must construct without crashing on the fallback path."""

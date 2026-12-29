@@ -69,11 +69,24 @@ The `MCPServer` from `mcp.server` takes an `Implementation` (name + version) tha
 
 ### Current Status
 
-**As of 2026-12-29**: Phase 110 (verification) complete — ruff format/check green; unittest suite green (303 tests) on Python 3.11, 3.12, 3.13, and 3.14; clean-install smoke test passed against a fresh Python 3.12 venv with the local working-tree distribution (`serverInfo.version` = `3.2.0`, non-empty, equals the installed version); the Task 100.110 pin confirmed non-vacuous (fails when the version is forced empty). Feature ready for review; status set to `review`.
+**As of 2026-12-29**: Phase 110 (verification) complete — ruff format/check green; unittest suite green (303 tests) on Python 3.11, 3.12, 3.13, and 3.14; clean-install smoke test passed against a fresh Python 3.12 venv with the local working-tree distribution (`serverInfo.version` = `3.2.0`, non-empty, equals the installed version); the Task 100.110 pin confirmed non-vacuous (fails when the version is forced empty). Feature ready for review; status set to `review`. Post-review follow-up complete (2026-12-29): CHANGELOG.md gained the `### Fixed` entry under `[Unreleased]` (issue #23), and `tests/test_server.py` was hardened per the review — metadata-precedence test with a distinct sentinel (verified non-vacuous), sentinel-based `PackageNotFoundError` fallback assertion, and a new exception-propagation test; gates re-run green on the 305-test tree — full unittest discovery OK on every supported Python (3.11.15, 3.12.13, 3.13.13, 3.14.11) and an independent in-memory non-vacuity check confirmed the precedence pin fails with `FALLBACK-SENTINEL != 3.2.0` when the metadata lookup is bypassed (no source modified); no production code changed. Status remains `review`.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29T20:33:28.000Z - Post-review follow-up: changelog entry and test hardening
+
+Addressed the in-scope gaps from the PR #24 review (verdict: no blocking implementation defects). No production code changes — `server.py` and `__init__.py` untouched.
+
+- **CHANGELOG.md**: added a `### Fixed` entry under `[Unreleased]` — the MCP `initialize` response now reports the installed `biz-dfch-asdste100mcp` distribution version in `serverInfo.version` instead of an empty value (issue #23), with the `__version__` fallback applying only when distribution metadata is unavailable. No new release section; released versions unchanged.
+- **tests/test_server.py** (303 → 305 tests):
+  - New `test_metadata_precedence_over_fallback_sentinel` (non-vacuous metadata precedence): patches `server.__version__` to the distinct sentinel `FALLBACK-SENTINEL`, leaves `importlib.metadata.version` live, and asserts `_resolve_version()` returns the live installed distribution version, not the sentinel. Verified non-vacuous: temporarily mutating `_resolve_version` to return `__version__` unconditionally made the test fail; source restored via `git checkout` and re-verified green.
+  - Updated `test_falls_back_to_package_version_on_package_not_found`: now also patches `server.__version__` to `FALLBACK-SENTINEL` while `importlib.metadata.version` raises `PackageNotFoundError`, and asserts the resolved value equals the sentinel and is non-empty. The `PackageNotFoundError`-only fallback contract is unchanged.
+  - New `test_non_package_not_found_exceptions_propagate`: patches `importlib.metadata.version` to raise `RuntimeError` and asserts the exception propagates from `_resolve_version()` instead of being replaced by the fallback (Design Notes contract).
+  - Preserved: the initialize handshake pin with its live-metadata comparison (REQ-003) and the fallback construction test.
+- **Gates** (default Python 3.14): `ruff format --check` → 112 files already formatted; `ruff check` → All checks passed; focused `tests.test_server` → 6 tests OK; full unittest suite → `Ran 305 tests in 52.312s — OK`.
+- **Independent orchestrator re-run** (same 305-test tree): `ruff format --check` → 112 files already formatted; `ruff check` → All checks passed; full unittest discovery green on every supported Python — 3.11.15, 3.12.13, 3.13.13, and 3.14.11, each `Ran 305 tests — OK`; independent non-vacuity check replaced `server._resolve_version` in memory with an unconditional fallback return and confirmed `test_metadata_precedence_over_fallback_sentinel` fails with `FALLBACK-SENTINEL != 3.2.0`, as required — no source file modified.
 
 #### 2026-12-29T11:14:00.000Z - Phase 110 verification complete
 
