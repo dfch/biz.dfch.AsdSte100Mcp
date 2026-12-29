@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-29T07:27:33.279+01:00'
 id: feat-23-empty-version-response
-status: review
+status: done
 type: feat
-updated: '2026-12-29T12:14:00+01:00'
+updated: '2026-12-29T22:01:58.000+01:00'
 version: 1.0.0
 ---
 
@@ -24,9 +24,9 @@ The MCP `initialize` result currently reports an empty `serverInfo.version` — 
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: A stdio client's `initialize` call returns a non-empty `serverInfo.version` equal to the installed distribution version.
-- [ ] ACC-002: With distribution metadata unavailable, the `__version__` fallback is used (no crash, no empty string).
-- [ ] ACC-003: A test pinning the initialize response's version field passes on all supported Python versions (3.11, 3.12, 3.13, 3.14).
+- [x] ACC-001: A stdio client's `initialize` call returns a non-empty `serverInfo.version` equal to the installed distribution version.
+- [x] ACC-002: With distribution metadata unavailable, the `__version__` fallback is used (no crash, no empty string).
+- [x] ACC-003: A test pinning the initialize response's version field passes on all supported Python versions (3.11, 3.12, 3.13, 3.14).
 
 ### Scope
 
@@ -69,11 +69,23 @@ The `MCPServer` from `mcp.server` takes an `Implementation` (name + version) tha
 
 ### Current Status
 
-**As of 2026-12-29**: Phase 110 (verification) complete — ruff format/check green; unittest suite green (303 tests) on Python 3.11, 3.12, 3.13, and 3.14; clean-install smoke test passed against a fresh Python 3.12 venv with the local working-tree distribution (`serverInfo.version` = `3.2.0`, non-empty, equals the installed version); the Task 100.110 pin confirmed non-vacuous (fails when the version is forced empty). Feature ready for review; status set to `review`. Post-review follow-up complete (2026-12-29): CHANGELOG.md gained the `### Fixed` entry under `[Unreleased]` (issue #23), and `tests/test_server.py` was hardened per the review — metadata-precedence test with a distinct sentinel (verified non-vacuous), sentinel-based `PackageNotFoundError` fallback assertion, and a new exception-propagation test; gates re-run green on the 305-test tree — full unittest discovery OK on every supported Python (3.11.15, 3.12.13, 3.13.13, 3.14.11) and an independent in-memory non-vacuity check confirmed the precedence pin fails with `FALLBACK-SENTINEL != 3.2.0` when the metadata lookup is bypassed (no source modified); no production code changed. Status remains `review`.
+**As of 2026-12-29**: Phase 110 (verification) complete — ruff format/check green; unittest suite green (303 tests) on Python 3.11, 3.12, 3.13, and 3.14; clean-install smoke test passed against a fresh Python 3.12 venv with the local working-tree distribution (`serverInfo.version` = `3.2.0`, non-empty, equals the installed version); the Task 100.110 pin confirmed non-vacuous (fails when the version is forced empty). Feature ready for review; status set to `review`. Post-review follow-up complete (2026-12-29): CHANGELOG.md gained the `### Fixed` entry under `[Unreleased]` (issue #23), and `tests/test_server.py` was hardened per the review — metadata-precedence test with a distinct sentinel (verified non-vacuous), sentinel-based `PackageNotFoundError` fallback assertion, and a new exception-propagation test; gates re-run green on the 305-test tree — full unittest discovery OK on every supported Python (3.11.15, 3.12.13, 3.13.13, 3.14.11) and an independent in-memory non-vacuity check confirmed the precedence pin fails with `FALLBACK-SENTINEL != 3.2.0` when the metadata lookup is bypassed (no source modified); no production code changed. **Feature is Done:** PR #24 merged into dev at 2026-12-29T20:51:49Z (merge commit `66986796fc93b4275140c54da26a46f50fe885c7`); issue #23 closed automatically at 2026-12-29T20:51:50Z; ACC-001, ACC-002, and ACC-003 were verified before merge and independently reviewed; the review verdict was approve with no blocking defects; and the in-scope review follow-ups landed before merge. Status is `done`.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-29T21:01:58.000Z - Feature closeout
+
+Closed feat-23-empty-version-response and set its status to `done`.
+
+- PR #24 merged into dev at 2026-12-29T20:51:49Z.
+- Merge commit: `66986796fc93b4275140c54da26a46f50fe885c7`.
+- Issue #23 closed automatically at 2026-12-29T20:51:50Z.
+- Final implementation head: `d2407976ed6ee3d6bb3cf70d8067358920bdeb33`.
+- Review verdict: approve; no blocking defects.
+- Post-review follow-up commit `d240797` added the changelog entry and test hardening before merge.
+- Feature closed and status set to `done`.
 
 #### 2026-12-29T20:33:28.000Z - Post-review follow-up: changelog entry and test hardening
 
@@ -159,6 +171,7 @@ Resolve `serverInfo.version` from `importlib.metadata.version("biz-dfch-asdste10
 
 ### Related PRs / Commits
 
+- [PR #24](https://github.com/dfch/biz.dfch.AsdSte100Mcp/pull/24): implementation PR, merged into dev with merge commit `6698679`.
 - [Issue #23](https://github.com/dfch/biz.dfch.AsdSte100Mcp/issues/23): tracking issue for this feature.
 
 ### More Information
