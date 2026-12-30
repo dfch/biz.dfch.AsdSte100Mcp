@@ -32,12 +32,12 @@ Write for that tired reader. Every sentence must survive one read.
 
 This skill is self-sufficient: apply it directly, in the current
 conversation, with direct MCP tool calls. It does not require a separate
-agent or subagent. An optional companion subagent
-(`ste100-rewrite` — see the sibling `agent/ste100-rewrite.md`) exists only for
-users who want strict-mode rewrites delegated to an isolated, read-only
-execution context through the task or subagent tool. Nothing in this skill
-depends on that subagent being installed. To get a conformance verdict on a text
-without a rewrite, use the companion `ste100-review` skill.
+agent or subagent. An optional companion subagent (`ste100-rewrite` — see
+the sibling `agent/ste100-rewrite.md`) exists only for users who want
+strict-mode rewrites delegated to an isolated, read-only execution context
+through the task or subagent tool. Nothing in this skill depends on that
+subagent being installed. To get a conformance verdict on a text without a
+rewrite, use the companion `ste100-review` skill.
 
 ## Your Task
 
@@ -75,7 +75,7 @@ reference data reliably cite non-existent or mis-scoped codes).
 | Mode | When to use | What you apply | Tool calls | Output detail |
 |---|---|---|---|---|
 | **Pragmatic** (default) | User says "rewrite", "de-slop", "make readable" | Structural rules only. Domain words like `idempotent` or `webhook` are allowed as technical nouns (R1.5). Report cites rule concepts descriptively, never by ID — avoids hallucination risk when you are not using MCP validation. | None | Rewritten text + brief change notes |
-| **Strict** | User names "ASD-STE100", "compliance", or gives a review of the text as input | Structural rules + full vocabulary discipline. All 53 numbered rules (`type_ == "rule"`) applied. Every violation cited with its authoritative rule ID from the cached MCP data. Rejected words replaced by approved alternatives found through `word_find_many()`/`word_find()` tool calls. | `rules_overview(type_="rule", brief=False)` at start; `word_find_many()`, `word_find()`, and `word_fuzzy()` for every candidate in inputs under ~100 words, for flagged words in longer inputs, and always for every word named in a review finding (see Step 2b) | Rewrite + detailed compliance report (changes table, violations by rule ID, unresolved issues) |
+| **Strict** | User names "ASD-STE100", "compliance", or gives a review of the text as input | Structural rules + full vocabulary discipline. All 53 numbered rules (`type_ == "rule"`) applied. Every violation cited with its authoritative rule ID from the cached MCP data. Rejected words replaced by approved alternatives found through `word_find_many()`/`word_find()` tool calls. | `rules_overview(type_="rule", brief=False)` at start; `word_find_many()` and `word_find()` for every candidate in inputs under ~100 words, for flagged words in longer inputs, and always for every word named in a review finding (see Step 2b); `word_fuzzy()` for unresolved words | Rewrite + detailed compliance report (changes table, violations by rule ID, unresolved issues) |
 
 When in doubt, use pragmatic mode. Fall back to strict when authoritative
 citations matter (compliance reports, certification preparation). For a
@@ -489,9 +489,10 @@ them.
    technical-verb entry have the same meaning, and the dictionary entry gives
    an approved alternative, the technical entry does not justify the use
    (R1.12 rule data: prefer the approved dictionary word). The use is
-   rejected (R1.1), and the dictionary alternative is the fix. A
-   technical-word entry with `status == "rejected"` is an informational
-   note, not a violation.
+   rejected (R1.1), and the dictionary alternative is the fix. Judge the
+   meaning of a rejected entry from its alternatives and their examples (a
+   rejected entry often has no meanings of its own). A technical-word entry
+   with `status == "rejected"` is an informational note, not a violation.
 7. **Approved form (R1.4).** When the text uses an inflected form, that form
    must be the headword or one of the `spellings` of the matched entry.
 8. **Record violations.** Record `{word: w, position, rule,
@@ -626,11 +627,12 @@ incomplete validation in "Unresolved Issues."
 **Empty vocabulary result that is genuinely unresolved:** when the lookup
 returns empty AND the word is not covered by the slop table, a known POS
 ruling, or a technical-word justification per Step 2b (R1.5/R1.6/R1.8 for
-nouns, R1.12 for verbs; a word with no entry only as a technical noun,
-R1.5), and `word_fuzzy()` also returns nothing useful: flag the word for
-human review. Do not guess or invent an alternative — that would violate R1.1 and
-R9.1 (do not fabricate STE entries or word-for-word patches where none
-exist).
+nouns, R1.12 for verbs; a word with no entry is justified only when it is
+a technical noun (R1.5) or a technical verb (R1.12) under the Step 2b item
+9 conditions), and `word_fuzzy()` also returns nothing useful: flag the
+word for human review. Do not guess or invent an alternative — that would
+violate R1.1 and R9.1 (do not fabricate STE entries or word-for-word
+patches where none exist).
 
 ### Self-Check Before You Deliver — Mandatory
 

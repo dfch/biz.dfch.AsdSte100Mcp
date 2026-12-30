@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: review
 type: feat
-updated: '2026-12-30T06:33:12.623+01:00'
+updated: '2026-12-30T07:39:44.523+01:00'
 version: 1.0.0
 ---
 
@@ -189,7 +189,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 ### Current Status
 
-**As of 2026-12-30**: Phases 100 (reviewer skill, d41ab5d), 110 (reviewer subagent, 4352818), 120 (commands, ebad5c5), 130 (ste100-rewrite alignment, 9c2a8b1), 140 (bundle and test pin check, eeb190a), and 150 (docs and walkthrough fixtures, 121fbe9) are committed. The ACC-009 correction (hardened review-input re-check in the `ste100-rewrite` skill and agent, regenerated bundle, re-run of the review-input walkthrough) is committed (dcb0f05). Implementation is complete: ACC-001 to ACC-007 and ACC-009 to ACC-011 are met. The branch is pushed as PR #28 into `dev` (Task 160.100 open until CI is green on all four legs). The `feat-reviewer` pass is done and all its findings (G1, G2, D1-D4, S1, I1-I4) are applied (Task 160.110; not yet committed). ACC-008 stays open until the PR CI, the merge, and the closeout. Next: commit the review fixes, CI green, merge, closeout (Phase 160).
+**As of 2026-12-30**: Phases 100 (reviewer skill, d41ab5d), 110 (reviewer subagent, 4352818), 120 (commands, ebad5c5), 130 (ste100-rewrite alignment, 9c2a8b1), 140 (bundle and test pin check, eeb190a), and 150 (docs and walkthrough fixtures, 121fbe9) are committed. The ACC-009 correction (hardened review-input re-check in the `ste100-rewrite` skill and agent, regenerated bundle, re-run of the review-input walkthrough) is committed (dcb0f05). Implementation is complete: ACC-001 to ACC-007 and ACC-009 to ACC-011 are met. The branch is pushed as PR #28 into `dev` (Task 160.100 open until CI is green on all four legs). The `feat-reviewer` pass is done and all its findings (G1, G2, D1-D4, S1, I1-I4) are applied and committed (Task 160.110, 3aee4e8). The second review pass findings (D1, D2, S1, I1, I2) are applied (not yet committed). ACC-008 stays open until the PR CI, the merge, and the closeout. Next: commit the second-review fixes, push to PR #28, CI green, merge, closeout (Phase 160).
 
 ### Blockers
 
@@ -198,6 +198,18 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-30 07:38:09.273+01:00 - Second review findings applied (Task 160.110)
+
+All findings of the second review pass were approved by the user and applied. Fixtures and versions unchanged.
+
+- D1: rewrite skill and agent "Error Handling": a word with no entry is justified only when it is a technical noun (R1.5) or a technical verb (R1.12) under the Step 2b item 9 conditions (was: only as a technical noun, R1.5).
+- D2: the Decisions Made entry of 06:33 states that it supersedes the `delete` -> R1.12 verdict in `tests/fixtures/ste100-review/review-walkthrough.md`; the ACC-002 "meaning matches" evidence predates it; the fixture stays unchanged as a dated record.
+- S1: plan bookkeeping: Current Status, the gate results in the 06:33 Updates entry, and 3aee4e8 in Related PRs / Commits.
+- I1: the D3 "prefer the approved dictionary word" rule (review skill, rewrite skill and agent Step 2b) adds the same sentence in all three: judge the meaning of a rejected entry from its alternatives and their examples (a rejected entry often has no meanings of its own).
+- I2: rewrite skill "Two Modes" Strict row: `word_fuzzy()` only for unresolved words; the intro paragraph is re-wrapped to below 80 characters a line.
+
+Bundle regenerated (8 files, stable over two runs). Gates: ruff format: 122 files already formatted; ruff check: all checks passed; unittest 305 OK on Python 3.14.
 
 #### 2026-12-30 06:33:12.623+01:00 - Review findings applied (Task 160.110)
 
@@ -215,7 +227,7 @@ All findings of the `feat-reviewer` pass were approved by the user and applied a
 - I3: "the task or subagent tool" in the review command, the rewrite skill, and both agents.
 - I4: review skill summary "Words" counts word-table rows (also rejected function-word rows; batch-confirmed function words not counted).
 
-Bundle regenerated (8 files, stable over two runs). Gates: see the orchestrator report.
+Bundle regenerated (8 files, stable over two runs). Gates: ruff format: 122 files already formatted; ruff check: all checks passed; unittest 305 OK on Python 3.14; bundle 8 files, stable.
 
 #### 2026-12-30 01:10:00.233+01:00 - ACC walk before the PR: ACC-001, ACC-003, ACC-005, ACC-006 met
 
@@ -293,7 +305,7 @@ Plan created from issue #26 on branch `feat-26-ste100-reviewer` (worktree). Refi
 
 #### 2026-12-30 06:33:12.623+01:00 - Prefer the approved dictionary word over a same-meaning technical entry (user decision)
 
-When a rejected dictionary entry and an approved technical-noun or technical-verb entry have the same meaning and the dictionary entry gives an approved alternative, the technical entry does not justify the use (R1.12 rule data: if an approved dictionary verb gives the same information, use it). The use is rejected (R1.1) and the dictionary alternative is the fix. Applied in the review skill (precedence by meaning) and in Step 2b of the rewrite skill and agent; no vocabulary-specific example words are named (ACC-011).
+When a rejected dictionary entry and an approved technical-noun or technical-verb entry have the same meaning and the dictionary entry gives an approved alternative, the technical entry does not justify the use (R1.12 rule data: if an approved dictionary verb gives the same information, use it). The use is rejected (R1.1) and the dictionary alternative is the fix. Applied in the review skill (precedence by meaning) and in Step 2b of the rewrite skill and agent; no vocabulary-specific example words are named (ACC-011). This decision supersedes the `delete` -> R1.12 verdict recorded in `tests/fixtures/ste100-review/review-walkthrough.md`; the ACC-002 "meaning matches" evidence predates it; the fixture stays unchanged as a dated record.
 
 #### 2026-12-30 00:33:44.889+01:00 - Walkthroughs driven through `session.command` on a private OpenCode server
 
@@ -347,6 +359,7 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - 121fbe9: Phase 150, docs and walkthrough fixtures.
 - dcb0f05: ACC-009 correction, hardened review-input re-check.
 - 65169a4: feat status set to `review`.
+- 3aee4e8: review findings addressed (first review).
 - PR #28: `feat-26-ste100-reviewer` into `dev`.
 - Issue #27: `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect (found in Phase 150).
 

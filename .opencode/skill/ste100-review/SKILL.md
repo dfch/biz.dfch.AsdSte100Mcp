@@ -151,7 +151,9 @@ it as an informational note in the word table.
   technical-verb entry have the same meaning, and the dictionary entry gives
   an approved alternative, the technical entry does not justify the use. The
   R1.12 rule data says: prefer the approved dictionary word. The use is
-  rejected (R1.1), and the dictionary alternative is the fix.
+  rejected (R1.1), and the dictionary alternative is the fix. Judge the
+  meaning of a rejected entry from its alternatives and their examples (a
+  rejected entry often has no meanings of its own).
 - A technical-word entry with `status == "rejected"` gives an informational
   note, not a rule verdict.
 

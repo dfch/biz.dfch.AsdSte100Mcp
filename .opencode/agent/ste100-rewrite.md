@@ -127,7 +127,9 @@ Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
    technical-verb entry have the same meaning, and the dictionary entry gives
    an approved alternative, the technical entry does not justify the use
    (R1.12 rule data: prefer the approved dictionary word); the use is
-   rejected (R1.1), and the dictionary alternative is the fix. A rejected
+   rejected (R1.1), and the dictionary alternative is the fix. Judge the
+   meaning of a rejected entry from its alternatives and their examples (a
+   rejected entry often has no meanings of its own). A rejected
    technical-word entry is an informational note.
 7. An inflected form must be the headword or one of the `spellings` of the
    matched entry (R1.4).
@@ -274,8 +276,10 @@ accumulated and mark the output as using incomplete validation in
 **Genuinely unresolved word:** when the lookup returns empty, the word is
 not covered by the slop table, a known part-of-speech ruling, or a
 technical-word justification per Step 2b (R1.5/R1.6/R1.8 for nouns, R1.12
-for verbs; a word with no entry only as a technical noun, R1.5), and
-`word_fuzzy()` also returns nothing useful: flag the word for human review.
+for verbs; a word with no entry is justified only when it is a technical
+noun (R1.5) or a technical verb (R1.12) under the Step 2b item 9
+conditions), and `word_fuzzy()` also returns nothing useful: flag the word
+for human review.
 Do not guess or invent an alternative — that violates R1.1 and R9.1 (do not
 fabricate STE entries).
 
