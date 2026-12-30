@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
-status: planning
+status: review
 type: feat
-updated: '2026-12-30T01:06:02.900+01:00'
+updated: '2026-12-30T01:11:07.290+01:00'
 version: 1.0.0
 ---
 
@@ -65,12 +65,12 @@ This feature adds an **ASD-STE100 Reviewer** (skill + read-only subagent + comma
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: for REQ-001 -- `.opencode/skill/ste100-review/SKILL.md` exists with `metadata.version` 1.0.0; its `description` routes these phrases to `ste100-review`: review, check, audit, "does this conform", "is this STE"; and leaves these with `ste100-rewrite`: rewrite, de-slop, make readable. The checklist is recorded in `tests/fixtures/ste100-review/trigger-checklist.md`.
+- [x] ACC-001: for REQ-001 -- `.opencode/skill/ste100-review/SKILL.md` exists with `metadata.version` 1.0.0; its `description` routes these phrases to `ste100-review`: review, check, audit, "does this conform", "is this STE"; and leaves these with `ste100-rewrite`: rewrite, de-slop, make readable. The checklist is recorded in `tests/fixtures/ste100-review/trigger-checklist.md`.
 - [x] ACC-002: for REQ-002/REQ-003 -- a recorded review walkthrough under `tests/fixtures/ste100-review/` records the server configuration (loaded vocabulary files, `ASDSTE100_MCP_*` flags, `asdste100://version` output) and runs over a fixed sample text that contains at least: an approved verb in an inflected form, a multi-word headword, a word whose dictionary verb is rejected while its noun is approved (used as a verb), a rejected dictionary word that also has an approved technical-word entry in another meaning, a technical noun with no entry, a word inside a code block, a sentence over 20 words, a passive, and a semicolon. The configuration loads enough vocabulary to provide these cases. The walkthrough shows: the inflected verb permitted via `spellings` (R1.4); the multi-word headword matched as a phrase; the rejected words rejected with their `source`; the technical-word entry used only when the meaning matches; one rule-matrix row per entry `rules_overview(type_="rule")` returns; no `*.0` verdict; the recommendations section matches `rules_overview(type_="recommendation")` without the introduction entry; every ID cited in a rule verdict or rule finding is in the `type_ == "rule"` set.
-- [ ] ACC-003: for REQ-004 -- `.opencode/agent/ste100-review.md` exists with `mode: subagent`, `edit: deny`, `bash: deny`, references the skill instead of duplicating it, states the skill-unavailable behavior, and requires the full report verbatim.
+- [x] ACC-003: for REQ-004 -- `.opencode/agent/ste100-review.md` exists with `mode: subagent`, `edit: deny`, `bash: deny`, references the skill instead of duplicating it, states the skill-unavailable behavior, and requires the full report verbatim.
 - [x] ACC-004: for REQ-005/REQ-006 -- a recorded walkthrough under `tests/fixtures/ste100-review/` shows: `/ste100-review` and `/ste100-rewrite` with inline text and with a file path; `/ste100-review` delegating to the subagent, and its skill fallback when the subagent is not installed; the save-to-file offer made by the main session; `/ste100-rewrite` strict by default, `--pragmatic`, `--review-input`, the error for `--pragmatic --review-input`, and the diff before a confirmed write-back.
-- [ ] ACC-005: for REQ-007 -- the CHECK mode points to the reviewer and keeps the fallback; the skill is at 1.2.0; Step 2b in the rewrite skill and agent follows the REQ-002 lookup rules; each listed "audit" wording, citation, and cross-reference fix is present; the rewrite skill's `description` contains none of the ACC-001 review phrases (the mode-selection table inside the skill may still name ASD-STE100).
-- [ ] ACC-006: for REQ-008 -- the bundle carries 8 files; every commit that changes `.opencode/` carries the regenerated bundle and the matching test docstrings and path list; the pre-commit hook, the CI parity step, and the test suite are green; `git ls-files .opencode/` lists exactly the 8 bundled files.
+- [x] ACC-005: for REQ-007 -- the CHECK mode points to the reviewer and keeps the fallback; the skill is at 1.2.0; Step 2b in the rewrite skill and agent follows the REQ-002 lookup rules; each listed "audit" wording, citation, and cross-reference fix is present; the rewrite skill's `description` contains none of the ACC-001 review phrases (the mode-selection table inside the skill may still name ASD-STE100).
+- [x] ACC-006: for REQ-008 -- the bundle carries 8 files; every commit that changes `.opencode/` carries the regenerated bundle and the matching test docstrings and path list; the pre-commit hook, the CI parity step, and the test suite are green; `git ls-files .opencode/` lists exactly the 8 bundled files.
 - [x] ACC-007: for REQ-009 -- README (both paragraphs), AGENTS.md (count and content bullet), and CHANGELOG `[Unreleased]` (`Added` + `Changed`) reflect the eight-file bundle.
 - [ ] ACC-008: for REQ-010 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #26 closed after the merge.
 - [x] ACC-009: for REQ-011 -- a recorded walkthrough under `tests/fixtures/ste100-review/` feeds the ACC-002 review into `/ste100-rewrite --review-input` and shows one disposition row per finding ID. A finding added by hand that flags the word inside the code block is kept-with-reason (untouchables). A finding whose quoted span was edited out of the text is not reproducible. An unresolved word is deferred to human. A `G-` finding passes the recommendation check. A free-form review gets one row per finding with a rewrite-assigned ID and the quoted finding text. The `ste100-rewrite` agent's review-input section is verified by reading it.
@@ -189,7 +189,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 ### Current Status
 
-**As of 2026-12-30**: Phases 100 (reviewer skill, d41ab5d), 110 (reviewer subagent, 4352818), 120 (commands, ebad5c5), 130 (ste100-rewrite alignment, 9c2a8b1), 140 (bundle and test pin check, eeb190a), and 150 (docs and walkthrough fixtures, 121fbe9) are committed. The ACC-009 correction (hardened review-input re-check in the `ste100-rewrite` skill and agent, regenerated bundle, re-run of the review-input walkthrough) is implemented and not committed yet. ACC-002, ACC-004, ACC-007, ACC-009, ACC-010, and ACC-011 are met. Next: commit the correction, then Phase 160.
+**As of 2026-12-30**: Phases 100 (reviewer skill, d41ab5d), 110 (reviewer subagent, 4352818), 120 (commands, ebad5c5), 130 (ste100-rewrite alignment, 9c2a8b1), 140 (bundle and test pin check, eeb190a), and 150 (docs and walkthrough fixtures, 121fbe9) are committed. The ACC-009 correction (hardened review-input re-check in the `ste100-rewrite` skill and agent, regenerated bundle, re-run of the review-input walkthrough) is committed (dcb0f05). Implementation is complete: ACC-001 to ACC-007 and ACC-009 to ACC-011 are met. ACC-008 stays open until the PR CI, the `feat-reviewer` pass, the merge, and the closeout. Next: PR into `dev` and review (Phase 160).
 
 ### Blockers
 
@@ -198,6 +198,17 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-30 01:10:00.233+01:00 - ACC walk before the PR: ACC-001, ACC-003, ACC-005, ACC-006 met
+
+No harness change. Verified the four open ACCs against the files at dcb0f05 and ticked them:
+
+- ACC-001: `.opencode/skill/ste100-review/SKILL.md` exists, `metadata.version` 1.0.0; its `description` names review, check, audit, "does this conform to STE100?", "is this STE?" and sends "rewrite, de-slop, or make text readable" to `ste100-rewrite`. `tests/fixtures/ste100-review/trigger-checklist.md` records 8 of 8 PASS; its "Known overlap" note ("self-check") is resolved (the rewrite description now says "a mandatory final pass over the draft").
+- ACC-003: `.opencode/agent/ste100-review.md` has `mode: subagent`, `permission.edit: deny`, `permission.bash: deny`; it references the skill ("The method is in the skill ... This file does not repeat them"; only the tool sequence table); Phase 0 step 3 states the skill-unavailable behavior (state it and stop, no improvised method); Phase 3 requires the "full report verbatim", never a summary.
+- ACC-005: `.opencode/skill/ste100-rewrite/SKILL.md` `metadata.version` 1.2.0; CHECK mode uses `ste100-review` with the fallback "If `ste100-review` is not available, list violations as before"; Step 2b in skill and agent has phrases first, base form + `spellings` (R1.4), `word_find_many` in batches of 25, dictionary vs technical word by `source`/`type_`, precedence by meaning with categories from `rules_examples`, no-entry words; the ~100-word limit is kept and words named in review findings are always looked up; citations R1.5/R1.6/R1.8 + R1.12 in both; `word_find_many` in both tool lists; references point to `agent/ste100-rewrite.md`; the agent `description` says "batch rewrite" and points to the ste100-review subagent. Empty greps: `sed -n '1,20p' .opencode/skill/ste100-rewrite/SKILL.md | grep -niE 'review|check|audit|conform|is this STE'`, `grep -n 'ste100-agent.md'`, `grep -n 'R1.5/R1.8'`, and `grep -ni audit` over both rewrite files.
+- ACC-006: the bundle carries 8 files, identical to `git ls-files .opencode/` (8 paths); `tests/test_harness_bundle.py` pins "exactly 8 harness files" (module and `test_file_count_pin` docstrings, path list). `git log --oneline --name-only 8f76f2f..HEAD`: every commit that changes `.opencode/` (d41ab5d, 4352818, ebad5c5, 9c2a8b1, dcb0f05) also changes `harness_bundle.json`; the file-adding commits (d41ab5d, 4352818, ebad5c5) also change the test pin; 9c2a8b1 and dcb0f05 add no file. Regeneration wrote 8 files with no diff; `pre-commit run asdste100-harness-bundle --all-files` Passed (the CI parity step runs the same regeneration in the PR CI, ACC-008).
+
+Gates: ruff format/check green, `tests.test_harness_bundle` 22 tests OK, full unittest 305 OK (default Python 3.14).
 
 #### 2026-12-30 01:05:42.246+01:00 - ACC-009 correction: review-input re-check hardened and re-run
 
@@ -312,6 +323,7 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - 9c2a8b1: Phase 130, ste100-rewrite alignment.
 - eeb190a: Phase 140, bundle and test pin check.
 - 121fbe9: Phase 150, docs and walkthrough fixtures.
+- dcb0f05: ACC-009 correction, hardened review-input re-check.
 - Issue #27: `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect (found in Phase 150).
 
 ### More Information
