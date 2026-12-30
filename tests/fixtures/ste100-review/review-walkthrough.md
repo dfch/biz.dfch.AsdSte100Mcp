@@ -106,7 +106,7 @@ flags in effect: `ASDSTE100_MCP_USE_ASDSTE100_TECHNICAL_WORDS=true`; all other s
 their defaults (`use_asdste100_vocab=true`, `use_asdste100_rules=true`, no vocabulary or rules
 files).
 
-**Environment-name finding (pre-existing, outside this feature's scope).** The README,
+**Environment-name finding (pre-existing, outside this feature's scope; GitHub issue #27).** The README,
 AGENTS.md, `server.json`, and the `settings.py` docstring document
 `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS`. The pydantic field is
 `use_asdste100_technical_words` with `env_prefix="ASDSTE100_MCP_"`, so the variable that works

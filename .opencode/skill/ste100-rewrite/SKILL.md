@@ -673,33 +673,44 @@ because a finding says so. Re-check each finding first.
    rule, `G-NNN` recommendation), rule or recommendation ID, quoted span,
    location, reason, and fix or alternatives. A **free-form review** without
    finding IDs is accepted best-effort: give each finding your own ID in the
-   same format, numbered from 001, and quote the finding text in the
-   disposition table.
-3. **Re-check each finding** against the current text and the MCP data:
-   - **Anchor.** Find the quoted span in the current text. The location is a
-     hint only, because you can segment sentences differently. When the
-     span is not in the text, the finding is **not reproducible**.
-   - **ID check.** The rule ID of a `W-` or `R-` finding must be in the rule
+   same format, numbered from 001 for each prefix (`W-001`, `R-001`,
+   `G-001`), and quote the finding text in the disposition table. The
+   quoted span of a free-form finding is the text that the finding names.
+   **Every claim in a review is a finding**, also a claim that a use is
+   correct (for example "X is a technical verb" or "X is approved"). Re-check
+   it like every other finding. A claim that fails the re-check is
+   **kept-with-reason** (the review is wrong); the normal rewrite rules then
+   apply to that text.
+3. **Re-check each finding** against the current text and the MCP data. Do
+   these steps in this sequence, for each finding:
+   1. **Anchor.** Search the current text for the finding's quoted span. If
+      it is not there, the disposition is **not reproducible** — stop; do
+      not fix, keep, or defer this finding. The location is a hint only,
+      because you can segment sentences differently.
+   2. **ID check.** The rule ID of a `W-` or `R-` finding must be in the rule
      set. The ID of a `G-` finding must be in the recommendation set. When
-     the ID is not in its set, the finding fails the re-check: it is
-     **kept-with-reason** ("ID not in the local rule set" or "ID not in the
-     local recommendation set").
-   - **Untouchables.** A finding on an untouchable (code block, identifier,
-     CLI command, file path, quoted message, product name) is
-     **kept-with-reason**.
-   - **Word findings.** Always look up the word with the Step 2b rules,
-     whatever the input length. When Step 2b confirms the finding, fix it.
-     When Step 2b finds the use permitted, the finding is
-     **kept-with-reason**. When the word stays unresolved, it is **deferred
-     to human**; give the `word_fuzzy` suggestions.
-   - **Rule and recommendation findings.** Read the rule or recommendation
-     (`rules_examples(id_=...)` when you need the full text) and examine the
-     span. When the finding is correct, fix it. When it is wrong or not
-     applicable (for example, a procedural rule on a descriptive passage),
-     it is **kept-with-reason**.
-   - **Human choices.** When the fix needs a choice that only a human can
-     make (an unclear meaning, two compliant options with a different
-     sense), the finding is **deferred to human**.
+      the ID is not in its set, the finding fails the re-check: it is
+      **kept-with-reason** ("ID not in the local rule set" or "ID not in the
+      local recommendation set").
+   3. **Untouchables.** A finding on an untouchable (code block, identifier,
+      CLI command, file path, quoted message, product name) is
+      **kept-with-reason**.
+   4. **Word findings and word claims.** Always look up the word with the
+      Step 2b rules (precedence by meaning, the usage note, the technical
+      noun or verb category), whatever the input length. When Step 2b
+      confirms the finding, fix it. When Step 2b does not confirm it (a use
+      that the finding calls wrong is permitted, or a use that a claim calls
+      correct is not), the finding is **kept-with-reason**. When the word
+      stays unresolved, it is **deferred to human**; give the `word_fuzzy`
+      suggestions.
+   5. **Rule and recommendation findings.** Read the rule or recommendation
+      (`rules_examples(id_=...)` when you need the full text) and examine
+      the span. When the finding is correct, fix it. When it is wrong or not
+      applicable (for example, a procedural rule on a descriptive passage),
+      it is **kept-with-reason**.
+   6. **Human choices.** When the fix needs a choice that only a human can
+      make (an unclear meaning, two compliant options with a different
+      sense), the finding is **deferred to human**.
 4. **Rewrite.** Do the usual pipeline (Phase 2 and Phase 3). Include the
    confirmed findings in the passes. Your own scan still runs: it can find
    problems that the review did not report. Report those in the usual

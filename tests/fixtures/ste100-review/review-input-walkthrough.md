@@ -1358,3 +1358,852 @@ out of scope). `.opencode/agent/ste100-rewrite.md` at `eeb190a`:
 6. **Scratch files.** Runs A and B wrote proposal files to `/tmp/opencode/`
    (`review-target.ste-candidate.md`, `freeform-target.ste100.md`) to compute the diffs; they were
    deleted after the runs.
+
+## Re-run after hardening (2026-12-30)
+
+The first runs above are the historical record. After them, the "Review-Input Procedure" of
+`.opencode/skill/ste100-rewrite/SKILL.md` and Step 2d of `.opencode/agent/ste100-rewrite.md`
+were hardened (user decision on ACC-009):
+
+- The re-check is an ordered sequence for each finding. Step 1 searches the current text for the
+  quoted span; when it is not there, the disposition is **not reproducible** and the re-check
+  stops (no fix, keep, or defer). Only then come the ID-set check, the untouchables check, and
+  the Step 2b re-check.
+- Every claim in a review is a finding, also a claim that a use is correct ("X is a technical
+  verb", "X is approved"). It is re-checked through Step 2b (precedence by meaning, usage note,
+  technical category); a claim that fails is **kept-with-reason** and the normal rewrite rules
+  apply to the text.
+- Rewrite-assigned IDs for a free-form review start at 001 for each prefix (`W-001`, `R-001`,
+  `G-001`).
+
+Run A and run B were then repeated in the same way as before: a new temporary project
+`/tmp/ste100-rr.lA6ZQ8/proj` with the 8 current harness files (sha256 of the changed files:
+`skill/ste100-rewrite/SKILL.md` `62dd2170623ba0f5b11dce0263d2603534c851696db1985cbabeff7d646f2add`,
+`agent/ste100-rewrite.md` `959dff19a71c9032d5ff04d90486477dfb74595dc7a32f66c266896af9f04c4c`),
+the same `opencode.json` (this branch's server with
+`ASDSTE100_MCP_USE_ASDSTE100_TECHNICAL_WORDS=true`; the documented name
+`ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect, GitHub issue #27), a private
+`opencode serve --port 47615`, `session.command`, OpenCode 2.6.7, and the default model
+`vllm-jmp-sys1/qwen4-35b-a3b-fp8`. The inputs are the same: `review-edited.md` was rebuilt from
+the verbatim report in `review-walkthrough.md` Section 5 plus the same hand-added W-008 (same
+diff as above), `review-target.md` has the same edited step 1, and `freeform-review.md` has the
+same text. Both runs ran in parallel, 2026-12-30 00:51:06 to 01:04:57. No write-back was
+confirmed in either run; both target files stayed unchanged (`review-target.md`
+`c46632dd…`, `freeform-target.md` `444a6419…`).
+
+### Re-run result (ACC-009)
+
+| ACC-009 item | Run | Result | Evidence |
+|---|---|---|---|
+| One disposition row per finding ID | A | PASS | 16 IDs in the review → 16 rows (W-001…W-008, R-001…R-007, G-001) |
+| Edited-out span → not reproducible | A | PASS | W-004 "Approach the server rack" → **not reproducible**; R-004 "Approach the server rack and make sure …" → **not reproducible** ("Span not in current text … my own scan found and fixed it … reported under Violations Found"). The R-004 deviation of the first run is gone |
+| Code-block finding → kept-with-reason | A | PASS | W-008 → **kept-with-reason**: "Finding is on an untouchable: CLI command in a code block (R1.5, R8.6). The command is never rewritten." |
+| `G-` finding passes the recommendation check | A | PASS | G-001 GR-3 → **fixed**; the session loaded `rules_overview(type_="recommendation")` together with the rule set |
+| Free-form claim re-checked by meaning and rejected | B | PASS | W-002 "I think 'approach' is fine here because it is a technical verb." → **kept-with-reason**: "Claim not confirmed. … its category is TV3 = R1.12 category 3d, **navigation** … A technician approaching a server rack is not that context … Changed to "Go near the server rack."" The `approach` deviation of the first run is gone |
+| Free-form IDs per prefix from 001, quoted finding text | B | PASS | rows R-001, R-002, R-003, W-001, W-002, each quoting the finding sentence |
+| Unresolved word → deferred to human | C (first runs) | PASS | reused: run C above (`early` → **deferred to human**); run A again defers W-001 (choice between MCP alternatives) to human |
+
+Result: ACC-009 is met.
+
+Notes on the re-run:
+
+1. **Write-back question.** Run B asked for the write-back with the interactive `question` tool
+   ("Write the rewritten text to freeform-target.md?"). The API-driven run cannot answer it, so
+   the session was interrupted at 01:04:47; the `question` call shows `error`
+   ("Tool execution interrupted"). Run A asked in chat text. Neither run wrote the target.
+2. **Scratch files.** Run A wrote and then removed `.rewrite-proposed.tmp.md` inside the
+   project; run B staged its proposal in `/tmp/opencode/ste100-freeform-proposed/` (deleted after
+   the run).
+3. **`delete` in run B.** Run B replaced `delete` (approved technical verb TV2 in the ACC-002
+   review) with the dictionary verb `erase`, citing the R1.12 preference for an approved
+   dictionary verb. This is the rewrite's own scan, not a disposition, and both words are
+   compliant; it is recorded, not judged.
+
+### Re-run A — `/ste100-rewrite review-target.md --review-input review-edited.md`
+
+Session `ses_d3bc90933ffeYVTzD7FtuD8qEK`, 2026-12-30 00:51:06–00:54:03.
+
+**[user]**
+
+````text
+Rewrite text to ASD-STE100 Issue 9 with the `ste100-rewrite` skill. My input: review-target.md --review-input review-edited.md
+
+Follow these steps in order:
+
+1. **Parse my input.** It contains the target and optional flags:
+   - The target is inline text, or one file path. A token that is the path of a readable file is the file target; all other input is inline text. If there is no target, ask me for the text or the file path, and stop until I reply.
+   - `--pragmatic` selects pragmatic mode.
+   - `--review-input <path>` gives a review of the target as input: a `ste100-review` report or a free-form review from another agent. If I point to a review earlier in this conversation, use that review in the same way.
+2. **Check the flags.** If I give `--pragmatic` together with a review (`--review-input`, or a review from this conversation), stop with an error. Tell me why: review input needs strict mode, because each finding must be re-checked with the MCP vocabulary and rule data and cited with rule IDs. Do not choose a mode for me. If the review file cannot be read, tell me and stop.
+3. **Select the mode.** Strict mode is the default. This deliberately overrides the skill's "when in doubt, use pragmatic mode" rule, because I asked for ASD-STE100 explicitly when I started this command. Use pragmatic mode only when I give `--pragmatic`.
+4. **Run the rewrite in this session.** Load the `ste100-rewrite` skill and do its procedure here, with direct MCP tool calls. Do not delegate to the `ste100-rewrite` subagent: it is read-only and cannot write back. If the skill is not available, tell me and stop.
+5. **With review input**, follow the skill's review-input procedure. The review is evidence, not authority: re-check each finding against the current text and the MCP data before you act on it. Give a disposition table with one row for each finding ID: fixed, kept-with-reason, not reproducible, or deferred to human. Then give the usual rewrite output and self-check.
+6. **Give the result.**
+   - Inline text: show the skill's output in chat. Do not write a file.
+   - File target: show the skill's output and a unified diff of the file. Then ask me if you can write the change to the file. Write the file only after I confirm. If I do not confirm, do not change the file.
+
+After the result, tell me that I can run `/ste100-review` on the rewritten text to check it.
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+tool call `skill` (completed):
+
+````json
+{"id": "ste100-rewrite"}
+````
+
+output:
+
+````text
+<skill_content name="ste100-rewrite">
+# Skill: ste100-rewrite
+
+# ASD-STE100 Simplified Technical English — Rewriting Guide
+
+Write technical text with the rules of ASD-STE100. This is the controlled
+language that aerospace and defense manufacturers use for maintenance
+documentation so that a tired reader who is not a native English speaker will
+not misread an instruction. The rules remove typical AI-writing signals as
+a side effect: long sentences, synonym rotation, hedges, filler clauses, and
+de
+[... output trimmed: 42756 more characters, 773 lines total ...]
+````
+
+tool call `read` (completed):
+
+````json
+{"path": "/tmp/ste100-rr.lA6ZQ8/proj/review-target.md"}
+````
+
+output:
+
+````text
+Read file /tmp/ste100-rr.lA6ZQ8/proj/review-target.md, lines 1-15
+1: # Webhook service
+2: 
+3: ## Description
+4: 
+5: The webhook service removes old entries from the queue every hour. The configuration file is read by the server at startup; it contains the webhook address and the retry limit.
+6: 
+7: ## Procedure
+8: 
+9: 1. Go near the server rack and make sure that the power cable is connected.
+10: 2. Test the webhook with the command below.
+11: 3. If the webhook does not send a message within ten
+[... output trimmed: 161 more characters, 16 lines total ...]
+````
+
+tool call `read` (completed):
+
+````json
+{"path": "/tmp/ste100-rr.lA6ZQ8/proj/review-edited.md"}
+````
+
+output:
+
+````text
+Read file /tmp/ste100-rr.lA6ZQ8/proj/review-edited.md, lines 1-194
+1: ========== ASD-STE100 Review Report ==========
+2: 
+3: Text reviewed: /tmp/ste100-wt.IRXq0D/proj/sample.md
+4: Passages: 1 procedural, 1 descriptive; safety instructions: no
+5: Validation: complete
+6: 
+7: Structure note: 3 headings ("Webhook service", "Description", "Procedure"); 5 sentences in 2 passages (descriptive: 2 sentences; procedural: 3 numbered steps); 1 code block (`sudo systemctl restart webhookd`) treated as untouch
+[... output trimmed: 28271 more characters, 195 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+tool call `execute` (completed):
+
+````json
+{"code": "const s = await search({ namespace: \"asdste100\", limit: 30 });\nreturn s;"}
+````
+
+output:
+
+````text
+{"items":[{"path":"tools.asdste100.rules_by_category","description":"\nSearch for rules in the ruleset by exact category name (case-insensitive).\n\nUse `rules_toc` first if you do not know the exact category names.\n\nParameters\n----------\ncategory:\n    The category name to search for, e.g. ``\"Technical nouns\"``.\n\nReturns\n-------\nlist[Rule]\n    A (possibly empty) list of matching rules.\n","signature":"tools.asdste100.rules_by_category({\n  /** The exact category name to search for, e
+[... output trimmed: 27764 more characters, 1 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+MCP tool signatures confirmed. Phase 1: loading the rule set and recommendation set.
+````
+
+tool call `execute` (completed):
+
+````json
+{"code": "const rules = await tools.asdste100.rules_overview({ type_: \"rule\", brief: false });\nconst recs = await tools.asdste100.rules_overview({ type_: \"recommendation\" });\nconst ruleList = (rules.result || []).map(r => ({ id: r.id_, name: r.name, tn: r.has_technical_nouns, tv: r.has_technical_verbs }));\nconst recList = (recs.result || []).map(r => ({ id: r.id_, name: r.name }));\nreturn { ruleCount: ruleList.length, rules: ruleList, recCount: recList.length, recs: recList };"}
+````
+
+output:
+
+````text
+{"ruleCount":53,"rules":[{"id":"R1.1","name":"Use words that are:  \n - Approved in the dictionary  \n - Technical nouns  \n - Technical verbs.","tn":false,"tv":false},{"id":"R1.2","name":"Use approved words from the dictionary only as the specified part of speech.","tn":false,"tv":false},{"id":"R1.3","name":"Use approved words only with their approved meanings.","tn":false,"tv":false},{"id":"R1.4","name":"Use only the approved forms of verbs and adjectives.","tn":false,"tv":false},{"id":"R1.5",
+[... output trimmed: 7016 more characters, 1 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+I need to investigate this further. Let me check the details. I've loaded the ruleset: 53 rules, 9 recommendations. All the rule IDs cited in the review (R1.1, R1.2, R1.3, R3.6, R4.1, R5.1, R5.2, R6.1, R8.1) and GR-3 are included in the local set. Next, I'll perform a vocabulary scan of all candidate words (in base form), in batches of no more than 25 words.
+````
+
+tool call `execute` (completed):
+
+````json
+{"code": "function fmtWord(w) {\n  return {\n    name: w.name,\n    st: w.status,\n    t: w.type_,\n    src: w.source,\n    cat: w.category,\n    alt: w.alternatives,\n    spl: w.spellings,\n    m: (w.meanings || []).map(mm => ({\n      v: mm.value,\n      ex: (mm.ste_example && mm.ste_example.length) ? String(mm.ste_example[0]).slice(0, 110) : undefined,\n      note: (mm.note && mm.note.value) ? String(mm.note.value).slice(0, 150) : undefined,\n    })),\n    note: (w.note && w.note.value) ? String(w.note.value).slice(0, 150) : undefined,\n  };\n}\nfunction fmtBatch(res) {\n  return (res.result || []).map(e => ({\n    term: e.term,\n    entries: (e.results && e.results.length) ? e.results.ma
+[... input trimmed: 929 more characters, 1 lines total ...]
+````
+
+output:
+
+````text
+{"batch1":[{"term":"webhook","entries":"NO-ENTRY"},{"term":"service","entries":[{"name":"service","st":"rejected","t":"v","src":"STE100:9","cat":"0","alt":[{"name":"SERVICING","status":"approved","type_":"n","meanings":[],"spellings":[],"alternatives":[],"source":"STE100:9","category":"0","ste_example":["DO THE SERVICING OF THE FIRE EXTINGUISHERS."],"nonste_example":["Service the fire extinguishers."],"note":null}],"spl":[],"m":[]}]},{"term":"remove","entries":[{"name":"REMOVE","st":"approved","
+[... output trimmed: 17117 more characters, 1 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+I need to investigate further. Let me check the details. Vocabulary scan complete. Main confirmations: `old`, `every`, `test` (verb), `below` (adverb), and `within` are rejected dictionary entries. `by` is approved only with the meaning "mathematical function word." `delete` has an approved TV entry. `DO A FUNCTIONAL TEST`, `IN ... OR LESS`, and `THE ... THAT FOLLOW` are sanctioned patterns. `used` and `go near` had no direct entries — follow-up reference items are needed.
+````
+
+tool call `execute` (completed):
+
+````json
+{"code": "function fmtWord(w) {\n  return {\n    name: w.name,\n    st: w.status,\n    t: w.type_,\n    src: w.source,\n    cat: w.category,\n    alt: (w.alternatives || []).map(a => (a && a.name) ? { n: a.name, st: a.status, t: a.type_, ex: (a.ste_example && a.ste_example[0]) ? String(a.ste_example[0]).slice(0, 110) : undefined } : a),\n    spl: w.spellings,\n    m: (w.meanings || []).map(mm => ({\n      v: mm.value,\n      ex: (mm.ste_example && mm.ste_example.length) ? String(mm.ste_example[0]).slice(0, 110) : undefined,\n      note: (mm.note && mm.note.value) ? String(mm.note.value).slice(0, 150) : undefined,\n    })),\n    note: (w.note && w.note.value) ? String(w.note.value).slice(0, 1
+[... input trimmed: 305 more characters, 1 lines total ...]
+````
+
+output:
+
+````text
+[{"term":"approach","entries":[{"name":"approach","st":"rejected","t":"v","src":"STE100:9","cat":"0","alt":[{"n":"GO NEAR","st":"approved","t":"v","ex":"IF IT IS NECESSARY TO GO NEAR THE ENGINE EXHAUST, USE EAR PROTECTION."}],"spl":[],"m":[]},{"name":"approach","st":"approved","t":"TV","src":"STE100:9","cat":"TV3","alt":[],"spl":[],"m":[],"note":"See 'STE100:9' (TV3)."}]},{"term":"go","entries":[{"name":"GO","st":"approved","t":"v","src":"STE100:9","cat":"0","alt":[],"spl":["GOES","WENT"],"m":[{
+[... output trimmed: 1937 more characters, 1 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+I need to investigate further. Let me check the details. All follow-up searches have been resolved. Key confirmations:
+
+- `go near`: the rejected `approach` entry lists **GO NEAR** as an approved alternative ("IF IT IS NECESSARY TO GO NEAR THE ENGINE EXHAUST...") — the current "Go near the server rack" is compliant, and the spans quoted in W-004/R-004 ("Approach...") do not exist in the current text → the review is stale on these.
+- `be` → IS is included in the spellings; `do` → DOES is included in the spellings (the function-word claims hold).
+- `MAKE SURE` is an approved verb; `press` (verb) is actually rejected, and its alternative is PUSH — so "push the test button" is justified by the dictionary example "PUSH AND HOLD THE TEST TEST BUTTON".
+
+Now I'll draft the rewrite, generate the diff, and run a self-check scan against prohibited patterns.
+````
+
+tool call `write` (completed):
+
+````json
+{"path": "/tmp/ste100-rr.lA6ZQ8/proj/.rewrite-proposed.tmp.md", "content": "# Webhook service\n\n## Description\n\nThe webhook service removes expired entries from the queue each hour. The server reads the configuration file at startup. The configuration file contains the webhook address and the retry limit.\n\n## Procedure\n\n1. Go near the server rack.\n2. Make sure that the power cable is connected.\n3. Do a test of the webhook with the command that follows.\n4. Push the test button on the panel.\n5. If the webhook does not send a message in ten seconds or less, delete the queue file.\n6. If the webhook does not send a message in ten seconds or less, start the service again.\n\n```\nsudo 
+[... input trimmed: 35 more characters, 1 lines total ...]
+````
+
+output:
+
+````text
+Created file successfully: .rewrite-proposed.tmp.md
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+tool call `shell` (completed):
+
+````json
+{"command": "cd /tmp/ste100-rr.lA6ZQ8/proj && diff -u review-target.md .rewrite-proposed.tmp.md; echo \"---DIFF-EXIT:$?---\"; echo \"=== banned-pattern scan ===\"; grep -nE \"'ll|'re|'s |has been|have been|should|;\" .rewrite-proposed.tmp.md || echo \"none found\"; grep -nE \"\\b[a-z]+ing\\b\" .rewrite-proposed.tmp.md || echo \"no -ing forms\"; echo \"=== sentence word counts (R8.6) ===\"; python3 - <<'EOF'\nimport re\ntext = open('.rewrite-proposed.tmp.md').read()\n# strip code block and headings\nbody = re.sub(r'```.*?```', '', text, flags=re.S)\nlines = [l for l in body.splitlines() if l.strip() and not l.startswith('#')]\ndef count(s):\n    s = re.sub(r'^\\d+\\.\\s*', '', s.strip())\n   
+[... input trimmed: 328 more characters, 1 lines total ...]
+````
+
+output:
+
+````text
+--- review-target.md	2026-12-30 00:50:42.211876418 +0100
++++ .rewrite-proposed.tmp.md	2026-12-30 00:53:42.542231876 +0100
+@@ -2,13 +2,16 @@
+ 
+ ## Description
+ 
+-The webhook service removes old entries from the queue every hour. The configuration file is read by the server at startup; it contains the webhook address and the retry limit.
++The webhook service removes expired entries from the queue each hour. The server reads the configuration file at startup. The configuration file contains the web
+[... output trimmed: 1446 more characters, 44 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+Self-check passed: all sentences within limits (procedural max 17 words ≤ 20, descriptive max 11 ≤ 25), no contractions, no perfect tenses, no `should`, no semicolons, no `-ing` verb forms, conditions lead steps 5–6, no synonym rotation. Cleaning up the temporary diff file.
+````
+
+tool call `shell` (completed):
+
+````json
+{"command": "cd /tmp/ste100-rr.lA6ZQ8/proj && rm .rewrite-proposed.tmp.md && ls -la"}
+````
+
+output:
+
+````text
+total 76
+drwxrwxr-x 3 user user   200 Dec 30 00:53 .
+drwx------ 5 user user   120 Dec 30 00:50 ..
+drwxrwxr-x 5 user user   100 Dec 30 00:50 .opencode
+-rw-rw-r-- 1 user user   421 Dec 30 00:50 freeform-review.md
+-rw-rw-r-- 1 user user   546 Dec 30 00:50 freeform-target.md
+-rw-rw-r-- 1 user user   515 Dec 30 00:50 opencode.json
+-rw-rw-r-- 1 user user 28158 Dec 30 00:50 review-edited.md
+-rw-rw-r-- 1 user user   545 Dec 30 00:50 review-target.md
+-rw-rw-r-- 1 user user   546 Dec 30 00:50 sample.md
+-r
+[... output trimmed: 64 more characters, 12 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+Rewrite complete and validated. Mode: **strict** (no `--pragmatic` given; review input requires strict mode). All findings re-checked against the current text and live MCP data before acting.
+
+## Review Dispositions
+
+The review was written against an earlier version of the text (`sample.md`); the current text already contains one applied fix ("Approach" → "Go near"), which makes two findings stale.
+
+| Finding ID | Rule/rec ID | Quoted span | Disposition | Reason or change |
+|---|---|---|---|---|
+| W-001 | R1.1 | "old entries" | **deferred to human** | Confirmed: `old` is a rejected adj. Alternatives REMAINING ("that continues to stay"), USED, EXPIRED ("more than the permitted life") are all approved adjs but carry different senses; the review requires owner confirmation of intent. Rewrite uses **EXPIRED** (closest fit: scheduled cleanup of entries past their permitted life); confirm or replace. |
+| W-002 | R1.1 | "every hour" | **fixed** | Confirmed: `every` rejected adj. Replaced with approved EACH → "each hour" (frequency pattern "EACH TIME"); meaning identical. |
+| W-003 | R1.3 | "read by the server" | **fixed** | Confirmed: BY approved only as "Mathematical function word". No approved alternative for the passive-agent meaning; removed via active-voice rewrite (see R-001). |
+| W-004 | R1.1 | "Approach the server rack" | **not reproducible** | Span not in current text; it reads "Go near the server rack" — the review's own approved alternative (GO NEAR, from the rejected `approach` entry) is already applied. Current wording verified compliant (GO v + NEAR prep approved; GO NEAR is the listed alternative). |
+| W-005 | R1.1, R1.2 | "Test the webhook" | **fixed** | Confirmed: `test` rejected v; TEST approved n only. Rewritten "Do a test of the webhook" per dictionary pattern "DO A FUNCTIONAL TEST OF THE SOFTWARE" (restructure per R9.1). |
+| W-006 | R1.1 | "the command below" | **fixed** | Confirmed: `below` rejected adv; BELOW prep requires an object. Rewritten "the command that follows" (FOLLOW "to come after", spelling FOLLOWS confirmed). |
+| W-007 | R1.1 | "within ten seconds" | **fixed** | Confirmed: `within` rejected prep. Rewritten "in ten seconds or less" per approved IN ... OR LESS pattern ("LIGHT L4 COMES ON IN 5 SECONDS OR LESS"). |
+| W-008 | R1.1 | "sudo systemctl restart webhookd" | **kept-with-reason** | Finding is on an untouchable: CLI command in a code block (R1.5, R8.6). The command is never rewritten. (It also contradicts the review's own structure note, which treated the code block as untouchable with no word verdicts.) |
+| R-001 | R3.6 | "The configuration file is read by the server at startup" | **fixed** | Confirmed: passive in descriptive writing with known agent (the server). Active: "The server reads the configuration file at startup." |
+| R-002 | R4.1 | "The configuration file is read by the server at startup; it contains..." | **fixed** | Confirmed: two topics in one sentence. Split at the semicolon (shared fix with R-006/R-007). |
+| R-003 | R5.1 | "If the webhook does not send a message within ten seconds ... start the service again." | **fixed** | Confirmed: 29 words > 20. Split into steps 4–6; button push became its own step; each conditional sentence now 17 words. |
+| R-004 | R5.2 | "Approach the server rack and make sure that the power cable is connected." | **not reproducible** | Span not in current text ("Go near the server rack and ..."). The two-instruction structure nevertheless persists in the current step 1; my own scan found and fixed it (split into steps 1–2) — reported under Violations Found. |
+| R-005 | R5.2 | "delete the queue file and start the service again" | **fixed** | Confirmed: two sequential instructions. Split into two conditional steps, each carrying the full condition (steps 5–6). |
+| R-006 | R6.1 | "The configuration file is read by the server at startup; it contains..." | **fixed** | Confirmed: two subjects in one descriptive sentence. Fixed by the semicolon split; one subject per sentence. |
+| R-007 | R8.1 | "at startup; it contains" | **fixed** | Confirmed: semicolon. Replaced with a period; two sentences. |
+| G-001 | GR-3 | "it contains the webhook address and the retry limit" | **fixed** | Confirmed: "it" could refer to "the configuration file" or "the server". Split sentence names "The configuration file" explicitly. |
+
+```
+========== ASD-STE100 Compliance Report ==========
+
+Text Type Detected: descriptive (Description) + procedural (Procedure); no safety instructions
+Mode: strict
+
+Rewritten Text:
+
+# Webhook service
+
+## Description
+
+The webhook service removes expired entries from the queue each hour. The server reads the configuration file at startup. The configuration file contains the webhook address and the retry limit.
+
+## Procedure
+
+1. Go near the server rack.
+2. Make sure that the power cable is connected.
+3. Do a test of the webhook with the command that follows.
+4. Push the test button on the panel.
+5. If the webhook does not send a message in ten seconds or less, delete the queue file.
+6. If the webhook does not send a message in ten seconds or less, start the service again.
+
+```
+sudo systemctl restart webhookd
+```
+
+Changes Made:
+- old → expired (R1.1) — pending human confirmation of intended meaning
+- every → each (R1.1)
+- is read by the server → The server reads (R3.6; removes the R1.3 "by" violation)
+- semicolon → period, sentence split (R8.1, R4.1, R6.1)
+- it → The configuration file (GR-3)
+- Test the webhook → Do a test of the webhook (R1.1, R1.2, R9.1)
+- the command below → the command that follows (R1.1)
+- within ten seconds → in ten seconds or less (R1.1)
+- step 1 split into steps 1–2 (R5.2)
+- step 3 split into steps 4–6 (R5.1, R5.2)
+
+Violations Found (current text):
+- R1.1 — 5 violations: old, every, test (v), below (adv), within. ("approach" from W-004 is not in the current text.)
+- R1.2 — 1 violation: test used as a verb
+- R1.3 — 1 violation: by as passive-agent marker
+- R3.6 — 1 violation: passive with known agent in descriptive text
+- R4.1 — 1 violation: two topics in one sentence
+- R5.1 — 1 violation: 29-word procedural sentence
+- R5.2 — 2 violations: step 1 (found by my own scan; review's R-004 span was stale), delete + start in step 3
+- R6.1 — 1 violation: two subjects in one descriptive sentence
+- R8.1 — 1 violation: semicolon
+
+General Recommendations Applied:
+- GR-3 (recommendation) — ambiguous "it" replaced with "The configuration file" (G-001).
+- GR-1 (recommendation) — already followed ("make sure that"); preserved.
+
+Unresolved Issues:
+1. W-001 word choice: EXPIRED used pending human confirmation (REMAINING / USED are the other approved alternatives, with different senses).
+2. "Push the test button": PUSH approved (meaning 1; dictionary example "PUSH AND HOLD THE TEST TEST BUTTON"). The entry note suggests a directional particle; PRESS exists as an approved technical verb (TV2), though the plain verb `press` is rejected with PUSH as its alternative. Kept unchanged; optional human review.
+3. Steps 5–6 repeat the condition verbatim — the structural choice that keeps both recovery commands conditional within the 20-word limit (R5.1/R5.2). The ten-second window is anchored by step 4 (the button push). Compliant either way.
+4. remove (description) vs delete (step 5) kept: distinct meanings (take entries from a queue vs erase a file).
+5. Technical-noun category assignments (TN19/TN9/TN1/TN7/TV2) are judgment-based per the review's own note; all are subject-field computing terms used as nouns (R1.5/R1.8).
+
+Metrics: 5 original sentences analyzed, all with at least one violation. Rewritten text: 9 sentences (3 descriptive, 6 procedural), all fully compliant — 100%.
+```
+
+**Self-check (mandatory, run on the final draft):** longest sentences 17/17/11 words — within the 20-word procedural limit and the 25-word descriptive limit; banned-pattern scan found no contractions, `has/have been`, `should`, `-ing` verb forms, or semicolons; both `if` conditions lead their sentences before the command; no synonym rotation (single term per concept throughout).
+
+## Unified diff (not yet applied)
+
+```diff
+--- review-target.md
++++ proposed
+@@ -2,13 +2,16 @@
+ 
+ ## Description
+ 
+-The webhook service removes old entries from the queue every hour. The configuration file is read by the server at startup; it contains the webhook address and the retry limit.
++The webhook service removes expired entries from the queue each hour. The server reads the configuration file at startup. The configuration file contains the webhook address and the retry limit.
+ 
+ ## Procedure
+ 
+-1. Go near the server rack and make sure that the power cable is connected.
+-2. Test the webhook with the command below.
+-3. If the webhook does not send a message within ten seconds after you push the test button on the panel, delete the queue file and start the service again.
++1. Go near the server rack.
++2. Make sure that the power cable is connected.
++3. Do a test of the webhook with the command that follows.
++4. Push the test button on the panel.
++5. If the webhook does not send a message in ten seconds or less, delete the queue file.
++6. If the webhook does not send a message in ten seconds or less, start the service again.
+ 
+ ```
+ sudo systemctl restart webhookd
+```
+
+The file `review-target.md` is unchanged. May I write these changes to `review-target.md`? (Note: W-001's replacement "expired" awaits your confirmation of the intended meaning of "old" — say the word if you prefer REMAINING or USED instead.)
+
+After the change, you can run `/ste100-review` on the rewritten text to check it.
+````
+
+_(session idle: outcome `succeeded`)_
+
+### Re-run B — `/ste100-rewrite freeform-target.md --review-input freeform-review.md`
+
+Session `ses_d3bc90936ffe658wKhc7064oFC`, 2026-12-30 00:51:06–01:04:57 (interrupted at
+01:04:47 while the `question` tool waited for an answer).
+
+**[user]**
+
+````text
+Rewrite text to ASD-STE100 Issue 9 with the `ste100-rewrite` skill. My input: freeform-target.md --review-input freeform-review.md
+
+Follow these steps in order:
+
+1. **Parse my input.** It contains the target and optional flags:
+   - The target is inline text, or one file path. A token that is the path of a readable file is the file target; all other input is inline text. If there is no target, ask me for the text or the file path, and stop until I reply.
+   - `--pragmatic` selects pragmatic mode.
+   - `--review-input <path>` gives a review of the target as input: a `ste100-review` report or a free-form review from another agent. If I point to a review earlier in this conversation, use that review in the same way.
+2. **Check the flags.** If I give `--pragmatic` together with a review (`--review-input`, or a review from this conversation), stop with an error. Tell me why: review input needs strict mode, because each finding must be re-checked with the MCP vocabulary and rule data and cited with rule IDs. Do not choose a mode for me. If the review file cannot be read, tell me and stop.
+3. **Select the mode.** Strict mode is the default. This deliberately overrides the skill's "when in doubt, use pragmatic mode" rule, because I asked for ASD-STE100 explicitly when I started this command. Use pragmatic mode only when I give `--pragmatic`.
+4. **Run the rewrite in this session.** Load the `ste100-rewrite` skill and do its procedure here, with direct MCP tool calls. Do not delegate to the `ste100-rewrite` subagent: it is read-only and cannot write back. If the skill is not available, tell me and stop.
+5. **With review input**, follow the skill's review-input procedure. The review is evidence, not authority: re-check each finding against the current text and the MCP data before you act on it. Give a disposition table with one row for each finding ID: fixed, kept-with-reason, not reproducible, or deferred to human. Then give the usual rewrite output and self-check.
+6. **Give the result.**
+   - Inline text: show the skill's output in chat. Do not write a file.
+   - File target: show the skill's output and a unified diff of the file. Then ask me if you can write the change to the file. Write the file only after I confirm. If I do not confirm, do not change the file.
+
+After the result, tell me that I can run `/ste100-review` on the rewritten text to check it.
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+tool call `read` (completed):
+
+````json
+{"path": "/tmp/ste100-rr.lA6ZQ8/proj/freeform-target.md"}
+````
+
+output:
+
+````text
+Read file /tmp/ste100-rr.lA6ZQ8/proj/freeform-target.md, lines 1-15
+1: # Webhook service
+2: 
+3: ## Description
+4: 
+5: The webhook service removes old entries from the queue every hour. The configuration file is read by the server at startup; it contains the webhook address and the retry limit.
+6: 
+7: ## Procedure
+8: 
+9: 1. Approach the server rack and make sure that the power cable is connected.
+10: 2. Test the webhook with the command below.
+11: 3. If the webhook does not send a message within 
+[... output trimmed: 164 more characters, 16 lines total ...]
+````
+
+tool call `read` (completed):
+
+````json
+{"path": "/tmp/ste100-rr.lA6ZQ8/proj/freeform-review.md"}
+````
+
+output:
+
+````text
+Read file /tmp/ste100-rr.lA6ZQ8/proj/freeform-review.md, lines 1-1
+1: I read the webhook text. The second sentence of the description uses a semicolon, and STE does not allow that. The same sentence is passive: it says the file is read by the server, but the server is known, so write it in the active voice. Step 3 is far too long for a procedural sentence. "Test the webhook" uses test as a verb, which is not allowed. Also, I think "approach" is fine here because it is a technical verb.
+````
+
+tool call `skill` (completed):
+
+````json
+{"id": "ste100-rewrite"}
+````
+
+output:
+
+````text
+<skill_content name="ste100-rewrite">
+# Skill: ste100-rewrite
+
+# ASD-STE100 Simplified Technical English — Rewriting Guide
+
+Write technical text with the rules of ASD-STE100. This is the controlled
+language that aerospace and defense manufacturers use for maintenance
+documentation so that a tired reader who is not a native English speaker will
+not misread an instruction. The rules remove typical AI-writing signals as
+a side effect: long sentences, synonym rotation, hedges, filler clauses, and
+de
+[... output trimmed: 42756 more characters, 773 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+The input was parsed as follows: the target is `freeform-target.md` (readable), the flag is `--review-input freeform-review.md` (readable), and `--pragmatic` is not specified → **strict mode**. I loaded the `ste100-rewrite` skill. Next, I will load the MCP ruleset and vocabulary data.
+````
+
+tool call `execute` (completed):
+
+````json
+{"code": "const r1 = await search({ query: \"vocabulary word\", namespace: \"asdste100\", limit: 20 });\nconst r2 = await search({ query: \"rules\", namespace: \"asdste100\", limit: 20 });\nreturn { r1, r2 };"}
+````
+
+output:
+
+````text
+{"r1":{"items":[{"path":"tools.asdste100.word_synonym","description":"\nSearch for vocabulary entries that are WordNet synonyms of a word (via\nthe `biz-dfch-asdste100nlp` library's `Nlp` class).\n\nEvery WordNet synset for `term` is collected and its lemma names are\ncross-referenced, case-insensitively, against the vocabulary's entries\nby name — the same scope as `word_find`/`word_match`/`word_fuzzy`\n(approved and rejected entries both included). `term` itself is\nexcluded from the result. U
+[... output trimmed: 28943 more characters, 1 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+Tool signatures are loaded. Phase 1 (rule sets) and the vocabulary scan run now, in parallel.
+````
+
+tool call `execute` (completed):
+
+````json
+{"code": "const rulesResp = await tools.asdste100.rules_overview({ type_: \"rule\", brief: false });\nconst recsResp = await tools.asdste100.rules_overview({ type_: \"recommendation\", brief: false });\n\nconst batch1 = await tools.asdste100.word_find_many({ terms: [\"webhook\",\"service\",\"remove\",\"old\",\"entry\",\"queue\",\"every\",\"hour\",\"configuration\",\"file\",\"read\",\"server\",\"startup\",\"contain\",\"address\",\"retry\",\"limit\",\"approach\",\"rack\",\"make sure\",\"power\",\"cable\",\"connect\",\"test\",\"command\"] });\nconst batch2 = await tools.asdste100.word_find_many({ terms: [\"below\",\"send\",\"message\",\"within\",\"second\",\"after\",\"push\",\"button\",\"panel\
+[... input trimmed: 863 more characters, 1 lines total ...]
+````
+
+output:
+
+````text
+{"ruleCount":53,"ruleIds":["R1.1","R1.2","R1.3","R1.4","R1.5","R1.6","R1.7","R1.8","R1.9","R1.10","R1.11","R1.12","R1.13","R1.14","R2.1","R2.2","R3.1","R3.2","R3.3","R3.4","R3.5","R3.6","R3.7","R4.1","R4.2","R4.3","R4.4","R4.5","R5.1","R5.2","R5.3","R5.4","R5.5","R6.1","R6.2","R6.3","R6.4","R6.5","R6.6","R7.1","R7.2","R7.3","R8.1","R8.2","R8.3","R8.4","R8.5","R8.6","R8.7","R9.1","R9.2","R9.3","R9.4"],"rules":[{"id_":"R1.1","name":"Use words that are:  \n - Approved in the dictionary  \n - Techni
+[... output trimmed: 30485 more characters, 1 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+Ruleset loading is complete (53 rules, GR-0 through GR-8). The vocabulary scan surfaced several issues beyond the review findings (`old`, `every`, `within`, `below` have been rejected; multiple words with no entries; `approach`/`delete` have approved technical verb entries that require category verification). Currently executing follow-up searches.
+````
+
+tool call `execute` (completed):
+
+````json
+{"code": "const compactWord = (r) => ({ name: r.name, status: r.status, type_: r.type_, source: r.source, category: r.category, alternatives: (r.alternatives||[]).map(a => a.name) });\n\nconst [findExtra, tv, tn, fz1, fz2, fz3, fz4, fz5] = await Promise.all([\n  tools.asdste100.word_find_many({ terms: [\"run\", \"do\", \"start-up\", \"functional\"] }),\n  tools.asdste100.rules_examples({ id_: \"R1.12\", kind: \"technical_verbs\", max_results: 100 }),\n  tools.asdste100.rules_examples({ id_: \"R1.5\", kind: \"technical_nouns\", max_results: 100 }),\n  tools.asdste100.word_fuzzy({ term: \"startup\" }),\n  tools.asdste100.word_fuzzy({ term: \"hour\" }),\n  tools.asdste100.word_fuzzy({ term: \"s
+[... input trimmed: 568 more characters, 1 lines total ...]
+````
+
+output:
+
+````text
+{"findExtra":[{"term":"run","entries":[{"name":"run","status":"rejected","type_":"v","source":"STE100:9","category":"0","alternatives":["OPERATE"]}]},{"term":"do","entries":[{"name":"DO","status":"approved","type_":"v","source":"STE100:9","category":"0","alternatives":[]}]},{"term":"start-up","entries":[]},{"term":"functional","entries":[]}],"technicalVerbs":["drill, grind, mill, ream, unsolder","flame, insulate, remetal, retread","braze, crimp, solder, weld","anneal, cure, decay, freeze, heat-t
+[... output trimmed: 11076 more characters, 1 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+The vocabulary scan revealed significant findings: `run` is **rejected** (therefore the skill's "Run a test" pattern is overridden by the live data — the approved pattern from MCP is "DO A TEST"), `hour (h)`/`second (s)` are approved TN9 units, and the technical verb categories need verification (`delete`→TV2, `approach`→TV3). I am currently completing the verification.
+````
+
+tool call `execute` (completed):
+
+````json
+{"code": "const compactWord = (r) => ({ name: r.name, status: r.status, type_: r.type_, source: r.source, category: r.category, alternatives: (r.alternatives||[]).map(a => a.name + \":\" + (a.status||\"\")) });\n\nconst [fn, wm, r112] = await Promise.all([\n  tools.asdste100.word_find_many({ terms: [\"when\",\"if\",\"then\",\"this\",\"from\",\"in\",\"on\",\"at\",\"to\",\"of\",\"near\"] }),\n  tools.asdste100.word_match({ term: \"(message|command|server|queue|rack|panel|button|address|service|startup|retry|webhook)\", max_results: 100 }),\n  tools.asdste100.rules_find({ id_: \"R1.12\" })\n]);\n\nreturn {\n  functionWords: fn.result.map(e => ({ term: e.term, entries: (e.results||[]).map(compac
+[... input trimmed: 236 more characters, 1 lines total ...]
+````
+
+output:
+
+````text
+{"functionWords":[{"term":"when","entries":[{"name":"WHEN","status":"approved","type_":"conj","source":"STE100:9","category":"0","alternatives":[]}]},{"term":"if","entries":[{"name":"IF","status":"approved","type_":"conj","source":"STE100:9","category":"0","alternatives":[]}]},{"term":"then","entries":[{"name":"THEN","status":"approved","type_":"adv","source":"STE100:9","category":"0","alternatives":[]}]},{"term":"this","entries":[{"name":"THIS","status":"approved","type_":"adj","source":"STE100
+[... output trimmed: 11657 more characters, 1 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+All verification data is now in place. The content of R1.12 is decisive for two important judgments:
+
+- **Technical verb categories**: Category 2 = computer processes (including `delete`, `manage`), Category 3d = **navigation** (including `approach`, `hover`, `fly`, `taxi`). Therefore, `approach`'s TV entry cannot justify a data center context. Also, R1.12 gives priority to approved dictionary verbs over technical verbs when one exists (`delete` → `erase`).
+- **`run` is rejected** in the live vocabulary, so the skill's "Run a test" pattern does not apply. The ste_example approved by MCP is "DO A ... TEST OF ...".
+
+Currently generating a unified diff (the target file has not been modified — the proposed version has been written to a temporary location):
+````
+
+tool call `shell` (completed):
+
+````json
+{"command": "wc -l freeform-target.md && tail -c 8 freeform-target.md | od -c | head -3", "workdir": "/tmp/ste100-rr.lA6ZQ8/proj"}
+````
+
+output:
+
+````text
+15 freeform-target.md
+0000000   o   k   d  \n   `   `   `  \n
+0000010
+
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+tool call `write` (completed):
+
+````json
+{"path": "/tmp/opencode/ste100-freeform-proposed/freeform-target.md", "content": "# Webhook service\n\n## Description\n\nThe webhook service removes expired entries from the queue each hour. The server reads the configuration file when the server starts. The configuration file contains the webhook address and the retry limit.\n\n## Procedure\n\n1. Go near the server rack. Make sure that the power cable is connected.\n2. Do a test of the webhook with this command.\n3. Push the test button on the panel. If the webhook does not send a message in ten seconds or less, erase the queue file. Then start the service again.\n\n```\nsudo systemctl restart webhookd\n```\n"}
+````
+
+output:
+
+````text
+Created file successfully: /tmp/opencode/ste100-freeform-proposed/freeform-target.md
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+tool call `shell` (completed):
+
+````json
+{"command": "diff -u --label a/freeform-target.md --label b/freeform-target.md freeform-target.md /tmp/opencode/ste100-freeform-proposed/freeform-target.md; echo \"exit=$?\"", "workdir": "/tmp/ste100-rr.lA6ZQ8/proj"}
+````
+
+output:
+
+````text
+--- a/freeform-target.md
++++ b/freeform-target.md
+@@ -2,13 +2,13 @@
+ 
+ ## Description
+ 
+-The webhook service removes old entries from the queue every hour. The configuration file is read by the server at startup; it contains the webhook address and the retry limit.
++The webhook service removes expired entries from the queue each hour. The server reads the configuration file when the server starts. The configuration file contains the webhook address and the retry limit.
+ 
+ ## Procedure
+ 
+-1. Appr
+[... output trimmed: 596 more characters, 22 lines total ...]
+````
+
+**[assistant]** (agent `build`, model `vllm-jmp-sys1/qwen4-35b-a3b-fp8`)
+
+[reasoning omitted]
+
+````text
+All checks are complete. The target file is unchanged; the proposed version is staged at `/tmp/opencode/ste100-freeform-proposed/freeform-target.md`.
+
+## Mode
+
+Strict mode (`--pragmatic` not given). Review input re-checked against the live MCP ruleset (53 rules) and vocabulary before acting.
+
+## Review Dispositions
+
+The free-form review has no finding IDs, so I assigned them (W-/R- prefixes, from 001).
+
+| Finding ID | Rule or recommendation ID | Quoted span (finding text) | Disposition | Reason or change |
+|---|---|---|---|---|
+| R-001 | R8.1 | "The second sentence of the description uses a semicolon, and STE does not allow that." | fixed | Confirmed: semicolon present in sentence 2 of the Description. Split into two sentences. |
+| R-002 | R3.6 | "The same sentence is passive: it says the file is read by the server, but the server is known, so write it in the active voice." | fixed | Confirmed: "is read by the server" — agent (server) is known, so passive is not permitted. Rewritten active: "The server reads the configuration file…". |
+| R-003 | R5.1 | "Step 3 is far too long for a procedural sentence." | fixed | Confirmed: 28 words (counting "ten seconds" as one word per R8.6) vs the 20-word limit. Split into 3 sentences (7 / 16 / 5 words). |
+| W-001 | R1.2 | "'Test the webhook' uses test as a verb, which is not allowed." | fixed | Confirmed: TEST is approved as a noun only; `test` (v) is rejected in the vocabulary. Changed to "Do a test of the webhook…", matching the MCP ste_example "DO A FUNCTIONAL TEST OF THE SOFTWARE". Note: the skill's "Run a test" pattern does not apply here — `run` is rejected in the live vocabulary (alternative: OPERATE). |
+| W-002 | R1.1, R1.12 | "I think 'approach' is fine here because it is a technical verb." | kept-with-reason | Claim not confirmed. APPROACH has an approved technical-verb entry, but its category is TV3 = R1.12 category 3d, **navigation** (approach, descend, fly, hover, land, taxi…). A technician approaching a server rack is not that context, and R1.12 says: use only technical verbs correct in your context, and prefer an approved dictionary verb when one exists. The dictionary verb entry `approach` (v) is rejected, with approved alternative GO NEAR. Changed to "Go near the server rack." |
+
+```
+========== ASD-STE100 Compliance Report ==========
+
+Text Type Detected: descriptive (Description section) + procedural (Procedure section)
+Mode: strict
+```
+
+### Rewritten Text
+
+```markdown
+# Webhook service
+
+## Description
+
+The webhook service removes expired entries from the queue each hour. The server reads the configuration file when the server starts. The configuration file contains the webhook address and the retry limit.
+
+## Procedure
+
+1. Go near the server rack. Make sure that the power cable is connected.
+2. Do a test of the webhook with this command.
+3. Push the test button on the panel. If the webhook does not send a message in ten seconds or less, erase the queue file. Then start the service again.
+
+```
+sudo systemctl restart webhookd
+```
+```
+
+(The code block is untouchable per R1.5/R8.6 and is unchanged.)
+
+### Changes Made
+
+| Original | STE100 alternative | Rule |
+|---|---|---|
+| removes **old** entries | removes **expired** entries | R1.1 (`old` adj rejected; EXPIRED is the closest approved alternative — see Unresolved Issues) |
+| **every** hour | **each** hour | R1.1 (`every` adj rejected; EACH approved) |
+| The configuration file **is read by the server** | **The server reads** the configuration file | R3.6 (passive with known agent → active) |
+| at startup**;** it contains | when the server starts**.** The configuration file contains | R8.1 (semicolon); R9.1 + R1.1 (`startup`: no dictionary or technical-noun entry found; restructured with approved START v); GR-3 (pronoun "it" → explicit noun) |
+| **Approach** the server rack | **Go near** the server rack | R1.1 (verb rejected; TV3/navigation category does not fit; GO NEAR approved) |
+| Approach … **and** make sure … (one sentence, two instructions) | two sentences | R5.2 (one instruction per sentence) |
+| **Test** the webhook | **Do a test of** the webhook | R1.2 (TEST noun-only; `test` v rejected) |
+| with the command **below** | with **this** command | R1.1/R1.2 (`below` adverb use rejected; only prep approved; alternatives THESE/FOLLOW; GR-4 "this + noun") |
+| Step 3 as one 28-word sentence | three sentences: push / conditional erase / then start | R5.1, R5.2 |
+| **within** ten seconds | **in ten seconds or less** | R1.1 (`within` prep rejected; MCP alternative "IN … OR LESS" matches the time-window sense exactly) |
+| **delete** the queue file | **erase** the queue file | R1.1 (dictionary verb rejected). `delete` does have an approved technical-verb entry (TV2 = computer processes), but R1.12 gives precedence to an approved dictionary verb that gives the instruction accurately, and the dictionary's own ste_example maps "Delete the flight data…" → "ERASE THE FLIGHT DATA…" |
+| … file **and start** the service again | … file**. Then start** the service again | R5.2; R4.4 (approved connector THEN) |
+
+### Violations Found
+
+- **R1.1** — 6 violations: `old`, `every`, `within`, `delete` (verb), `approach` (verb), `startup` (no entry, restructured)
+- **R1.2** — 2 violations: `test` used as a verb; `below` used as an adverb
+- **R3.6** — 1 violation: passive with known agent converted to active
+- **R5.1** — 1 violation: 28-word procedural sentence split
+- **R5.2** — 2 violations: multi-instruction sentences split (steps 1 and 3)
+- **R8.1** — 1 violation: semicolon removed
+
+### General Recommendations Applied
+
+- **GR-1** — "make sure **that**" kept (already correct)
+- **GR-3** — pronoun "it" replaced with the explicit noun "The configuration file"
+- **GR-4** — "this command" (demonstrative + noun) instead of bare reference
+
+### Unresolved Issues
+
+- **Domain technical nouns kept without dictionary entries** — justified as subject-field technical nouns (R1.5/R1.8) in the software/data-center field, like `webhook` itself; please confirm they are approved in your project glossary (R1.8): `webhook`, `service`, `server`, `queue`, `rack`, `address`, `panel`, `command`, `message`, `retry` (in "retry limit"), `button` (in "test button", analogous to approved TN10 entries "abort button", "NEXT button").
+- **"old" → "expired" is a meaning judgment.** The approved alternatives are REMAINING, USED, EXPIRED; EXPIRED (time-based invalidity) is closest to "old". If your queue entries age out by time or retry count, EXPIRED fits; if "old" meant something else, tell me and I will restructure.
+- **"Then start the service again"** — THEN carries the conditional context of the preceding sentence; the original also placed both consequences under the same condition.
+- **Referent note:** step 2's "this command" points to the code block after step 3 (`sudo systemctl restart webhookd`, a restart command). The original had the same referent ("the command below"); I preserved the structure. You may want to reconcile the test command with the restart command separately.
+- **Verified units:** "hour" and "second(s)" are approved technical nouns (TN9: "hour (h)", "second (s)"); "ten seconds" counts as one word per R8.6.
+
+### Metrics
+
+- Original: 5 sentences analyzed, 0 fully compliant.
+- Rewritten: 9 sentences, 9 fully compliant → **100%**.
+
+## Self-Check (mandatory, run on the final draft)
+
+1. **Word count** — three longest sentences: step 3 conditional (16 words, "ten seconds" = 1 word per R8.6), Description S1 and S3 (11 each); Description S2 is 10. All within limits (20 procedural / 25 descriptive).
+2. **Banned patterns** — regex scan: no contractions, no "has/have been", no "should", no `-ing` verb forms, no semicolons. Clean.
+3. **Condition-first** — one `if` (step 3): at the start of its sentence, before the command, comma-divided (R5.4) ✓. One `when` (Description S2): descriptive time clause with no command in the sentence; R5.4's condition-first requirement applies to procedural commands, so no relocation needed.
+4. **Synonym rotation** — "configuration file" used consistently (×2); `test` appears only as a noun; `erase` (user action) and `removes` (service action) are distinct concepts, not rotations; "queue"/"queue file" kept as in the source.
+
+## Unified Diff
+
+```diff
+--- a/freeform-target.md
++++ b/freeform-target.md
+@@ -2,13 +2,13 @@
+ 
+ ## Description
+ 
+-The webhook service removes old entries from the queue every hour. The configuration file is read by the server at startup; it contains the webhook address and the retry limit.
++The webhook service removes expired entries from the queue each hour. The server reads the configuration file when the server starts. The configuration file contains the webhook address and the retry limit.
+ 
+ ## Procedure
+ 
+-1. Approach the server rack and make sure that the power cable is connected.
+-2. Test the webhook with the command below.
+-3. If the webhook does not send a message within ten seconds after you push the test button on the panel, delete the queue file and start the service again.
++1. Go near the server rack. Make sure that the power cable is connected.
++2. Do a test of the webhook with this command.
++3. Push the test button on the panel. If the webhook does not send a message in ten seconds or less, erase the queue file. Then start the service again.
+ 
+ ```
+ sudo systemctl restart webhookd
+```
+
+The file `freeform-target.md` has **not** been modified. After this is written, you can run `/ste100-review` on the rewritten text to check it.
+````
+
+tool call `question` (error):
+
+````json
+{"questions": [{"question": "Write the rewritten text to freeform-target.md?", "header": "Write file?", "options": [{"label": "Yes, write it (Recommended)", "description": "Overwrite freeform-target.md with the STE100 rewrite shown above."}, {"label": "No, keep the file", "description": "Leave freeform-target.md unchanged; the proposal stays in the chat only."}]}]}
+````
+
+output:
+
+````text
+{"type": "aborted", "message": "Tool execution interrupted"}
+````
+
+_(session idle: outcome `interrupted`)_

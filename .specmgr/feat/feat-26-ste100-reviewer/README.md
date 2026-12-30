@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: planning
 type: feat
-updated: '2026-12-30T00:33:44.889+01:00'
+updated: '2026-12-30T01:06:02.900+01:00'
 version: 1.0.0
 ---
 
@@ -73,7 +73,7 @@ This feature adds an **ASD-STE100 Reviewer** (skill + read-only subagent + comma
 - [ ] ACC-006: for REQ-008 -- the bundle carries 8 files; every commit that changes `.opencode/` carries the regenerated bundle and the matching test docstrings and path list; the pre-commit hook, the CI parity step, and the test suite are green; `git ls-files .opencode/` lists exactly the 8 bundled files.
 - [x] ACC-007: for REQ-009 -- README (both paragraphs), AGENTS.md (count and content bullet), and CHANGELOG `[Unreleased]` (`Added` + `Changed`) reflect the eight-file bundle.
 - [ ] ACC-008: for REQ-010 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #26 closed after the merge.
-- [ ] ACC-009: for REQ-011 -- a recorded walkthrough under `tests/fixtures/ste100-review/` feeds the ACC-002 review into `/ste100-rewrite --review-input` and shows one disposition row per finding ID. A finding added by hand that flags the word inside the code block is kept-with-reason (untouchables). A finding whose quoted span was edited out of the text is not reproducible. An unresolved word is deferred to human. A `G-` finding passes the recommendation check. A free-form review gets one row per finding with a rewrite-assigned ID and the quoted finding text. The `ste100-rewrite` agent's review-input section is verified by reading it.
+- [x] ACC-009: for REQ-011 -- a recorded walkthrough under `tests/fixtures/ste100-review/` feeds the ACC-002 review into `/ste100-rewrite --review-input` and shows one disposition row per finding ID. A finding added by hand that flags the word inside the code block is kept-with-reason (untouchables). A finding whose quoted span was edited out of the text is not reproducible. An unresolved word is deferred to human. A `G-` finding passes the recommendation check. A free-form review gets one row per finding with a rewrite-assigned ID and the quoted finding text. The `ste100-rewrite` agent's review-input section is verified by reading it.
 - [x] ACC-010: for REQ-012 -- every finding in the ACC-002 report has an ID in the `W-`/`R-`/`G-` format, unique within the report, plus the rule or recommendation ID, quoted span, location, reason, and fix or alternatives.
 - [x] ACC-011: for REQ-002 (vocabulary-agnostic) -- a search of the 6 new or changed skill/agent/command files for source tags (pattern `[A-Z][A-Z0-9]*:[0-9]+`) finds no tag other than `STE100:9`, and a read-through finds no named vocabulary, word list, technical-word type, or category beyond the REQ-002 rule.
 
@@ -189,7 +189,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 ### Current Status
 
-**As of 2026-12-30**: Phases 100 (reviewer skill, d41ab5d), 110 (reviewer subagent, 4352818), 120 (commands, ebad5c5), 130 (ste100-rewrite alignment, 9c2a8b1), and 140 (bundle and test pin check, eeb190a) are committed. Phase 150 (docs and verification) is implemented and not committed yet: README, AGENTS.md, and CHANGELOG `[Unreleased]` are synced to the eight-file bundle; the three walkthroughs are recorded as real OpenCode 2.6.7 runs under `tests/fixtures/ste100-review/` (`review-walkthrough.md`, `command-walkthrough.md`, `review-input-walkthrough.md`, sample `sample.md`); the ACC-011 search and read-through pass; gates green. ACC-002, ACC-004, ACC-007, ACC-010, ACC-011 are met; ACC-009 is left open for a decision (deviations recorded). Next: Phase 160.
+**As of 2026-12-30**: Phases 100 (reviewer skill, d41ab5d), 110 (reviewer subagent, 4352818), 120 (commands, ebad5c5), 130 (ste100-rewrite alignment, 9c2a8b1), 140 (bundle and test pin check, eeb190a), and 150 (docs and walkthrough fixtures, 121fbe9) are committed. The ACC-009 correction (hardened review-input re-check in the `ste100-rewrite` skill and agent, regenerated bundle, re-run of the review-input walkthrough) is implemented and not committed yet. ACC-002, ACC-004, ACC-007, ACC-009, ACC-010, and ACC-011 are met. Next: commit the correction, then Phase 160.
 
 ### Blockers
 
@@ -198,6 +198,12 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-30 01:05:42.246+01:00 - ACC-009 correction: review-input re-check hardened and re-run
+
+User decision after the Phase 150 walkthrough (two model-judgment deviations in ACC-009). `.opencode/skill/ste100-rewrite/SKILL.md` ("Review-Input Procedure") and `.opencode/agent/ste100-rewrite.md` (Step 2d): the re-check is now an ordered sequence for each finding whose step 1 searches the current text for the quoted span and, when it is not there, gives **not reproducible** and stops; then the ID-set check, the untouchables check, and the Step 2b re-check. Every claim in a review is a finding, also a claim that a use is correct ("X is a technical verb", "X is approved"); it is re-checked through Step 2b (precedence by meaning, usage note, technical category), and a claim that fails is kept-with-reason and the normal rewrite rules apply. Rewrite-assigned free-form IDs start at 001 for each prefix. Skill `metadata.version` unchanged (1.2.0, not yet released). Bundle regenerated (8 files).
+
+Re-run (appended to `tests/fixtures/ste100-review/review-input-walkthrough.md` as "Re-run after hardening"; same route, private `opencode serve`, `session.command`, default model, `ASDSTE100_MCP_USE_ASDSTE100_TECHNICAL_WORDS=true` because the documented name has no effect, issue #27): run A gives 16 rows for 16 IDs, W-004 and R-004 (both spans edited out) not reproducible, W-008 (code block) kept-with-reason, G-001 fixed after the recommendation-set check; run B gives R-001..R-003, W-001, W-002 (per-prefix IDs) and keeps the "approach is a technical verb" claim with reason (TV3 navigation meaning does not match; text changed to "Go near"). The unresolved-word evidence is the earlier run C (`early` deferred to human). ACC-009 ticked. Run B asked through the interactive `question` tool and was interrupted (no write). 2 model sessions, about 0.19 USD. Gates: ruff format/check green, unittest 305 OK (default Python 3.14), regeneration stable, the source-tag grep over the two files finds only `STE100:9`. Issue #27 is also referenced in `review-walkthrough.md`.
 
 #### 2026-12-30 00:33:44.889+01:00 - Phase 150 implemented (docs and verification)
 
@@ -305,6 +311,8 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - ebad5c5: Phase 120, commands.
 - 9c2a8b1: Phase 130, ste100-rewrite alignment.
 - eeb190a: Phase 140, bundle and test pin check.
+- 121fbe9: Phase 150, docs and walkthrough fixtures.
+- Issue #27: `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect (found in Phase 150).
 
 ### More Information
 

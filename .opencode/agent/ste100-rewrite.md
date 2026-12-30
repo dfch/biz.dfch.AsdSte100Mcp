@@ -161,14 +161,22 @@ authority: re-check every finding against the current text and the MCP data
 before you act on it.
 
 1. Read the findings. A free-form review without finding IDs gets your own
-   IDs (`W-NNN`, `R-NNN`, `G-NNN`, from 001); quote the finding text.
-2. Quoted span not in the text → **not reproducible**.
+   IDs, from 001 for each prefix (`W-001`, `R-001`, `G-001`); quote the
+   finding text. Every claim in a review is a finding, also a claim that a
+   use is correct ("X is a technical verb", "X is approved").
+
+Then do steps 2–6 in this sequence, for each finding:
+
+2. Search the current text for the quoted span. Not there → **not
+   reproducible** — stop; do not fix, keep, or defer this finding.
 3. The rule ID of a `W-`/`R-` finding not in `rule_map`, or the ID of a `G-`
    finding not in the recommendation set → **kept-with-reason**.
 4. Finding on an untouchable → **kept-with-reason**.
-5. Word findings: look up the word with Step 2b. Confirmed → fix it in
-   Phase 3; permitted → **kept-with-reason**; unresolved → **deferred to
-   human** with `word_fuzzy` suggestions.
+5. Word findings and word claims: look up the word with Step 2b (precedence
+   by meaning, usage note, technical category). Confirmed → fix it in
+   Phase 3; not confirmed (the use is permitted, or a claimed correct use is
+   not) → **kept-with-reason**, and the normal rewrite rules apply to the
+   text; unresolved → **deferred to human** with `word_fuzzy` suggestions.
 6. Rule and recommendation findings: examine the span against the rule text
    (`rules_examples(id_=...)` when needed). Correct → fix it in Phase 3;
    wrong or not applicable → **kept-with-reason**; a choice that needs a
