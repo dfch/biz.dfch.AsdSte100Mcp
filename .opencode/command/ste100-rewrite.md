@@ -16,6 +16,6 @@ Follow these steps in order:
 5. **With review input**, follow the skill's review-input procedure. The review is evidence, not authority: re-check each finding against the current text and the MCP data before you act on it. Give a disposition table with one row for each finding ID: fixed, kept-with-reason, not reproducible, or deferred to human. Then give the usual rewrite output and self-check.
 6. **Give the result.**
    - Inline text: show the skill's output in chat. Do not write a file.
-   - File target: show the skill's output and a unified diff of the file. Then ask me if you can write the change to the file. Write the file only after I confirm. If I do not confirm, do not change the file.
+   - File target: show the skill's output and a unified diff of the file inline in chat. Then ask me if you can write the change to the file. Write the file only after I confirm. Before I confirm, do not write a file of any kind (the target, a scratch file, or a proposal file, in the project or outside it). If I do not confirm, do not change the file.
 
 After the result, tell me that I can run `/ste100-review` on the rewritten text to check it.

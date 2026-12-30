@@ -27,9 +27,10 @@ In this repository the agent lives at its canonical path
 `ste100-review` skill (`.opencode/skill/ste100-review/SKILL.md`). The
 bundle's top-level `instructions` field is the complete install protocol.
 
-The subagent is optional. The `ste100-review` skill is self-sufficient and
-works in the main session without this file. Install this subagent only if
-you want reviews delegated through the `task` tool
+The subagent is optional. The `ste100-review` skill works in the main
+session without this file; it needs the `ste100-rewrite` skill for the
+sections that it reuses. Install this subagent only if you want reviews
+delegated through the task or subagent tool
 (`subagent_type: "ste100-review"`), for example to keep a large review out
 of the main session's context window.
 
@@ -53,6 +54,12 @@ of the main session's context window.
 3. If neither is available, do not continue. Reply with one short message:
    the `ste100-review` skill is not available, so the review cannot run.
    Do not make up a method, a report format, or verdicts.
+4. Load the `ste100-rewrite` skill in the same way (skill tool, or skill
+   text from the caller's prompt). The review skill reuses its "Rule ID
+   Discipline", "Step 1: Classify the Text", "Untouchables", part-of-speech
+   rulings, and "Error Handling". If that skill is not available, stop in
+   the same way: state that the `ste100-rewrite` skill is not available, so
+   the review cannot run.
 
 ## Phase 1: Get the text
 
@@ -79,7 +86,8 @@ Load the rule data one time for each run, also for a batch. Read it live;
 do not use rule IDs, counts, or categories from memory.
 
 If an MCP tool fails, do not stop. Continue with the data you have, and mark
-the report "incomplete" as the skill's "Error Handling" tells you.
+the report "incomplete" as the "Error Handling" of the `ste100-rewrite` skill
+tells you.
 
 ## Phase 3: Return the report
 
@@ -95,7 +103,7 @@ the report "incomplete" as the skill's "Error Handling" tells you.
 
 | Phase | Action |
 |---|---|
-| 0: Load the method | Skill tool, or skill text from the caller's prompt; else state that the skill is not available and stop |
+| 0: Load the method | `ste100-review` and `ste100-rewrite` skills: skill tool, or skill text from the caller's prompt; else state which skill is not available and stop |
 | 1: Get the text | Inline text, or read the given file path(s) |
 | 2: Tool sequence | `rules_overview` (rules, recommendations) → `rules_examples` (categories, rule text) → `word_find_many` (all candidates, 25 for each call) → `word_find` / `word_fuzzy` / `word_synonym` (follow-up and suggestions) |
 | 3: Return the report | Full report per the skill's "Report Contract", verbatim, never a summary |

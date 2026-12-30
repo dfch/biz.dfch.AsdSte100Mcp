@@ -38,7 +38,7 @@ The subagent is optional: the primary `ste100-rewrite` skill
 (`.opencode/skill/ste100-rewrite/SKILL.md`, distributed in the same bundle)
 is fully self-sufficient on its own and works without this file being
 installed at all; deploy this subagent only if you specifically want
-isolated, delegated strict-mode execution via the `task` tool
+isolated, delegated strict-mode execution via the task or subagent tool
 (`subagent_type: "ste100-rewrite"`).
 
 ## Prerequisites
@@ -123,7 +123,12 @@ Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
    and usage note match the use and the use fits a technical noun or verb
    category from `rules_examples(id_="R1.5")` / `rules_examples(id_="R1.12")`.
    It never makes a rejected dictionary word acceptable in the dictionary
-   sense. A rejected technical-word entry is an informational note.
+   sense. When a rejected dictionary entry and an approved technical-noun or
+   technical-verb entry have the same meaning, and the dictionary entry gives
+   an approved alternative, the technical entry does not justify the use
+   (R1.12 rule data: prefer the approved dictionary word); the use is
+   rejected (R1.1), and the dictionary alternative is the fix. A rejected
+   technical-word entry is an informational note.
 7. An inflected form must be the headword or one of the `spellings` of the
    matched entry (R1.4).
 8. Record `{word: w, position, rule, category: "vocabulary_rejected",
@@ -135,9 +140,13 @@ Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
    AI-slop filler (`leverage`, `robust`, ...) is handled by the skill's
    static substitution table. A word with no entry is permitted as a
    technical noun (R1.5) when it is used as a noun and fits a technical noun
-   category (`webhook`, `idempotent`, ...). Otherwise escalate to
-   `word_fuzzy(term=w)` and record the suggestions under "Unresolved
-   Issues."
+   category (`webhook`, `idempotent`, ...), or as a technical verb (R1.12)
+   when it is used as a verb and fits a technical verb category. Otherwise
+   escalate to `word_fuzzy(term=w)` and record the suggestions under
+   "Unresolved Issues." A word that has entries, but none for the part of
+   speech used in the text, is handled in the same way, when item 8 (R1.2,
+   R1.7, R1.13) does not apply. Exception: when a rejected dictionary entry
+   for that part of speech exists, the use stays rejected (R1.1).
 10. Accumulate results into `vocab_violations`.
 
 **Performance note:** O(V) in candidate words. For inputs under ~100 words,
@@ -176,7 +185,9 @@ Then do steps 2–6 in this sequence, for each finding:
    by meaning, usage note, technical category). Confirmed → fix it in
    Phase 3; not confirmed (the use is permitted, or a claimed correct use is
    not) → **kept-with-reason**, and the normal rewrite rules apply to the
-   text; unresolved → **deferred to human** with `word_fuzzy` suggestions.
+   text; unresolved → **deferred to human** with `word_fuzzy` suggestions;
+   confirmed, but the MCP alternatives differ in meaning so that only a
+   human can choose → **deferred to human** (skill step 3.6).
 6. Rule and recommendation findings: examine the span against the rule text
    (`rules_examples(id_=...)` when needed). Correct → fix it in Phase 3;
    wrong or not applicable → **kept-with-reason**; a choice that needs a

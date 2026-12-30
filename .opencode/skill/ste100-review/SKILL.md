@@ -28,8 +28,9 @@ This skill does **not** rewrite the text. It reads the text, calls the MCP
 tools, and writes a report. To change the text, use the `ste100-rewrite`
 skill. That skill can take this report as input and act on each finding.
 
-This skill is self-sufficient. Apply it in the current conversation with
-direct MCP tool calls. Two optional companions exist; nothing in this skill
+Apply this skill in the current conversation with direct MCP tool calls.
+It needs the `ste100-rewrite` skill installed, because it reuses sections of
+that skill (see below). Two optional companions exist; nothing in this skill
 depends on them:
 
 - The `ste100-review` subagent runs this method in an isolated, read-only
@@ -146,12 +147,23 @@ it as an informational note in the word table.
     category (R1.12) from Step 1.
 - A technical-word entry never makes a rejected dictionary word acceptable
   in the dictionary sense.
+- When a rejected dictionary entry and an approved technical-noun or
+  technical-verb entry have the same meaning, and the dictionary entry gives
+  an approved alternative, the technical entry does not justify the use. The
+  R1.12 rule data says: prefer the approved dictionary word. The use is
+  rejected (R1.1), and the dictionary alternative is the fix.
 - A technical-word entry with `status == "rejected"` gives an informational
   note, not a rule verdict.
 
 **Approved form (R1.4).** When the text uses an inflected form, that form
 must be the headword or one of the `spellings` of the matched entry. Record
 the matched spelling as the R1.4 evidence.
+
+**No entry for the part of speech.** A word that has entries, but none for
+the part of speech used in the text, is handled like a word with no entry
+(the "No entry" rows below), when the R1.2, R1.7, and R1.13 rows do not
+apply. Exception: when a rejected dictionary entry for that part of speech
+exists, the use stays rejected (R1.1).
 
 **Verdicts and citations.**
 
@@ -167,6 +179,7 @@ the matched spelling as the R1.4 evidence.
 | Technical noun used as a verb | rejected | R1.7 |
 | Technical verb used as a noun | rejected | R1.13 |
 | No entry; used as a noun; fits a technical noun category | permitted | R1.5 |
+| No entry; used as a verb; fits a technical verb category | permitted | R1.12 |
 | No entry, and no other row applies | unresolved (human review); give `word_fuzzy` and `word_synonym` suggestions | R1.1 |
 
 Show the `source` of the matched entry for every verdict. For a verdict with
@@ -251,7 +264,7 @@ Passages: [N procedural, M descriptive; safety instructions: yes | no]
 Validation: [complete | incomplete — reason]
 
 1. Summary
-   Words: [P permitted, R rejected, U unresolved]
+   Words: [P permitted, R rejected, U unresolved] word-table rows
    Rules: [K kept, B broken, A not applicable] of [total in the rule set]
    Recommendations: [F followed, N not followed] of [total in the recommendation set]
 
@@ -286,6 +299,10 @@ Validation: [complete | incomplete — reason]
   rejected function word as a row.
 - Untouchables get no row.
 - Always list all rejected and unresolved rows in full.
+- The "Words" line of the summary counts word-table rows, also the rows of
+  rejected function words. Function words confirmed in batch are not
+  counted. P, R, and U together equal the number of word-table rows (also
+  when you collapse the permitted rows).
 - For a large document (more than 50 permitted rows), you can collapse the
   permitted rows to one count for each rule. Offer the full table.
 

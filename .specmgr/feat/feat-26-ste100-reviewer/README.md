@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: review
 type: feat
-updated: '2026-12-30T01:11:07.290+01:00'
+updated: '2026-12-30T06:33:12.623+01:00'
 version: 1.0.0
 ---
 
@@ -182,14 +182,14 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 #### Phase 160: PR, review, closeout
 
 - [ ] Task 160.100: Push the branch and open the PR into `dev`; CI green on all four legs.
-- [ ] Task 160.110: Run a `feat-reviewer` pass and address its findings.
+- [x] Task 160.110: Run a `feat-reviewer` pass and address its findings.
 - [ ] Task 160.120: After the merge, close out the feat to `status: done` and close issue #26.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-30**: Phases 100 (reviewer skill, d41ab5d), 110 (reviewer subagent, 4352818), 120 (commands, ebad5c5), 130 (ste100-rewrite alignment, 9c2a8b1), 140 (bundle and test pin check, eeb190a), and 150 (docs and walkthrough fixtures, 121fbe9) are committed. The ACC-009 correction (hardened review-input re-check in the `ste100-rewrite` skill and agent, regenerated bundle, re-run of the review-input walkthrough) is committed (dcb0f05). Implementation is complete: ACC-001 to ACC-007 and ACC-009 to ACC-011 are met. ACC-008 stays open until the PR CI, the `feat-reviewer` pass, the merge, and the closeout. Next: PR into `dev` and review (Phase 160).
+**As of 2026-12-30**: Phases 100 (reviewer skill, d41ab5d), 110 (reviewer subagent, 4352818), 120 (commands, ebad5c5), 130 (ste100-rewrite alignment, 9c2a8b1), 140 (bundle and test pin check, eeb190a), and 150 (docs and walkthrough fixtures, 121fbe9) are committed. The ACC-009 correction (hardened review-input re-check in the `ste100-rewrite` skill and agent, regenerated bundle, re-run of the review-input walkthrough) is committed (dcb0f05). Implementation is complete: ACC-001 to ACC-007 and ACC-009 to ACC-011 are met. The branch is pushed as PR #28 into `dev` (Task 160.100 open until CI is green on all four legs). The `feat-reviewer` pass is done and all its findings (G1, G2, D1-D4, S1, I1-I4) are applied (Task 160.110; not yet committed). ACC-008 stays open until the PR CI, the merge, and the closeout. Next: commit the review fixes, CI green, merge, closeout (Phase 160).
 
 ### Blockers
 
@@ -198,6 +198,24 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-30 06:33:12.623+01:00 - Review findings applied (Task 160.110)
+
+All findings of the `feat-reviewer` pass were approved by the user and applied as text edits in the six harness files. Fixtures and versions (1.2.0 / 1.0.0) unchanged; CHANGELOG `[Unreleased]` still accurate, unchanged.
+
+- G1: `.opencode/agent/ste100-review.md` Phase 0 also loads the `ste100-rewrite` skill (skill tool or caller's prompt) for the reused sections and stops when it is not available; the "Error Handling" reference names the `ste100-rewrite` skill.
+- G2: review skill Step 4, rewrite skill and agent Step 2b item 9: a word with entries, but none for the part of speech used, is handled like a word with no entry (technical noun R1.5 / technical verb R1.12 only if it fits a category, else unresolved), when R1.2/R1.7/R1.13 do not apply; a rejected dictionary entry for that part of speech stays rejected (R1.1). A "No entry; used as a verb; fits a technical verb category -> R1.12" row was added.
+- D1: review skill intro no longer claims to be self-sufficient; it needs the `ste100-rewrite` skill; subagent and command stay optional (the review agent's deployment note says the same).
+- D2: rewrite skill "Two Modes" Strict row matches the Step 2b performance note.
+- D3: precedence by meaning (review skill, rewrite skill and agent Step 2b): see the Decisions Made entry of the same time.
+- D4: rewrite agent Step 2d item 5 adds the human-choice branch (deferred to human, skill step 3.6).
+- S1: rewrite skill Review-Input Procedure step 3.2 continuation indent fixed (6 spaces).
+- I1: `/ste100-review` gives the follow-up form `/ste100-rewrite <file> --review-input <saved report>`.
+- I2: `/ste100-rewrite` writes no file of any kind before the user confirms; the diff is shown inline in chat.
+- I3: "the task or subagent tool" in the review command, the rewrite skill, and both agents.
+- I4: review skill summary "Words" counts word-table rows (also rejected function-word rows; batch-confirmed function words not counted).
+
+Bundle regenerated (8 files, stable over two runs). Gates: see the orchestrator report.
 
 #### 2026-12-30 01:10:00.233+01:00 - ACC walk before the PR: ACC-001, ACC-003, ACC-005, ACC-006 met
 
@@ -273,6 +291,10 @@ Plan created from issue #26 on branch `feat-26-ste100-reviewer` (worktree). Refi
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-30 06:33:12.623+01:00 - Prefer the approved dictionary word over a same-meaning technical entry (user decision)
+
+When a rejected dictionary entry and an approved technical-noun or technical-verb entry have the same meaning and the dictionary entry gives an approved alternative, the technical entry does not justify the use (R1.12 rule data: if an approved dictionary verb gives the same information, use it). The use is rejected (R1.1) and the dictionary alternative is the fix. Applied in the review skill (precedence by meaning) and in Step 2b of the rewrite skill and agent; no vocabulary-specific example words are named (ACC-011).
+
 #### 2026-12-30 00:33:44.889+01:00 - Walkthroughs driven through `session.command` on a private OpenCode server
 
 `opencode run` (2.6.7) does not expand custom slash commands, so the recorded walkthroughs ran each command with `session.command` against a private `opencode serve` started in the temporary project (sessions archived; the user's background service and global configuration untouched). Confirmation turns used `session.prompt` in the same session. ACC-009 is left unchecked for an orchestrator/user decision because of two recorded model-judgment deviations (R-004 disposition, `approach` in the free-form run).
@@ -324,6 +346,8 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - eeb190a: Phase 140, bundle and test pin check.
 - 121fbe9: Phase 150, docs and walkthrough fixtures.
 - dcb0f05: ACC-009 correction, hardened review-input re-check.
+- 65169a4: feat status set to `review`.
+- PR #28: `feat-26-ste100-reviewer` into `dev`.
 - Issue #27: `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect (found in Phase 150).
 
 ### More Information

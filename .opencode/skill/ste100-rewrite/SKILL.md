@@ -35,8 +35,8 @@ conversation, with direct MCP tool calls. It does not require a separate
 agent or subagent. An optional companion subagent
 (`ste100-rewrite` — see the sibling `agent/ste100-rewrite.md`) exists only for
 users who want strict-mode rewrites delegated to an isolated, read-only
-execution context through the `task` tool. Nothing in this skill depends on
-that subagent being installed. To get a conformance verdict on a text
+execution context through the task or subagent tool. Nothing in this skill
+depends on that subagent being installed. To get a conformance verdict on a text
 without a rewrite, use the companion `ste100-review` skill.
 
 ## Your Task
@@ -75,7 +75,7 @@ reference data reliably cite non-existent or mis-scoped codes).
 | Mode | When to use | What you apply | Tool calls | Output detail |
 |---|---|---|---|---|
 | **Pragmatic** (default) | User says "rewrite", "de-slop", "make readable" | Structural rules only. Domain words like `idempotent` or `webhook` are allowed as technical nouns (R1.5). Report cites rule concepts descriptively, never by ID — avoids hallucination risk when you are not using MCP validation. | None | Rewritten text + brief change notes |
-| **Strict** | User names "ASD-STE100", "compliance", or gives a review of the text as input | Structural rules + full vocabulary discipline. All 53 numbered rules (`type_ == "rule"`) applied. Every violation cited with its authoritative rule ID from the cached MCP data. Rejected words replaced by approved alternatives found through `word_find_many()`/`word_find()` tool calls. | `rules_overview(type_="rule", brief=False)` at start; targeted `word_find_many()`, `word_find()`, and `word_fuzzy()` for flagged terms only (see Step 2b) | Rewrite + detailed compliance report (changes table, violations by rule ID, unresolved issues) |
+| **Strict** | User names "ASD-STE100", "compliance", or gives a review of the text as input | Structural rules + full vocabulary discipline. All 53 numbered rules (`type_ == "rule"`) applied. Every violation cited with its authoritative rule ID from the cached MCP data. Rejected words replaced by approved alternatives found through `word_find_many()`/`word_find()` tool calls. | `rules_overview(type_="rule", brief=False)` at start; `word_find_many()`, `word_find()`, and `word_fuzzy()` for every candidate in inputs under ~100 words, for flagged words in longer inputs, and always for every word named in a review finding (see Step 2b) | Rewrite + detailed compliance report (changes table, violations by rule ID, unresolved issues) |
 
 When in doubt, use pragmatic mode. Fall back to strict when authoritative
 citations matter (compliance reports, certification preparation). For a
@@ -485,8 +485,13 @@ them.
    `rules_examples(id_="R1.5")` and `rules_examples(id_="R1.12")` when you
    need them; do not use categories from memory. A technical-word entry
    never makes a rejected dictionary word acceptable in the dictionary
-   sense. A technical-word entry with `status == "rejected"` is an
-   informational note, not a violation.
+   sense. When a rejected dictionary entry and an approved technical-noun or
+   technical-verb entry have the same meaning, and the dictionary entry gives
+   an approved alternative, the technical entry does not justify the use
+   (R1.12 rule data: prefer the approved dictionary word). The use is
+   rejected (R1.1), and the dictionary alternative is the fix. A
+   technical-word entry with `status == "rejected"` is an informational
+   note, not a violation.
 7. **Approved form (R1.4).** When the text uses an inflected form, that form
    must be the headword or one of the `spellings` of the matched entry.
 8. **Record violations.** Record `{word: w, position, rule,
@@ -499,9 +504,14 @@ them.
 9. **No entry.** An empty result list is not automatically a violation. The
    slop table already handles generic filler (leverage, robust, ...). A word
    with no entry is permitted as a technical noun (R1.5) when it is used as
-   a noun and fits a technical noun category (webhook, idempotent, ...).
-   Otherwise the word is unresolved: call `word_fuzzy(term=w)` and record
-   the suggestions in the "Unresolved Issues" section (R1.1).
+   a noun and fits a technical noun category (webhook, idempotent, ...), or
+   as a technical verb (R1.12) when it is used as a verb and fits a
+   technical verb category. Otherwise the word is unresolved: call
+   `word_fuzzy(term=w)` and record the suggestions in the "Unresolved
+   Issues" section (R1.1). A word that has entries, but none for the part
+   of speech used in the text, is handled in the same way, when item 8
+   (R1.2, R1.7, R1.13) does not apply. Exception: when a rejected dictionary
+   entry for that part of speech exists, the use stays rejected (R1.1).
 10. Accumulate violations into `vocab_violations`.
 
 **Performance note:** this is O(V) where V = candidate words. For inputs
@@ -688,7 +698,7 @@ because a finding says so. Re-check each finding first.
       not fix, keep, or defer this finding. The location is a hint only,
       because you can segment sentences differently.
    2. **ID check.** The rule ID of a `W-` or `R-` finding must be in the rule
-     set. The ID of a `G-` finding must be in the recommendation set. When
+      set. The ID of a `G-` finding must be in the recommendation set. When
       the ID is not in its set, the finding fails the re-check: it is
       **kept-with-reason** ("ID not in the local rule set" or "ID not in the
       local recommendation set").
