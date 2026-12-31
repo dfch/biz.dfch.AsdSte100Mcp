@@ -200,12 +200,20 @@ an instance. Tests that call `create_instance()` must reset it in
 - **Count-pin trap**: `tests/test_harness_bundle.py` pins the bundled file
   count — update the pin in the same commit as any harness content change,
   or the pre-commit hook, the CI parity step, and the test suite all fail.
+- **ste100 harness content** (issue #26; the reviewer and the rewriter form a
+  review -> rewrite -> review loop):
+  - `skill/ste100-review/SKILL.md` — read-only conformance review method and report contract (word table, live rule matrix, recommendations, `W-`/`R-`/`G-` findings).
+  - `agent/ste100-review.md` — read-only subagent that runs the review in an isolated context and returns the full report verbatim.
+  - `command/ste100-review.md` — `/ste100-review`: delegates to the subagent (else the skill), relays the report, offers to save it.
+  - `skill/ste100-rewrite/SKILL.md` — rewrite method (pragmatic/strict); CHECK mode defers to `ste100-review`; accepts a review as input.
+  - `agent/ste100-rewrite.md` — read-only strict-mode rewrite subagent; accepts the text plus a review in the caller's prompt.
+  - `command/ste100-rewrite.md` — `/ste100-rewrite`: strict by default, `--pragmatic`, `--review-input <path>`; diff + confirmation before write-back.
 
 ### Release process
 
 - **SOP**: `docs/sop/en/ae/aefccaf9-f2f9-4dfd-a340-2366dd644fa0-perform-a-release-of-biz-dfch-asdste100mcp.md` — the normative procedure (this repo's first `sop` document; `status: draft` until the first release under it succeeds, then `active`).
 - **`scripts/release.sh`**: the staged, idempotent projection of the SOP (stages: resolve, precheck, bump, changelog, commit-push, pr-create, pr-merge, tag-push, publish-wait, release-notes, status, all); the SOP wins where the two disagree. Tests: `tests/test_release_sh.py` (fake `gh` shim, no network; `tests/_git_env.py` cleans the `GIT_*` environment for the fixture repos).
-- **`/release`**: `.opencode/command/release.md` — drives the stages with the agent-judgment steps (version confirmation, changelog curation, merge gate, failure triage); ships in the harness bundle (count pin 4).
+- **`/release`**: `.opencode/command/release.md` — drives the stages with the agent-judgment steps (version confirmation, changelog curation, merge gate, failure triage); ships in the harness bundle (count pin 8).
 - **`release-process` skill**: `.opencode/skill/release-process/SKILL.md` — the model-invoked counterpart of the `/release` command (issue #14): release-process knowledge for the agent — when to use the procedure, stage semantics, gate meanings, failure triage, pointers to the SOP/script/command; the SOP stays normative. Also ships in the harness bundle.
 - **Release commit**: exactly `pyproject.toml` + `uv.lock` + `CHANGELOG.md`, message `chore(release): bump version to vX.Y.Z` — `uv.lock` pins the root package version, so `uv lock` must follow every bump and be committed together.
 - **Publication**: the tag push triggers `publish.yml` — TestPyPI → PyPI → {GitHub Release ∥ MCP Registry} (the last two run in parallel, each needing only PyPI). The `release-notes` stage verifies the sdist + wheel assets and sets the release notes from the changelog section (the release name stays the bare version).

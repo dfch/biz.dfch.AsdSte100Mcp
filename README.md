@@ -294,22 +294,41 @@ skill (OpenCode: `customize-opencode`), writing every file byte-exact
 one), re-verifying every write, and reporting installed/skipped/updated/failed
 per file. The install never reads, writes, or merges `opencode.json`.
 
-**What gets installed.** The `ste100-rewrite` skill
-(`.opencode/skill/ste100-rewrite/SKILL.md`), the `ste100-rewrite` subagent
-(`.opencode/agent/ste100-rewrite.md`), the `/release` command
-(`.opencode/command/release.md`), and the `release-process` skill
-(`.opencode/skill/release-process/SKILL.md`) — the bundle is all-inclusive on
+**What gets installed.** Eight files — the bundle is all-inclusive on
 purpose, so the installed dependency closure stays complete as harness
-content grows.
+content grows:
+
+- the `ste100-review` skill (`.opencode/skill/ste100-review/SKILL.md`) —
+  read-only ASD-STE100 conformance review with a verdict and rule citation
+  for each word, rule, and general recommendation;
+- the `ste100-review` subagent (`.opencode/agent/ste100-review.md`) — runs
+  the review in an isolated, read-only context and returns the full report;
+- the `/ste100-review` command (`.opencode/command/ste100-review.md`) —
+  reviews inline text or files, delegating to the subagent when installed
+  (else the skill), and offers to save the report;
+- the `ste100-rewrite` skill (`.opencode/skill/ste100-rewrite/SKILL.md`) —
+  rewrites text to ASD-STE100; accepts a review as input;
+- the `ste100-rewrite` subagent (`.opencode/agent/ste100-rewrite.md`) —
+  delegated, read-only strict-mode rewrites;
+- the `/ste100-rewrite` command (`.opencode/command/ste100-rewrite.md`) —
+  rewrites inline text or a file (strict by default; `--pragmatic`;
+  `--review-input <path>`), with a diff and confirmation before any
+  write-back;
+- the `/release` command (`.opencode/command/release.md`);
+- the `release-process` skill (`.opencode/skill/release-process/SKILL.md`).
 
 **Manual / Claude Code path.** Claude Code's structurally similar
-`.claude/agents/*.md` conventions (one markdown file per agent, YAML
+conventions (one markdown file per agent, command, or skill, YAML
 frontmatter plus prose body) make the bundle's files hand-portable: copy each
-file's frontmatter and body into the matching `.claude/` file, translating the
-permission model. The two models do not map one-to-one — OpenCode carries
-per-pattern `bash`/`edit` permission rules (last matching rule wins), while
-Claude Code's frontmatter takes a coarse tool allow-list (`tools:`) — so a
-hand-ported file is a simplified equivalent, not an automatic translation.
+file's frontmatter and body into the matching `.claude/` file —
+`agent/<name>.md` to `.claude/agents/<name>.md`, `command/<name>.md` to
+`.claude/commands/<name>.md`, and `skill/<name>/SKILL.md` to
+`.claude/skills/<name>/SKILL.md` — translating the OpenCode-only
+frontmatter (`mode`, `permission`) by hand. The two permission models do not
+map one-to-one — OpenCode carries per-pattern `bash`/`edit` permission rules
+(last matching rule wins), while Claude Code's frontmatter takes a coarse
+tool allow-list (`tools:`) — so a hand-ported file is a simplified
+equivalent, not an automatic translation.
 
 ## Development
 
