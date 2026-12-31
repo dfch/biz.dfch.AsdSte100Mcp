@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
-status: progress
+status: done
 type: feat
-updated: '2026-12-31T10:52:29.384+01:00'
+updated: '2026-12-31T11:08:54.774+01:00'
 version: 1.0.0
 ---
 
@@ -77,7 +77,7 @@ This feature adds an **ASD-STE100 Reviewer** (skill + read-only subagent + comma
 - [x] ACC-005: for REQ-007 -- the CHECK mode points to the reviewer and keeps the fallback; the skill is at 1.2.0; Step 2b in the rewrite skill and agent follows the REQ-002 lookup rules; each listed "audit" wording, citation, and cross-reference fix is present; the rewrite skill's `description` contains none of the ACC-001 review phrases (the mode-selection table inside the skill may still name ASD-STE100).
 - [x] ACC-006: for REQ-008 -- the bundle carries 8 files; every commit that changes `.opencode/` carries the regenerated bundle and the matching test docstrings and path list; the pre-commit hook, the CI parity step, and the test suite are green; `git ls-files .opencode/` lists exactly the 8 bundled files.
 - [x] ACC-007: for REQ-009 -- README (both paragraphs), AGENTS.md (count and content bullet), and CHANGELOG `[Unreleased]` (`Added` + `Changed`) reflect the eight-file bundle.
-- [ ] ACC-008: for REQ-010 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #26 closed after the merge.
+- [x] ACC-008: for REQ-010 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #26 closed after the merge.
 - [x] ACC-009: for REQ-011 -- a recorded walkthrough under `tests/fixtures/ste100-review/` feeds the ACC-002 review into `/ste100-rewrite --review-input` and shows one disposition row per finding ID. A finding added by hand that flags the word inside the code block is kept-with-reason (untouchables). A finding whose quoted span was edited out of the text is not reproducible. An unresolved word is deferred to human. A `G-` finding passes the recommendation check. A free-form review gets one row per finding with a rewrite-assigned ID and the quoted finding text. The `ste100-rewrite` agent's review-input section is verified by reading it.
 - [x] ACC-010: for REQ-012 -- every finding in the ACC-002 report has an ID in the `W-`/`R-`/`G-` format, unique within the report, plus the rule or recommendation ID, quoted span, location, reason, and fix or alternatives.
 - [x] ACC-011: for REQ-002 (vocabulary-agnostic) -- a search of the 6 new or changed skill/agent/command files for source tags (pattern `[A-Z][A-Z0-9]*:[0-9]+`) finds no tag other than `STE100:9`, and a read-through finds no named vocabulary, word list, technical-word type, or category beyond the REQ-002 rule.
@@ -203,7 +203,7 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 - [x] Task 180.100: Push the branch and open the PR into `dev`; CI green on all four legs.
 - [x] Task 180.110: Run a `feat-reviewer` pass on the Phase 170 changes and address its findings.
-- [ ] Task 180.120: After the merge, close out the feat to `status: done` (ACC-008) and close issue #26.
+- [x] Task 180.120: After the merge, close out the feat to `status: done` (ACC-008) and close issue #26.
 
 ## Progress
 
@@ -221,6 +221,8 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 **As of 2026-12-31 (Phase 180)**: Phase 170 is committed (137ebd8, cbd4ce2). PR #30 into `dev` is open; CI at cbd4ce2 is green on build 3.11, 3.12, 3.13, and 3.14, and CodeQL passed (Task 180.100). The `feat-reviewer` findings on the Phase 170 changes (D1-D3, I1-I3) are applied (Task 180.110; not yet committed). ACC-008 stays open. Next: push, CI, merge, closeout (Task 180.120).
 
+**As of 2026-12-31 (closeout 2)**: Done. The Phase 170 review findings are committed (93c9fc3, final implementation head of the second round). PR #30 CI at 93c9fc3 is green on all four legs (build 3.11, 3.12, 3.13, 3.14) and CodeQL passed. PR #30 merged into `dev` at 2026-12-31T10:07:46Z (merge commit 5a4c7d2). Issue #26 is closed with the PR #30 merge. ACC-001 to ACC-012 are met; Phase 180 is complete. Status is `done`. Follow-up: issue #27 (`ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect, out of scope).
+
 ### Blockers
 
 - None.
@@ -228,6 +230,20 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 11:08:31.463+01:00 - Closeout (second round)
+
+Closed feat-26-ste100-reviewer a second time and set its status to `done` (Task 180.120, ACC-008).
+
+- Phase 170 review findings (D1-D3, I1-I3) committed as 93c9fc3 (final implementation head of the second round). The same commit has a follow-up that renames two rewriter lines from "informational note" to "note (general Notes:)", aligned with I1.
+- PR #30 CI at 93c9fc3: build 3.11, 3.12, 3.13, 3.14 passed; CodeQL passed.
+- Review: `feat-reviewer` pass on Phase 170. Verdict: ready to merge, nothing blocking; findings D1-D3 and I1-I3 fixed in 93c9fc3.
+- PR #30 (`feat-26-ste100-reviewer` into `dev`, second round: technical-word precedence, REQ-013/ACC-012) merged at 2026-12-31T10:07:46Z.
+- Merge commit: `5a4c7d2b8fa0856354a1b779b9a11efe1dfe88f3`.
+- Issue #26 closed with the PR #30 merge.
+- ACC-001 to ACC-012 are met.
+- Follow-up: issue #27 (out of scope).
+- Feature closed and status set to `done`.
 
 #### 2026-12-31 10:51:08.619+01:00 - Phase 170 review findings applied (Task 180.110)
 
@@ -431,6 +447,8 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - 137ebd8: Phase 170, technical-word precedence (harness files, bundle, plan).
 - cbd4ce2: ACC-012 re-run recorded.
 - PR #30: second round into `dev`.
+- 93c9fc3: Phase 170 review findings addressed; final implementation head (second round).
+- PR #30 merged as 5a4c7d2.
 
 ### More Information
 
