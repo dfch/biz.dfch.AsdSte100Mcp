@@ -45,7 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ste100-rewrite` skill and subagent Step 2b (vocabulary scan) use the
   reviewer's lookup rules — base form and `spellings`, multi-word phrases
   first, `word_find_many`, dictionary vs technical word, precedence by
-  meaning — so a rewrite re-check agrees with a review.
+  meaning — so a rewrite re-check agrees with a review. A technical noun or
+  verb whose meaning and category match the use takes precedence over a
+  rejected dictionary word, and the review adds an R1.12 note when an
+  approved dictionary verb gives the same instruction.
 
 ### Fixed
 

@@ -485,20 +485,33 @@ them.
    `rules_examples(id_="R1.5")` and `rules_examples(id_="R1.12")` when you
    need them; do not use categories from memory. A technical-word entry
    never makes a rejected dictionary word acceptable in the dictionary
-   sense. When a rejected dictionary entry and an approved technical-noun or
-   technical-verb entry have the same meaning, and the dictionary entry gives
-   an approved alternative, the technical entry does not justify the use
-   (R1.12 rule data: prefer the approved dictionary word). The use is
-   rejected (R1.1), and the dictionary alternative is the fix. Judge the
-   meaning of a rejected entry from its alternatives and their examples (a
-   rejected entry often has no meanings of its own). A technical-word entry
-   with `status == "rejected"` is an informational note, not a violation.
+   sense. When a rejected dictionary entry and a technical-word entry exist
+   for the same word, these rules apply:
+   - **Technical noun.** A technical-noun entry whose meaning and category
+     match the use in the text takes precedence over the rejected dictionary
+     word. The use is permitted (R1.6/R1.8; the category comes from R1.5).
+   - **Technical verb.** A technical-verb entry whose meaning and category
+     match the use in the text takes precedence over the rejected dictionary
+     word. The use is permitted (R1.12). If an approved dictionary verb gives
+     the same instruction just as accurately, the review adds an R1.12 note
+     that names that verb. The note is not a finding and not a violation, and
+     a rewrite does not change the word because of it. R1.12's sentence "use
+     the approved verb" only produces the R1.12 note; it is never a reason to
+     reject a technical verb whose meaning and category match.
+   - **No fit.** If the meaning, category, or context of the technical entry
+     does not fit the use, the rejected dictionary entry decides (R1.1), and
+     the dictionary alternative is the fix. Judge the meaning of a rejected
+     entry from its alternatives and their examples (a rejected entry often
+     has no meanings of its own).
+
+   A technical-word entry with `status == "rejected"` gives a note (general
+   "Notes:"), not a violation.
 7. **Approved form (R1.4).** When the text uses an inflected form, that form
    must be the headword or one of the `spellings` of the matched entry.
 8. **Record violations.** Record `{word: w, position, rule,
    category: "vocabulary_rejected", alternatives: [entry.alternatives]}` for:
-   a rejected dictionary entry for this part of speech and meaning (R1.1);
-   an approved dictionary word used as a different part of speech (R1.2),
+   a rejected dictionary entry for this part of speech and meaning (R1.1),
+   unless a technical-word entry takes precedence (see item 6); an approved dictionary word used as a different part of speech (R1.2),
    with a different meaning (R1.3), or in a form that is not the headword or
    in `spellings` (R1.4); a technical noun used as a verb (R1.7); a
    technical verb used as a noun (R1.13).
@@ -693,6 +706,10 @@ because a finding says so. Re-check each finding first.
    it like every other finding. A claim that fails the re-check is
    **kept-with-reason** (the review is wrong); the normal rewrite rules then
    apply to that text.
+   **Notes are not findings.** The "R1.12 notes" of a review (each names an
+   approved dictionary verb for a permitted technical verb) and the other
+   notes in a review (for example, the "Notes:" list) are not findings. They
+   get no disposition row. Never change the text because of a note.
 3. **Re-check each finding** against the current text and the MCP data. Do
    these steps in this sequence, for each finding:
    1. **Anchor.** Search the current text for the finding's quoted span. If
@@ -740,7 +757,7 @@ because a finding says so. Re-check each finding first.
 | deferred to human | An unresolved word, or a choice that needs a human. Give the suggestions. |
 
 **Disposition table.** One row for each finding ID in the review. Do not
-leave out a finding.
+leave out a finding. R1.12 notes and other notes get no row.
 
 ```
 Review Dispositions:
