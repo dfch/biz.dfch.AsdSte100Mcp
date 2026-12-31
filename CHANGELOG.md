@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-31
+
 ### Fixed
 
 - Environment variable docs (issue #27): README, AGENTS.md, `server.json`
@@ -17,7 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `ASDSTE100_MCP_USE_STE100_RULES`. They now name
   `ASDSTE100_MCP_VOCAB_FILES`, `ASDSTE100_MCP_USE_ASDSTE100_VOCAB`,
   `ASDSTE100_MCP_USE_ASDSTE100_TECHNICAL_WORDS`, and
-  `ASDSTE100_MCP_USE_ASDSTE100_RULES`. If you set an old name, rename it.
+  `ASDSTE100_MCP_USE_ASDSTE100_RULES`. The old names are not read and have
+  no fallback: if you set an old name, rename it.
   A new test fails when one of these documents names a variable that the
   server does not read.
 - `ASDSTE100_MCP_VOCAB_FILES` and `ASDSTE100_MCP_RULES_FILES` now accept
@@ -448,7 +451,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [1.0.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.2...v0.1.3
-[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.1...HEAD
+[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.2...HEAD
+[3.3.2]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.1...v3.3.2
 [3.3.1]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.1.0...v3.2.0
