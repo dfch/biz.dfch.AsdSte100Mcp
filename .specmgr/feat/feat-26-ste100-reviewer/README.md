@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
-status: done
+status: progress
 type: feat
-updated: '2026-12-31T07:40:42.533+01:00'
+updated: '2026-12-31T08:43:53.542+01:00'
 version: 1.0.0
 ---
 
@@ -63,6 +63,11 @@ This feature adds an **ASD-STE100 Reviewer** (skill + read-only subagent + comma
   - A free-form review without finding IDs is accepted best-effort: the rewrite assigns its own IDs and quotes the finding text.
 - REQ-012: One finding format, used by REQ-002, REQ-003, and REQ-011: finding ID, rule or recommendation ID, quoted span, location (passage/sentence), reason, and fix or MCP alternatives. Finding IDs are unique and unchanged within one report (format `W-NNN` for words, `R-NNN` for rules, `G-NNN` for recommendations); they are not stable across separate review runs. The quoted span is the anchor; the location is a hint only, because the rewrite can segment sentences differently.
 
+- REQ-013: Technical-word precedence (supersedes the 2026-12-30 06:33 "prefer the approved dictionary word" decision), in the `ste100-review` skill, the `ste100-rewrite` skill, and the `ste100-rewrite` agent, worded the same in all three:
+  - Nouns: a technical-noun entry whose meaning and category match the use in the text takes precedence over a rejected dictionary word; the use is permitted (R1.6/R1.8, category per R1.5).
+  - Verbs: a technical-verb entry whose meaning and category match the use in the text takes precedence over a rejected dictionary word; the use is permitted (R1.12). If an approved dictionary verb gives the same instruction just as accurately, the reviewer adds an informational note that cites R1.12 and names that verb. The note is not a finding and not a violation, and the rewrite does not change the word because of it.
+  - Unchanged: if the meaning, category, or context of the technical entry does not fit the use, the rejected dictionary entry decides (R1.1), and the dictionary alternative is the fix. The meaning of a rejected entry is judged from its alternatives and their examples.
+
 ### Acceptance Criteria
 
 - [x] ACC-001: for REQ-001 -- `.opencode/skill/ste100-review/SKILL.md` exists with `metadata.version` 1.0.0; its `description` routes these phrases to `ste100-review`: review, check, audit, "does this conform", "is this STE"; and leaves these with `ste100-rewrite`: rewrite, de-slop, make readable. The checklist is recorded in `tests/fixtures/ste100-review/trigger-checklist.md`.
@@ -72,10 +77,11 @@ This feature adds an **ASD-STE100 Reviewer** (skill + read-only subagent + comma
 - [x] ACC-005: for REQ-007 -- the CHECK mode points to the reviewer and keeps the fallback; the skill is at 1.2.0; Step 2b in the rewrite skill and agent follows the REQ-002 lookup rules; each listed "audit" wording, citation, and cross-reference fix is present; the rewrite skill's `description` contains none of the ACC-001 review phrases (the mode-selection table inside the skill may still name ASD-STE100).
 - [x] ACC-006: for REQ-008 -- the bundle carries 8 files; every commit that changes `.opencode/` carries the regenerated bundle and the matching test docstrings and path list; the pre-commit hook, the CI parity step, and the test suite are green; `git ls-files .opencode/` lists exactly the 8 bundled files.
 - [x] ACC-007: for REQ-009 -- README (both paragraphs), AGENTS.md (count and content bullet), and CHANGELOG `[Unreleased]` (`Added` + `Changed`) reflect the eight-file bundle.
-- [x] ACC-008: for REQ-010 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #26 closed after the merge.
+- [ ] ACC-008: for REQ-010 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #26 closed after the merge.
 - [x] ACC-009: for REQ-011 -- a recorded walkthrough under `tests/fixtures/ste100-review/` feeds the ACC-002 review into `/ste100-rewrite --review-input` and shows one disposition row per finding ID. A finding added by hand that flags the word inside the code block is kept-with-reason (untouchables). A finding whose quoted span was edited out of the text is not reproducible. An unresolved word is deferred to human. A `G-` finding passes the recommendation check. A free-form review gets one row per finding with a rewrite-assigned ID and the quoted finding text. The `ste100-rewrite` agent's review-input section is verified by reading it.
 - [x] ACC-010: for REQ-012 -- every finding in the ACC-002 report has an ID in the `W-`/`R-`/`G-` format, unique within the report, plus the rule or recommendation ID, quoted span, location, reason, and fix or alternatives.
 - [x] ACC-011: for REQ-002 (vocabulary-agnostic) -- a search of the 6 new or changed skill/agent/command files for source tags (pattern `[A-Z][A-Z0-9]*:[0-9]+`) finds no tag other than `STE100:9`, and a read-through finds no named vocabulary, word list, technical-word type, or category beyond the REQ-002 rule.
+- [ ] ACC-012: for REQ-013 -- the three texts state the noun, verb, and unchanged rules with the same wording and contain no "prefer the approved dictionary word" rule any more; ACC-011 still holds; a recorded re-run under `tests/fixtures/ste100-review/` of `/ste100-review` on `sample.md` (same server configuration as ACC-002) shows a technical verb with matching meaning and category permitted under R1.12 with the informational R1.12 note when an approved dictionary verb gives the same instruction, and a technical entry with a non-matching meaning still rejected under R1.1; feeding that report into `/ste100-rewrite --review-input` leaves the permitted technical verb unchanged.
 
 ### Scope
 
@@ -185,6 +191,19 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 - [x] Task 160.110: Run a `feat-reviewer` pass and address its findings.
 - [x] Task 160.120: After the merge, close out the feat to `status: done` and close issue #26.
 
+#### Phase 170: Technical-word precedence
+
+- [ ] Task 170.100: Replace the "prefer the approved dictionary word" rule with the REQ-013 noun, verb, and unchanged rules in `.opencode/skill/ste100-review/SKILL.md`, `.opencode/skill/ste100-rewrite/SKILL.md`, and `.opencode/agent/ste100-rewrite.md` (same wording in all three); add the informational R1.12 note to the review skill's report contract and state in the rewrite's Review-Input Procedure that informational notes are not findings and do not change the text. Regenerate the bundle (still 8 files) in the same commit.
+- [ ] Task 170.110: Update the CHANGELOG `[Unreleased]` entries if they describe the old rule.
+- [ ] Task 170.120: Record the ACC-012 re-run (review of `sample.md`, then `/ste100-rewrite --review-input` with that report) as a dated section under `tests/fixtures/ste100-review/`; earlier runs stay as the historical record.
+- [ ] Task 170.130: Run the gates (ruff format/check, unittest 3.11-3.14, bundle parity, ACC-011 source-tag search; pylint advisory).
+
+#### Phase 180: PR, review, closeout (second round)
+
+- [ ] Task 180.100: Push the branch and open the PR into `dev`; CI green on all four legs.
+- [ ] Task 180.110: Run a `feat-reviewer` pass on the Phase 170 changes and address its findings.
+- [ ] Task 180.120: After the merge, close out the feat to `status: done` (ACC-008) and close issue #26.
+
 ## Progress
 
 ### Current Status
@@ -193,6 +212,8 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 **As of 2026-12-31**: Done. The second-review fixes are committed (13386fe, final implementation head). PR #28 CI at 13386fe is green on all four legs (build 3.11, 3.12, 3.13, 3.14) and CodeQL passed. PR #28 merged into `dev` at 2026-12-31T06:39:43Z (merge commit de98da9). Issue #26 is closed with the PR #28 merge. ACC-001 to ACC-011 are met; Phase 160 is complete. Status is `done`. Follow-ups: issue #27 (`ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect, out of scope); optional: re-run the review walkthrough against the final text (D3/G2 rules) before the next release.
 
+**As of 2026-12-31 (reopened)**: Reopened for Phase 170 (REQ-013, ACC-012): technical nouns and verbs whose meaning and category match the use take precedence over a rejected dictionary word; verbs get an informational R1.12 note when an approved dictionary verb gives the same instruction. Issue #26 reopened; ACC-008 open again. Branch `feat-26-ste100-reviewer` restarted from `dev` (88be4b2, after the PR #29 closeout merge). Next: Phase 170, then Phase 180.
+
 ### Blockers
 
 - None.
@@ -200,6 +221,10 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 08:43:16.180+01:00 - Reopened for technical-word precedence
+
+The feat is reopened (status `progress`, issue #26 reopened) to replace the D3 rule. Added REQ-013, ACC-012, Phase 170 (Tasks 170.100-170.130), and Phase 180 (Tasks 180.100-180.120); ACC-008 is unticked until the second closeout. The live rule text supports the change: R1.6 permits a rejected dictionary word as a technical noun (`base`, `backup`, "main landing gear": "incorrect to replace main with primary"); R1.8 says to use the technical nouns approved in the company, industry, or subject field; R1.12 lists rejected words that can be technical verbs in their category (`enter`, `respond`) and lists both `delete` and `erase` as user-interface technical verbs, while its "use the approved verb" sentence is kept as an informational note.
 
 #### 2026-12-31 07:40:17.217+01:00 - Closeout
 
@@ -317,6 +342,10 @@ Plan created from issue #26 on branch `feat-26-ste100-reviewer` (worktree). Refi
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 08:43:16.180+01:00 - Technical-word precedence replaces "prefer the approved dictionary word"
+
+Supersedes the 2026-12-30 06:33:12.623+01:00 decision (user decision). A user-loaded vocabulary is the "company glossary or terminology database" of R1.5/R1.8/R1.12, so its technical entries are a deliberate selection. Nouns: a technical-noun entry with matching meaning and category takes precedence over a rejected dictionary word (R1.6/R1.8). Verbs: a technical-verb entry with matching meaning and category takes precedence (R1.12); if an approved dictionary verb gives the same instruction just as accurately, the reviewer adds an informational R1.12 note, which is not a finding and does not make the rewrite change the word. If the meaning, category, or context does not fit, the rejected dictionary entry decides (R1.1). The stricter variant (keep "prefer the approved dictionary verb" for same-context verbs) was not chosen.
 
 #### 2026-12-30 06:33:12.623+01:00 - Prefer the approved dictionary word over a same-meaning technical entry (user decision)
 
