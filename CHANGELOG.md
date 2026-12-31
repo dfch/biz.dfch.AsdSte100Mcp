@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-31
+
+### Fixed
+
+- `word_synonym` failed with `LookupError: Resource 'wordnet' not found`
+  on fresh installs: they resolve `nltk` 3.10.4, which refuses the WordNet
+  data that `biz-dfch-asdste100nlp` 0.1.0 bundles (hardlinked or
+  group-writable files). `biz-dfch-asdste100nlp` 0.1.1 reads a private copy
+  of the data when needed (in `~/.cache/biz-dfch-asdste100nlp/`).
+
 ### Security
 
 - Raise the `mcp` floor to `>=2.2.0` (GHSA-qx49-fqc8-xw99,
@@ -18,14 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.23.2, `uv` 0.14.0, `pylint` 4.2.1, `setuptools` 84.2.1.
 - Raise the `biz-dfch-asdste100nlp` floor to `>=0.1.1` and lock `nltk`
   3.10.4 (50 security advisories in `nltk` <= 3.10.3).
-
-### Fixed
-
-- `word_synonym` failed with `LookupError: Resource 'wordnet' not found`
-  on fresh installs: they resolve `nltk` 3.10.4, which refuses the WordNet
-  data that `biz-dfch-asdste100nlp` 0.1.0 bundles (hardlinked or
-  group-writable files). `biz-dfch-asdste100nlp` 0.1.1 reads a private copy
-  of the data when needed (in `~/.cache/biz-dfch-asdste100nlp/`).
 
 ## [3.3.0] - 2026-12-31
 
@@ -423,7 +425,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [1.0.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.2...v0.1.3
-[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.0...HEAD
+[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.1...HEAD
+[3.3.1]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.0.0...v3.1.0
