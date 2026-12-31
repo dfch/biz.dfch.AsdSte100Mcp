@@ -153,14 +153,19 @@ uv run --frozen asdste100-mcp --transport sse --host localhost --port 8000
 - `settings.py` — Pydantic `Settings` model + `Factory` singleton:
   - `ASDSTE100_MCP_TRANSPORT` (stdio/sse)
   - `ASDSTE100_MCP_HOST`, `ASDSTE100_MCP_PORT` (SSE only)
-  - `ASDSTE100_MCP_FILES` — colon-separated custom vocabulary paths
-  - `ASDSTE100_MCP_USE_STE100` (load built-in vocab)
-  - `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` (load technical words)
-  - `ASDSTE100_MCP_RULES_FILES` — colon-separated custom rules-file paths
-  - `ASDSTE100_MCP_USE_STE100_RULES` (load built-in ruleset)
+  - `ASDSTE100_MCP_VOCAB_FILES` — custom vocabulary paths, `os.pathsep`-separated
+    (`:`; `;` on Windows) or a JSON list (`Settings._split_path_list`)
+  - `ASDSTE100_MCP_USE_ASDSTE100_VOCAB` (load built-in vocab)
+  - `ASDSTE100_MCP_USE_ASDSTE100_TECHNICAL_WORDS` (load technical words)
+  - `ASDSTE100_MCP_RULES_FILES` — custom rules-file paths, same format
+  - `ASDSTE100_MCP_USE_ASDSTE100_RULES` (load built-in ruleset)
+  - Env var names derive from the field names (`env_prefix="ASDSTE100_MCP_"`);
+    renaming a field renames its env var. `tests/settings/test_env_var_docs.py`
+    fails when README, AGENTS.md, `server.json`, or the `settings.py`/`cli.py`
+    docstrings name a variable the server does not read.
 - `Factory.create_instance(extra_files, extra_rules_files)` — called once by
   the CLI before `mcp.run()`; merges CLI `--file`/`--rules-file` paths with
-  `ASDSTE100_MCP_FILES`/`ASDSTE100_MCP_RULES_FILES`.
+  `ASDSTE100_MCP_VOCAB_FILES`/`ASDSTE100_MCP_RULES_FILES`.
 - `Factory.get_instance()` — called by `_lifespan` in `server.py`;
   asserts `create_instance` was called first.
 - `_lifespan` also builds a shared `Nlp` instance (`_nlp`/`_get_nlp()` in

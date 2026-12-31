@@ -23,17 +23,19 @@ values set there are visible here.
 
 Environment variables
 ---------------------
-ASDSTE100_MCP_FILES
-    Colon-separated list of paths to additional vocabulary files to load.
-    Example: ``ASDSTE100_MCP_FILES=/data/custom.jsonl:/data/extra.jsonl``
-ASDSTE100_MCP_USE_STE100
+ASDSTE100_MCP_VOCAB_FILES
+    Paths to additional vocabulary files to load, separated by
+    ``os.pathsep`` (``:`` on POSIX, ``;`` on Windows), or a JSON list.
+    Example: ``ASDSTE100_MCP_VOCAB_FILES=/data/custom.jsonl:/data/extra.jsonl``
+ASDSTE100_MCP_USE_ASDSTE100_VOCAB
     Load the built-in ASD-STE100 Issue 9 vocabulary (default: true).
-ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS
-    Also load the STE100 technical words vocabulary (default: false).
+ASDSTE100_MCP_USE_ASDSTE100_TECHNICAL_WORDS
+    Also load the ASD-STE100 technical words vocabulary (default: false).
 ASDSTE100_MCP_RULES_FILES
-    Colon-separated list of paths to additional rules files to load.
+    Paths to additional rules files to load, separated by ``os.pathsep``,
+    or a JSON list.
     Example: ``ASDSTE100_MCP_RULES_FILES=/data/custom_rules.json``
-ASDSTE100_MCP_USE_STE100_RULES
+ASDSTE100_MCP_USE_ASDSTE100_RULES
     Load the built-in ASD-STE100 Issue 9 ruleset (default: true).
 
 Singleton helpers
@@ -49,11 +51,14 @@ Factory.get_instance()
     called yet.
 """
 
+import json
+import os
 import threading
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # ---------------------------------------------------------------------------
 # Settings model
@@ -65,11 +70,31 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="ASDSTE100_MCP_", extra="ignore")
 
-    vocab_files: list[Path] = Field(default_factory=list)
+    # `NoDecode`: pydantic-settings would parse a list field from the
+    # environment as JSON only; `_split_path_list` parses it instead.
+    vocab_files: Annotated[list[Path], NoDecode] = Field(default_factory=list)
     use_asdste100_vocab: bool = True
     use_asdste100_technical_words: bool = False
-    rules_files: list[Path] = Field(default_factory=list)
+    rules_files: Annotated[list[Path], NoDecode] = Field(default_factory=list)
     use_asdste100_rules: bool = True
+
+    @field_validator("vocab_files", "rules_files", mode="before")
+    @classmethod
+    def _split_path_list(cls, value: object) -> object:
+        """Parse a path list given as a string (the environment).
+
+        A string that starts with ``[`` is a JSON list. Any other string is
+        split on ``os.pathsep`` (``:`` on POSIX, ``;`` on Windows); empty
+        parts are ignored, so an empty string is an empty list. A value that
+        is not a string (e.g. a list passed in code) is returned unchanged.
+        """
+
+        if not isinstance(value, str):
+            return value
+        text = value.strip()
+        if text.startswith("["):
+            return json.loads(text)
+        return [part for part in text.split(os.pathsep) if part.strip()]
 
 
 # ---------------------------------------------------------------------------
@@ -101,7 +126,7 @@ class Factory:
         """Create and store the shared :class:`Settings` instance.
 
         Reads configuration from environment variables, merges *extra_files*
-        with any paths already set via ``ASDSTE100_MCP_FILES`` and
+        with any paths already set via ``ASDSTE100_MCP_VOCAB_FILES`` and
         *extra_rules_files* with any paths already set via
         ``ASDSTE100_MCP_RULES_FILES`` (duplicates removed, order preserved),
         and stores the result.

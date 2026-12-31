@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Environment variable docs (issue #27): README, AGENTS.md, `server.json`
+  (the MCP Registry manifest), and the `settings.py`/`cli.py` docstrings
+  still named the variables from before the `Settings` field rename, which
+  the server does not read: `ASDSTE100_MCP_FILES`,
+  `ASDSTE100_MCP_USE_STE100`, `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS`,
+  and `ASDSTE100_MCP_USE_STE100_RULES`. They now name
+  `ASDSTE100_MCP_VOCAB_FILES`, `ASDSTE100_MCP_USE_ASDSTE100_VOCAB`,
+  `ASDSTE100_MCP_USE_ASDSTE100_TECHNICAL_WORDS`, and
+  `ASDSTE100_MCP_USE_ASDSTE100_RULES`. If you set an old name, rename it.
+  A new test fails when one of these documents names a variable that the
+  server does not read.
+- `ASDSTE100_MCP_VOCAB_FILES` and `ASDSTE100_MCP_RULES_FILES` now accept
+  what the docs always described: paths separated by `:` (`;` on Windows).
+  Before, the server only accepted a JSON list, and a documented value such
+  as `ASDSTE100_MCP_RULES_FILES=/data/custom_rules.json` stopped it at
+  startup with a `SettingsError`. A JSON list still works.
 - `scripts/release.sh bump`: the `uv.lock` check no longer prints
   `grep: warning: + at start of expression` (an unescaped `^+` in an
   extended regex), and it now compares the old and new versions as fixed
