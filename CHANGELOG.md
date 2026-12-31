@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Raise the `mcp` floor to `>=2.2.0` (GHSA-qx49-fqc8-xw99,
+  GHSA-w4fh-qvv9-3v23, GHSA-5h93-6whr-6q8j, GHSA-rwrf-2pqf-9j8j,
+  GHSA-84m7-p3x7-pcfv).
+- Lock patched versions of vulnerable dependencies: `mcp` 2.4.1, `pyjwt`
+  2.15.1, `httpx2`/`httpcore2` 2.18.4, `opentelemetry-api` 1.46.2,
+  `cryptography` 51.0.1, `certifi` 2026.11.20, `urllib3` 2.8.1, `docutils`
+  0.23.2, `uv` 0.14.0, `pylint` 4.2.1, `setuptools` 84.2.1.
+- `nltk` stays at 3.10.1: nltk 3.10.4 refuses the WordNet data that
+  `biz-dfch-asdste100nlp` bundles (hardlinked or group-writable files), so
+  `word_synonym` fails on it. The fix belongs in `biz-dfch-asdste100nlp`.
+
 ## [3.3.0] - 2026-12-31
 
 ### Added
