@@ -1035,8 +1035,8 @@ stage_bump() {
   changed=$(git diff --unified=0 uv.lock | grep -cE '^[+-][^+-]' || true)
   [ "$changed" -eq 2 ] || die "uv.lock diff is not exactly the version line ($changed changed lines) — inspect 'git diff uv.lock'"
   old_line=$(git diff --unified=0 uv.lock | grep -E '^-' | grep -v '^---')
-  new_line=$(git diff --unified=0 uv.lock | grep -E '^+' | grep -v '^+++')
-  grep -q "$current" <<<"$old_line" && grep -q "$v" <<<"$new_line" || die "uv.lock version-line diff does not look like $current -> $v:"
+  new_line=$(git diff --unified=0 uv.lock | grep -E '^\+' | grep -v '^+++')
+  grep -qF "$current" <<<"$old_line" && grep -qF "$v" <<<"$new_line" || die "uv.lock version-line diff does not look like $current -> $v:"
   info "uv.lock: only the $REPO_ROOT version entry changed"
   info "bump: done ($v)"
 }

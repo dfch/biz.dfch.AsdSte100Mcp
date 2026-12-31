@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `scripts/release.sh bump`: the `uv.lock` check no longer prints
+  `grep: warning: + at start of expression` (an unescaped `^+` in an
+  extended regex), and it now compares the old and new versions as fixed
+  strings, so the `.` in a version no longer matches any character.
+
 ## [3.3.1] - 2026-12-31
 
 ### Fixed
