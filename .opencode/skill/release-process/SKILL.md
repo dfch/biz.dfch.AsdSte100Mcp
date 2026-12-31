@@ -13,7 +13,7 @@ description: >
 license: AGPL-3.0-or-later
 compatibility: opencode claude-code cursor codex gemini-cli goose
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Release Process — Orientation for biz-dfch-asdste100mcp
@@ -80,6 +80,9 @@ unless its branch cleanup runs.
   means stop and ask what to document.
 - **Merge gate**: after `pr-create` is green, present the PR and the changelog
   section; only an explicit go-ahead runs `pr-merge`. Never merge a red PR.
+  The go-ahead is a reply, not a click: ask the maintainer not to merge the
+  PR on GitHub — every GitHub merge method breaks the fast-forward invariant,
+  and no repository rule can prevent it (see the SOP, Step 6).
 - **Publication approval**: the `pypi` environment carries a
   required-reviewer protection rule, so "Publish to PyPI" can sit in status
   `waiting` with zero steps executed while TestPyPI is already green. That is
@@ -106,10 +109,17 @@ Known situations, recorded so you do not re-diagnose them from scratch:
 - **`pr-merge` reports the PR "already closed"**: expected — pushing the
   ff-merged `main` auto-closes the PR, and the race-hardened close helper
   handles it.
+- **The release PR was merged on GitHub** (`main` is a `Merge pull request`
+  commit; `precheck`/`pr-merge` stop because `main` is not an ancestor of
+  `dev`; `status` reports "no open PR; main behind dev"): follow the SOP's
+  Step 6 repair — verify `main` and `dev` have the same content, reset
+  `main` to the merge commit's first parent with a lease, then `pr-create`
+  and `pr-merge` again. It force-pushes `main`: get the maintainer's
+  approval first.
 - **Deeper incident patterns**: the SOP's More Information lists the
   incident-hardened patterns kept from the SpecMgr release runs (the local
   `--ff-only` merge, pending-vs-failing check parsing, the race-hardened PR
-  close, the same-tag rerun remedy). When a failure does not match the two
+  close, the same-tag rerun remedy). When a failure does not match the
   known situations above, read the SOP before improvising.
 
 ## Invariants — why the gates exist

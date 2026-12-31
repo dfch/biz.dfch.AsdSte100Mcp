@@ -790,7 +790,7 @@ stage_precheck() {
   if git merge-base --is-ancestor origin/main origin/dev; then
     info "fast-forward invariant holds (main is an ancestor of dev)"
   else
-    die "main is AHEAD of dev (main has unique commits) — the dev->main merge could not fast-forward; resolve this before releasing"
+    die "main is AHEAD of dev (main has unique commits) — the dev->main merge could not fast-forward; resolve this before releasing (a release PR merged on GitHub: see the SOP, Step 6, \"Repair: the release pull request was merged on GitHub\")"
   fi
 
   local line rid status conclusion
@@ -1208,7 +1208,7 @@ stage_pr_merge() {
   if git merge-base --is-ancestor origin/main origin/dev; then
     info "fast-forward invariant holds (main is an ancestor of dev)"
   else
-    die "origin/main is not an ancestor of origin/dev — the merge could not fast-forward; resolve before merging"
+    die "origin/main is not an ancestor of origin/dev — the merge could not fast-forward; resolve before merging (a release PR merged on GitHub: see the SOP, Step 6, \"Repair: the release pull request was merged on GitHub\")"
   fi
 
   if [ "$DRY_RUN" -eq 1 ]; then

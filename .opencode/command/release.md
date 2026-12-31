@@ -15,7 +15,7 @@ Follow these steps in order:
    - `bash scripts/release.sh changelog <version>`
    - `bash scripts/release.sh commit-push <version>`
    - `bash scripts/release.sh pr-create <version>`
-6. **Merge gate.** After `pr-create` succeeds, show me the PR URL and the new changelog section, and ask for my explicit go-ahead. Only once I approve, run `bash scripts/release.sh pr-merge <version>`.
+6. **Merge gate.** After `pr-create` succeeds, show me the PR URL and the new changelog section, and ask for my explicit go-ahead **as a reply** — tell me not to merge the PR on GitHub: every GitHub merge method breaks the fast-forward invariant. Only once I approve, run `bash scripts/release.sh pr-merge <version>`. If the PR was merged on GitHub anyway (`main` is a `Merge pull request` commit, `status` reports "no open PR; main behind dev"), stop and follow the SOP's Step 6 repair procedure with my approval — it force-pushes `main`.
 7. **Finish the release** (generous timeouts again, `publish-wait` can take up to 45 minutes):
    - `bash scripts/release.sh tag-push <version>`
    - `bash scripts/release.sh publish-wait <version>`

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Release process: the merge gate is a reply to the operator, never a
+  merge on GitHub. Every GitHub merge method breaks the fast-forward
+  invariant between `main` and `dev`, and a "Require linear history" rule
+  on `main` cannot prevent it (it also rejects the `pr-merge` fast-forward,
+  because `dev` carries feature-PR merge commits). The release SOP (Step 6)
+  now states this and gives the repair procedure for a release PR merged
+  on GitHub (used for v3.3.2). The `/release` command and the
+  `release-process` skill (1.1.0) ask for the go-ahead as a reply and know
+  the repair; the `precheck` and `pr-merge` error messages point to it.
+
 ## [3.3.2] - 2026-12-31
 
 ### Fixed

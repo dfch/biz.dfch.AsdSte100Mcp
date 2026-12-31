@@ -4,7 +4,7 @@ created: '2026-12-27T14:38:03.964+01:00'
 id: aefccaf9-f2f9-4dfd-a340-2366dd644fa0
 status: active
 type: sop
-updated: '2026-12-28T18:53:09.485+01:00'
+updated: '2026-12-31T21:13:22.247+01:00'
 version: 1.0.0
 ---
 
@@ -382,6 +382,38 @@ changelog section); wait for green checks; present to the maintainer; on
 approval, `git checkout main && git merge --ff-only dev && git push origin main`.
 Never use `--no-ff`, squash, or rebase merges.
 
+**Never merge the release pull request on GitHub.** The merge gate is the
+maintainer's go-ahead *to the operator* (a reply), after which
+`pr-merge` (or the manual fallback) merges. GitHub's merge button has no
+fast-forward method: "Create a merge commit" puts a commit on `main` that
+`dev` does not have, and "Squash and merge" / "Rebase and merge" create
+new commits. Each one breaks the fast-forward invariant. A repository rule
+cannot enforce this: "Require linear history" on `main` also rejects the
+fast-forward push of `pr-merge`, because `dev` carries the merge commits
+of its feature pull requests (tested 2026-12-31: GitHub declined a
+fast-forward push with "This branch must not contain merge commits").
+
+**Repair: the release pull request was merged on GitHub.** Symptoms:
+`pr-merge` or `precheck` stops because `origin/main` is not an ancestor of
+`origin/dev`; `status` reports "no open PR; main behind dev"; `origin/main`
+is a commit `Merge pull request #<n> from <owner>/dev`. Nothing is tagged
+yet, so no publication has started. Repair before any other stage:
+
+1. Verify that the merge commit's content equals `dev`:
+   `git fetch origin && git diff --quiet origin/main origin/dev` (no
+   output, exit code 0). If it differs, stop and investigate.
+2. Reset `main` to the merge commit's first parent (the `main` before the
+   merge), with a lease on the merge commit:
+   `git push --force-with-lease=main:<merge-sha> origin <merge-sha>^1:refs/heads/main`.
+3. Verify the invariant: `git merge-base --is-ancestor origin/main origin/dev`.
+4. A merged pull request cannot be reopened, so create a new one and merge
+   it the sanctioned way: `scripts/release.sh pr-create <X.Y.Z>`, merge
+   gate, `scripts/release.sh pr-merge <X.Y.Z>`. Then continue with Step 7.
+
+The old pull request stays "merged" on GitHub; its merge commit is no
+longer on `main`. (First used for v3.3.2: merge commit `12bf319` reset to
+`01ac8fa`, then PR #40.)
+
 ### Step 7: Tag the release and push the tag
 
 **Automated:** `scripts/release.sh tag-push <X.Y.Z>` checks out `main`,
@@ -499,6 +531,17 @@ repository's own dev tree.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-31 21:13:22.247+01:00 - Step 6: never merge on GitHub; repair procedure
+
+During the v3.3.2 release the release pull request (#39) was merged with
+GitHub's merge button, which created merge commit `12bf319` on `main` and
+broke the fast-forward invariant. Step 6 now states that the merge gate is
+a reply to the operator, explains why GitHub's merge methods and a
+"Require linear history" rule cannot be used (tested: the rule rejects the
+`pr-merge` fast-forward because `dev` carries feature-PR merge commits),
+and gives the repair procedure used for v3.3.2 (reset `main` to the merge
+commit's first parent, then `pr-create` and `pr-merge` again).
 
 ### 2026-12-28 18:53:09.485+01:00 - Step 8: the manual approval remedy corrected
 
