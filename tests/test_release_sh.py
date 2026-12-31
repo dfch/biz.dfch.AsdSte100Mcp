@@ -2117,7 +2117,9 @@ class ReleaseShBumpCommitPushTestCase(ReleaseShGateTestCase):
     branch for a committed-but-not-pushed release commit). The fake `uv`
     answers `uv lock` by mirroring the pyproject version into uv.lock; the
     `lock_multiline` state file makes it simulate a dependency change as
-    well (the failure path)."""
+    well (the failure path), and the `lock_version` state file makes it
+    write that version instead (a lock version line that does not match
+    the target)."""
 
     def setUp(self):
         """Add the fake `uv` shim (`uv lock` mirrors the pyproject version
@@ -2128,6 +2130,7 @@ class ReleaseShBumpCommitPushTestCase(ReleaseShGateTestCase):
             "#!/usr/bin/env bash\n"
             'if [ "$1" = "lock" ] && [ "$2" != "--check" ]; then\n'
             "  v=$(grep -m1 '^version = \"' pyproject.toml | sed 's/^version = \"//; s/\"$//')\n"
+            '  if [ -f "$RELEASE_TEST_STATE/lock_version" ]; then v=$(cat "$RELEASE_TEST_STATE/lock_version"); fi\n'
             '  sed -i "s/^version = \\"[^\\"]*\\"/version = \\"$v\\"/" uv.lock\n'
             '  if [ -f "$RELEASE_TEST_STATE/lock_multiline" ]; then echo "# dependency change" >>uv.lock; fi\n'
             "fi\n"
@@ -2177,6 +2180,19 @@ class ReleaseShBumpCommitPushTestCase(ReleaseShGateTestCase):
         self.assertIn("pyproject.toml: 0.9.8 -> 0.9.9", result.stdout)
         self.assertIn("uv.lock: only the biz-dfch-asdste100mcp version entry changed", result.stdout)
         self.assertIn("bump: done (0.9.9)", result.stdout)
+        # The uv.lock diff check must not make grep warn (an unescaped `^+` in
+        # an ERE printed "grep: warning: + at start of expression").
+        self.assertEqual("", result.stderr)
+
+    def test_bump_matches_lock_versions_literally(self) -> None:
+        """The uv.lock version check compares the versions as fixed strings:
+        a lock line `0x9x9` must not pass as `0.9.9` (`.` as a regex wildcard)."""
+        repo = self._bump_repo()
+        self.write_state("lock_version", "0x9x9")
+        result = self.run_release("stage_bump 0.9.9", git_repo=repo)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("uv.lock version-line diff does not look like 0.9.8 -> 0.9.9", result.stderr)
 
     def test_bump_dies_when_lock_diff_is_not_version_line_only(self) -> None:
         """A `uv lock` result with a multi-line diff (a simulated dependency
