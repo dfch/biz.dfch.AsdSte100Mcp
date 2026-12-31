@@ -68,12 +68,13 @@ Environment variables (all optional, CLI flags take precedence):
     Bind address for SSE mode (default ``localhost``).
 ``ASDSTE100_MCP_PORT``
     TCP port for SSE mode (default ``8000``).
-``ASDSTE100_MCP_FILES``
-    Colon-separated list of additional vocabulary files.  The ``--file``
-    CLI flag is merged with this list (duplicates are removed).
+``ASDSTE100_MCP_VOCAB_FILES``
+    Additional vocabulary files, separated by ``os.pathsep`` (``:`` on
+    POSIX, ``;`` on Windows), or a JSON list.  The ``--file`` CLI flag is
+    merged with this list (duplicates are removed).
 ``ASDSTE100_MCP_RULES_FILES``
-    Colon-separated list of additional rules files.  The ``--rules-file``
-    CLI flag is merged with this list (duplicates are removed).
+    Additional rules files, in the same format.  The ``--rules-file`` CLI
+    flag is merged with this list (duplicates are removed).
 
 The ``harness-bundle`` subcommand (feat-3-agent-harness-bundle) is the
 second surface of this CLI: it regenerates the committed package-data
