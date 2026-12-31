@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: progress
 type: feat
-updated: '2026-12-31T09:57:35.536+01:00'
+updated: '2026-12-31T10:52:29.384+01:00'
 version: 1.0.0
 ---
 
@@ -93,11 +93,12 @@ This feature adds an **ASD-STE100 Reviewer** (skill + read-only subagent + comma
 - Bundle regeneration (4 -> 8) and the test pin in the same commit.
 - README, AGENTS.md, CHANGELOG sync.
 - Walkthrough fixtures and the trigger checklist under `tests/fixtures/ste100-review/`.
+- Technical-word precedence in the reviewer and rewriter texts (REQ-013).
 
 #### Explicitly Out Of Scope
 
 - Changes to the MCP server code, tools, resources, the bundle generator and its INSTRUCTIONS, or the `asdste100://harness-bundle` resource.
-- Changes to the rewrite method of the `ste100-rewrite` skill/agent beyond REQ-007 and REQ-011.
+- Changes to the rewrite method of the `ste100-rewrite` skill/agent beyond REQ-007, REQ-011, and REQ-013.
 - Naming or depending on specific loaded vocabularies, word lists, sources, technical-word types, or categories in the skill/agent/command texts beyond the REQ-002 rule.
 - Detecting a custom vocabulary that misuses the `STE100:9` source tag (deployment error).
 - A text fingerprint (hash or word count) or a document-level staleness check: the quoted span per finding plus the mandatory re-check (REQ-011) cover a stale review.
@@ -200,8 +201,8 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 #### Phase 180: PR, review, closeout (second round)
 
-- [ ] Task 180.100: Push the branch and open the PR into `dev`; CI green on all four legs.
-- [ ] Task 180.110: Run a `feat-reviewer` pass on the Phase 170 changes and address its findings.
+- [x] Task 180.100: Push the branch and open the PR into `dev`; CI green on all four legs.
+- [x] Task 180.110: Run a `feat-reviewer` pass on the Phase 170 changes and address its findings.
 - [ ] Task 180.120: After the merge, close out the feat to `status: done` (ACC-008) and close issue #26.
 
 ## Progress
@@ -218,6 +219,8 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 **As of 2026-12-31 09:57**: Phase 170 is complete. The REQ-013 text changes are committed (137ebd8). Task 170.120 is done: the ACC-012 re-run is recorded in `tests/fixtures/ste100-review/review-walkthrough.md` and `review-input-walkthrough.md` (sections "Re-run after technical-word precedence (2026-12-31)"; not yet committed). ACC-001 to ACC-007 and ACC-009 to ACC-012 are met; ACC-008 stays open until the second PR, merge, and closeout. Next: commit the fixtures, then Phase 180.
 
+**As of 2026-12-31 (Phase 180)**: Phase 170 is committed (137ebd8, cbd4ce2). PR #30 into `dev` is open; CI at cbd4ce2 is green on build 3.11, 3.12, 3.13, and 3.14, and CodeQL passed (Task 180.100). The `feat-reviewer` findings on the Phase 170 changes (D1-D3, I1-I3) are applied (Task 180.110; not yet committed). ACC-008 stays open. Next: push, CI, merge, closeout (Task 180.120).
+
 ### Blockers
 
 - None.
@@ -225,6 +228,10 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 10:51:08.619+01:00 - Phase 170 review findings applied (Task 180.110)
+
+The `feat-reviewer` pass on the Phase 170 changes found D1-D3 and I1-I3; the user approved all of them. D1: the R1.1 rejection for a rejected dictionary entry now says "unless a technical-word entry takes precedence" in the review skill's verdict table (see "Precedence by meaning"), the rewrite skill's Step 2b item 8 (see item 6), and the rewrite agent's item 8 (see item 6; it also says "for this part of speech and meaning" now, as the skill does). D2: Scope "Included" names REQ-013, and the out-of-scope line for the rewrite method says "beyond REQ-007, REQ-011, and REQ-013". D3: Task 180.100 ticked (PR #30 into `dev`, CI green on build 3.11/3.12/3.13/3.14 and CodeQL at cbd4ce2); cbd4ce2 and PR #30 added to Related PRs / Commits; Current Status paragraph for Phase 180 added. I1: the review skill no longer uses "informational note" for two things: the R1.12 list is "R1.12 notes" in the report contract and the word-table rules, and Step 4 sends the other notes (technical-word entry of another type, rejected technical-word entry) to the general "Notes:" list; the rewrite skill's Review-Input Procedure and the rewrite agent (Input, Step 2d item 1) say that R1.12 notes and other notes in a review are not findings, get no disposition row, and never change the text. I2: the Technical-verb bullet of the shared REQ-013 rule block now says that R1.12's sentence "use the approved verb" only produces the R1.12 note and is never a reason to reject a technical verb whose meaning and category match; the three blocks are identical after whitespace normalization (script check). I3: the CHANGELOG `[Unreleased]` "precedence by meaning" bullet now states the technical-noun/verb precedence and the R1.12 note. Bundle regenerated (8 files). Gates: ruff format/check green; unittest 305 OK; bundle regeneration twice is stable; the ACC-011 grep finds only `STE100:9`; no "prefer the approved" text is left.
 
 #### 2026-12-31 09:57:13.927+01:00 - ACC-012 re-run recorded (Task 170.120)
 
@@ -422,6 +429,8 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - Issue #27: `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect (found in Phase 150).
 - fe2a09b: feat reopened for technical-word precedence (REQ-013, ACC-012, Phases 170-180).
 - 137ebd8: Phase 170, technical-word precedence (harness files, bundle, plan).
+- cbd4ce2: ACC-012 re-run recorded.
+- PR #30: second round into `dev`.
 
 ### More Information
 

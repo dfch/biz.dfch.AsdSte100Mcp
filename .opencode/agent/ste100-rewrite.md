@@ -57,9 +57,9 @@ isolated, delegated strict-mode execution via the task or subagent tool
 The caller's prompt gives the text to rewrite: inline, or as a path that you
 can read. It can also give a review of that text: a `ste100-review` report
 or a free-form review from another agent. With a review, also do Step 2d and
-put the disposition table in the report (Phase 4). Informational notes in a
-review are not findings; they get no disposition row and never change the
-text.
+put the disposition table in the report (Phase 4). R1.12 notes and other
+notes in a review are not findings; they get no disposition row and never
+change the text.
 
 ## Phase 1: Context Loading
 
@@ -133,24 +133,27 @@ Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
    - **Technical verb.** A technical-verb entry whose meaning and category
      match the use in the text takes precedence over the rejected dictionary
      word. The use is permitted (R1.12). If an approved dictionary verb gives
-     the same instruction just as accurately, the review adds an
-     informational note that cites R1.12 and names that verb. The note is not
-     a finding and not a violation, and a rewrite does not change the word
-     because of it.
+     the same instruction just as accurately, the review adds an R1.12 note
+     that names that verb. The note is not a finding and not a violation, and
+     a rewrite does not change the word because of it. R1.12's sentence "use
+     the approved verb" only produces the R1.12 note; it is never a reason to
+     reject a technical verb whose meaning and category match.
    - **No fit.** If the meaning, category, or context of the technical entry
      does not fit the use, the rejected dictionary entry decides (R1.1), and
      the dictionary alternative is the fix. Judge the meaning of a rejected
      entry from its alternatives and their examples (a rejected entry often
      has no meanings of its own).
 
-   A rejected technical-word entry is an informational note.
+   A rejected technical-word entry gives a note (general "Notes:"), not a
+   violation.
 7. An inflected form must be the headword or one of the `spellings` of the
    matched entry (R1.4).
 8. Record `{word: w, position, rule, category: "vocabulary_rejected",
-   alternatives: [entry.alternatives]}` for a rejected dictionary entry
-   (R1.1), a wrong part of speech (R1.2), meaning (R1.3), or form (R1.4), a
-   technical noun used as a verb (R1.7), and a technical verb used as a noun
-   (R1.13).
+   alternatives: [entry.alternatives]}` for: a rejected dictionary entry for
+   this part of speech and meaning (R1.1), unless a technical-word entry
+   takes precedence (see item 6); a wrong part of speech (R1.2), meaning
+   (R1.3), or form (R1.4); a technical noun used as a verb (R1.7); and a
+   technical verb used as a noun (R1.13).
 9. An **empty** result list is not automatically a violation. Generic
    AI-slop filler (`leverage`, `robust`, ...) is handled by the skill's
    static substitution table. A word with no entry is permitted as a
@@ -187,10 +190,10 @@ before you act on it.
 1. Read the findings. A free-form review without finding IDs gets your own
    IDs, from 001 for each prefix (`W-001`, `R-001`, `G-001`); quote the
    finding text. Every claim in a review is a finding, also a claim that a
-   use is correct ("X is a technical verb", "X is approved"). An
-   informational note (for example, an R1.12 note that names an approved
-   dictionary verb for a permitted technical verb) is not a finding: it gets
-   no disposition row, and you never change the text because of it.
+   use is correct ("X is a technical verb", "X is approved"). An R1.12 note
+   (it names an approved dictionary verb for a permitted technical verb) or
+   another note in a review is not a finding: it gets no disposition row,
+   and you never change the text because of it.
 
 Then do steps 2–6 in this sequence, for each finding:
 
