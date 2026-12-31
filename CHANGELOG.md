@@ -16,9 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2.15.1, `httpx2`/`httpcore2` 2.18.4, `opentelemetry-api` 1.46.2,
   `cryptography` 51.0.1, `certifi` 2026.11.20, `urllib3` 2.8.1, `docutils`
   0.23.2, `uv` 0.14.0, `pylint` 4.2.1, `setuptools` 84.2.1.
-- `nltk` stays at 3.10.1: nltk 3.10.4 refuses the WordNet data that
-  `biz-dfch-asdste100nlp` bundles (hardlinked or group-writable files), so
-  `word_synonym` fails on it. The fix belongs in `biz-dfch-asdste100nlp`.
+- Raise the `biz-dfch-asdste100nlp` floor to `>=0.1.1` and lock `nltk`
+  3.10.4 (50 security advisories in `nltk` <= 3.10.3).
+
+### Fixed
+
+- `word_synonym` failed with `LookupError: Resource 'wordnet' not found`
+  on fresh installs: they resolve `nltk` 3.10.4, which refuses the WordNet
+  data that `biz-dfch-asdste100nlp` 0.1.0 bundles (hardlinked or
+  group-writable files). `biz-dfch-asdste100nlp` 0.1.1 reads a private copy
+  of the data when needed (in `~/.cache/biz-dfch-asdste100nlp/`).
 
 ## [3.3.0] - 2026-12-31
 

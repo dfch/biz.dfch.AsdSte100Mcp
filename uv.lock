@@ -118,7 +118,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "biz-dfch-asdste100mcp", extras = ["test"], marker = "extra == 'dev'" },
-    { name = "biz-dfch-asdste100nlp", specifier = ">=0.1.0" },
+    { name = "biz-dfch-asdste100nlp", specifier = ">=0.1.1" },
     { name = "biz-dfch-asdste100rules", specifier = ">=0.1.1" },
     { name = "biz-dfch-asdste100vocab", specifier = ">=0.8.1" },
     { name = "build", marker = "extra == 'dev'" },
@@ -141,7 +141,7 @@ provides-extras = ["test", "dev", "build"]
 
 [[package]]
 name = "biz-dfch-asdste100nlp"
-version = "0.1.0"
+version = "0.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "biz-dfch-asdste100vocab" },
@@ -150,9 +150,9 @@ dependencies = [
     { name = "rich" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/f5/6cc57d56c8e6aa86a1b8d65d0529e62afc45a0e0305654f3791ce40eecc0/biz_dfch_asdste100nlp-0.1.0.tar.gz", hash = "sha256:1fb0f1fb31a7954503c0a0912574a2b8f357b9408dd9bb389dc6060ff7ff99b9", size = 10728882, upload-time = "2026-08-01T21:20:14.047Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2b/ab/e7cc09251bfe54634f42c49677cc15615ecf5a1e5914a65a1a695148736f/biz_dfch_asdste100nlp-0.1.1.tar.gz", hash = "sha256:6a20f28ef276f72cc8bb36f4b09ade2d8699698a370b0cc2bfdeaf7164a1cbd3", size = 10731896, upload-time = "2026-12-31T17:05:38.892Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/84/0c/7196d4c99277d2f7ceb1ecfdb1371819770eef7fc73837bb08ee5a224637/biz_dfch_asdste100nlp-0.1.0-py3-none-any.whl", hash = "sha256:dc214f694833d593aeb27f68a78b74f49c536a0d0970bcace9a1d98db1e05256", size = 10811697, upload-time = "2026-08-01T21:20:11.787Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/ca/6fddabf2f331ce53525ed98e1b9aae45f41c8b60a210e75041ce4a13dffa/biz_dfch_asdste100nlp-0.1.1-py3-none-any.whl", hash = "sha256:7d8d99428abbd1dd295deb6f371f29c8663eeaf1958c97d5da8a67ec6c1cc1ce", size = 10815370, upload-time = "2026-12-31T17:05:36.726Z" },
 ]
 
 [[package]]
@@ -1060,7 +1060,7 @@ wheels = [
 
 [[package]]
 name = "nltk"
-version = "3.10.1"
+version = "3.10.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -1069,9 +1069,9 @@ dependencies = [
     { name = "regex" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4a/65/20fa203b28b258fa1222305593ca281e4ad33729c389676bc0d29a8856fd/nltk-3.10.1.tar.gz", hash = "sha256:86a1b41d9ca0d35a2cb72fa60af4c9aaba9fe405b717161fd94cecd69f467007", size = 3098602, upload-time = "2026-08-01T06:25:20.748Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3a/cb/bbaa9be58e95d21729c6b9194376610230e0755f6de0bf38b6acc0dce079/nltk-3.10.4.tar.gz", hash = "sha256:44679f4e9220abfd496d2c8cdb22f8425ccbe557604f9aa5cacb1c44003dabc1", size = 4300570, upload-time = "2026-10-21T11:34:35.851Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/82/47/44ffb39cb0edf6b7164fdd87441044d0a1924f0a2d8470e1ad0f533711e0/nltk-3.10.1-py3-none-any.whl", hash = "sha256:55b8780b6b97732c1c3806d4ae02d46113204b11bfdc19dddb95729f627f8853", size = 1725226, upload-time = "2026-08-01T06:25:08.199Z" },
+    { url = "https://files.pythonhosted.org/packages/a2/04/e7816813e409ca874ba2fcc35455db0e4130b79eb277e1f9edd270ca3c69/nltk-3.10.4-py3-none-any.whl", hash = "sha256:769ba5413f265b7d3e87cd163cc28efa01e29eeef8bb6080bc907949d9fcfb51", size = 1722994, upload-time = "2026-10-21T11:34:27.975Z" },
 ]
 
 [[package]]
