@@ -147,13 +147,23 @@ it as an informational note in the word table.
     category (R1.12) from Step 1.
 - A technical-word entry never makes a rejected dictionary word acceptable
   in the dictionary sense.
-- When a rejected dictionary entry and an approved technical-noun or
-  technical-verb entry have the same meaning, and the dictionary entry gives
-  an approved alternative, the technical entry does not justify the use. The
-  R1.12 rule data says: prefer the approved dictionary word. The use is
-  rejected (R1.1), and the dictionary alternative is the fix. Judge the
-  meaning of a rejected entry from its alternatives and their examples (a
-  rejected entry often has no meanings of its own).
+- When a rejected dictionary entry and a technical-word entry exist for the
+  same word, these rules apply:
+  - **Technical noun.** A technical-noun entry whose meaning and category
+    match the use in the text takes precedence over the rejected dictionary
+    word. The use is permitted (R1.6/R1.8; the category comes from R1.5).
+  - **Technical verb.** A technical-verb entry whose meaning and category
+    match the use in the text takes precedence over the rejected dictionary
+    word. The use is permitted (R1.12). If an approved dictionary verb gives
+    the same instruction just as accurately, the review adds an
+    informational note that cites R1.12 and names that verb. The note is not
+    a finding and not a violation, and a rewrite does not change the word
+    because of it.
+  - **No fit.** If the meaning, category, or context of the technical entry
+    does not fit the use, the rejected dictionary entry decides (R1.1), and
+    the dictionary alternative is the fix. Judge the meaning of a rejected
+    entry from its alternatives and their examples (a rejected entry often
+    has no meanings of its own).
 - A technical-word entry with `status == "rejected"` gives an informational
   note, not a rule verdict.
 
@@ -177,7 +187,7 @@ exists, the use stays rejected (R1.1).
 | Approved dictionary word, but used with a different meaning | rejected | R1.3 |
 | Approved dictionary word, but the form is not the headword or in `spellings` | rejected | R1.4 |
 | Technical noun that passes the precedence conditions | permitted | R1.5; R1.6 when the word is not approved in the dictionary; R1.8 when the noun is from the subject field of the text |
-| Technical verb that passes the precedence conditions | permitted | R1.12 |
+| Technical verb that passes the precedence conditions | permitted; add the informational R1.12 note when an approved dictionary verb gives the same instruction just as accurately | R1.12 |
 | Technical noun used as a verb | rejected | R1.7 |
 | Technical verb used as a noun | rejected | R1.13 |
 | No entry; used as a noun; fits a technical noun category | permitted | R1.5 |
@@ -274,6 +284,8 @@ Validation: [complete | incomplete — reason]
    | Base form | Part of speech | Meaning in text | Occurrences | Entry | Source | Verdict | Rule | Finding |
    Function words: [N confirmed in batch; list rejected ones as rows]
    Notes: [technical-word entries with another type, rejected technical-word entries]
+   Informational notes: [R1.12 — "quoted span" — the approved dictionary verb
+     that gives the same instruction; no finding ID]
 
 3. Rule Matrix
    | Rule ID | Name (from rules_overview) | Verdict | Evidence or reason | Findings |
@@ -307,6 +319,9 @@ Validation: [complete | incomplete — reason]
   when you collapse the permitted rows).
 - For a large document (more than 50 permitted rows), you can collapse the
   permitted rows to one count for each rule. Offer the full table.
+- An informational R1.12 note goes in the "Informational notes" list, not in
+  the findings. It has no finding ID. Its word-table row stays permitted and
+  is not counted as rejected.
 
 **Rule matrix rules.**
 

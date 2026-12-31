@@ -57,7 +57,9 @@ isolated, delegated strict-mode execution via the task or subagent tool
 The caller's prompt gives the text to rewrite: inline, or as a path that you
 can read. It can also give a review of that text: a `ste100-review` report
 or a free-form review from another agent. With a review, also do Step 2d and
-put the disposition table in the report (Phase 4).
+put the disposition table in the report (Phase 4). Informational notes in a
+review are not findings; they get no disposition row and never change the
+text.
 
 ## Phase 1: Context Loading
 
@@ -123,14 +125,25 @@ Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
    and usage note match the use and the use fits a technical noun or verb
    category from `rules_examples(id_="R1.5")` / `rules_examples(id_="R1.12")`.
    It never makes a rejected dictionary word acceptable in the dictionary
-   sense. When a rejected dictionary entry and an approved technical-noun or
-   technical-verb entry have the same meaning, and the dictionary entry gives
-   an approved alternative, the technical entry does not justify the use
-   (R1.12 rule data: prefer the approved dictionary word); the use is
-   rejected (R1.1), and the dictionary alternative is the fix. Judge the
-   meaning of a rejected entry from its alternatives and their examples (a
-   rejected entry often has no meanings of its own). A rejected
-   technical-word entry is an informational note.
+   sense. When a rejected dictionary entry and a technical-word entry exist
+   for the same word, these rules apply:
+   - **Technical noun.** A technical-noun entry whose meaning and category
+     match the use in the text takes precedence over the rejected dictionary
+     word. The use is permitted (R1.6/R1.8; the category comes from R1.5).
+   - **Technical verb.** A technical-verb entry whose meaning and category
+     match the use in the text takes precedence over the rejected dictionary
+     word. The use is permitted (R1.12). If an approved dictionary verb gives
+     the same instruction just as accurately, the review adds an
+     informational note that cites R1.12 and names that verb. The note is not
+     a finding and not a violation, and a rewrite does not change the word
+     because of it.
+   - **No fit.** If the meaning, category, or context of the technical entry
+     does not fit the use, the rejected dictionary entry decides (R1.1), and
+     the dictionary alternative is the fix. Judge the meaning of a rejected
+     entry from its alternatives and their examples (a rejected entry often
+     has no meanings of its own).
+
+   A rejected technical-word entry is an informational note.
 7. An inflected form must be the headword or one of the `spellings` of the
    matched entry (R1.4).
 8. Record `{word: w, position, rule, category: "vocabulary_rejected",
@@ -174,7 +187,10 @@ before you act on it.
 1. Read the findings. A free-form review without finding IDs gets your own
    IDs, from 001 for each prefix (`W-001`, `R-001`, `G-001`); quote the
    finding text. Every claim in a review is a finding, also a claim that a
-   use is correct ("X is a technical verb", "X is approved").
+   use is correct ("X is a technical verb", "X is approved"). An
+   informational note (for example, an R1.12 note that names an approved
+   dictionary verb for a permitted technical verb) is not a finding: it gets
+   no disposition row, and you never change the text because of it.
 
 Then do steps 2–6 in this sequence, for each finding:
 

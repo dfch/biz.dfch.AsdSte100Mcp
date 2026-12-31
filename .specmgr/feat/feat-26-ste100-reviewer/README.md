@@ -4,7 +4,7 @@ created: '2026-12-29T22:23:05.804+01:00'
 id: feat-26-ste100-reviewer
 status: progress
 type: feat
-updated: '2026-12-31T08:43:53.542+01:00'
+updated: '2026-12-31T08:55:42.466+01:00'
 version: 1.0.0
 ---
 
@@ -193,10 +193,10 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 #### Phase 170: Technical-word precedence
 
-- [ ] Task 170.100: Replace the "prefer the approved dictionary word" rule with the REQ-013 noun, verb, and unchanged rules in `.opencode/skill/ste100-review/SKILL.md`, `.opencode/skill/ste100-rewrite/SKILL.md`, and `.opencode/agent/ste100-rewrite.md` (same wording in all three); add the informational R1.12 note to the review skill's report contract and state in the rewrite's Review-Input Procedure that informational notes are not findings and do not change the text. Regenerate the bundle (still 8 files) in the same commit.
-- [ ] Task 170.110: Update the CHANGELOG `[Unreleased]` entries if they describe the old rule.
+- [x] Task 170.100: Replace the "prefer the approved dictionary word" rule with the REQ-013 noun, verb, and unchanged rules in `.opencode/skill/ste100-review/SKILL.md`, `.opencode/skill/ste100-rewrite/SKILL.md`, and `.opencode/agent/ste100-rewrite.md` (same wording in all three); add the informational R1.12 note to the review skill's report contract and state in the rewrite's Review-Input Procedure that informational notes are not findings and do not change the text. Regenerate the bundle (still 8 files) in the same commit.
+- [x] Task 170.110: Update the CHANGELOG `[Unreleased]` entries if they describe the old rule.
 - [ ] Task 170.120: Record the ACC-012 re-run (review of `sample.md`, then `/ste100-rewrite --review-input` with that report) as a dated section under `tests/fixtures/ste100-review/`; earlier runs stay as the historical record.
-- [ ] Task 170.130: Run the gates (ruff format/check, unittest 3.11-3.14, bundle parity, ACC-011 source-tag search; pylint advisory).
+- [x] Task 170.130: Run the gates (ruff format/check, unittest 3.11-3.14, bundle parity, ACC-011 source-tag search; pylint advisory).
 
 #### Phase 180: PR, review, closeout (second round)
 
@@ -214,13 +214,19 @@ Review-as-input (REQ-011/REQ-012): the reviewer's output is untrusted model outp
 
 **As of 2026-12-31 (reopened)**: Reopened for Phase 170 (REQ-013, ACC-012): technical nouns and verbs whose meaning and category match the use take precedence over a rejected dictionary word; verbs get an informational R1.12 note when an approved dictionary verb gives the same instruction. Issue #26 reopened; ACC-008 open again. Branch `feat-26-ste100-reviewer` restarted from `dev` (88be4b2, after the PR #29 closeout merge). Next: Phase 170, then Phase 180.
 
+**As of 2026-12-31 08:55**: Phase 170 is implemented except Task 170.120 (not yet committed). The REQ-013 noun, verb, and no-fit rules are in the `ste100-review` skill, the `ste100-rewrite` skill, and the `ste100-rewrite` agent with the same wording; the review skill's report contract has the "Informational notes" list; the rewrite's Review-Input Procedure (skill) and Input/Step 2d (agent) say that informational notes are not findings, get no disposition row, and never change the text. Bundle regenerated (8 files). The CHANGELOG `[Unreleased]` entries do not describe the old rule and are unchanged. Gates are green. Task 170.120 (the ACC-012 re-run) is blocked: the default OpenCode model provider was not reachable (see Blockers). ACC-012 stays open. Next: re-run Task 170.120 when the model endpoint is available, then Phase 180.
+
 ### Blockers
 
-- None.
+- Task 170.120 (ACC-012 re-run): the default model of the OpenCode configuration (`vllm-jmp-sys1/qwen4-35b-a3b-fp8`, `baseURL` `http://127.0.0.1:18082/v1`) refused the connection on 2026-12-31 08:46: `provider.transport`: "ECONNREFUSED: Unable to connect. Is the computer able to access the url?"; `curl http://127.0.0.1:18082/v1/models`: "Failed to connect to 127.0.0.1 port 18082". No run was recorded.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 08:55:17.403+01:00 - Phase 170 implemented; ACC-012 re-run blocked
+
+Tasks 170.100, 170.110, and 170.130 are done. `.opencode/skill/ste100-review/SKILL.md` ("Precedence by meaning", verdict table row "Technical verb", report contract "Informational notes", word table rules), `.opencode/skill/ste100-rewrite/SKILL.md` (Step 2b item 6, Review-Input Procedure step 2 and disposition table), and `.opencode/agent/ste100-rewrite.md` (Step 2b item 6, Input, Step 2d item 1): the "prefer the approved dictionary word" rule is replaced by the REQ-013 rules for a technical noun, a technical verb (with the informational R1.12 note), and no fit (R1.1; the meaning of a rejected entry is judged from its alternatives and their examples). The three rule blocks are the same text after whitespace normalization. The bundle is regenerated (8 files). The CHANGELOG is unchanged: its `[Unreleased]` entries name "precedence by meaning" only, not the old rule. Gates: ruff format/check green; unittest 305 OK on Python 3.11, 3.12, 3.13, and 3.14; bundle regeneration twice is stable (8 files); the ACC-011 grep finds only `STE100:9` (3 hits) and no "prefer the approved" text is left; pylint 9.72/10 (advisory). Task 170.120: a private `opencode serve` in a temporary project with the 8 current harness files and this branch's server started, and `session.command` `ste100-review sample.md` ran, but the first model turn failed with `provider.transport` ECONNREFUSED (default model endpoint `127.0.0.1:18082` not reachable). The server and the temporary project were removed; no fixture section was written. ACC-012 stays open.
 
 #### 2026-12-31 08:43:16.180+01:00 - Reopened for technical-word precedence
 
@@ -408,6 +414,7 @@ The reviewer subagent ships in this feature, not as a later follow-up (user deci
 - PR #28: `feat-26-ste100-reviewer` into `dev`.
 - PR #28 merged as de98da9.
 - Issue #27: `ASDSTE100_MCP_USE_STE100_TECHNICAL_WORDS` has no effect (found in Phase 150).
+- fe2a09b: feat reopened for technical-word precedence (REQ-013, ACC-012, Phases 170-180).
 
 ### More Information
 
