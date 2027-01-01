@@ -7,7 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- ASD-STE100 annotated text (issue #43). `/ste100-review` now also gives
+  an annotated text: for each heading, paragraph, list, and table, the
+  original first, then a tag for each word (permitted, technical, possible
+  technical, rejected, unresolved, borderline), a line for each sentence
+  (instruction or statement, active or passive voice, verb form, word
+  count against the limit), the rules that the block keeps or breaks, and
+  for each vertical list an STE list check against the live R4.3 rule
+  text. The annotation is the source of the word table and the counts, so
+  the counts are exact. For a file `<name>.md`, the review writes
+  `<name>.ste100-review.md` and `<name>.ste100-review-annotated.md` next to it.
+  New flags: `--annotate issues|full|off` (default `issues`) and
+  `--previous <annotation>`, which compares with a previous annotation
+  and shows what is resolved, still open, and new.
+- `/ste100-rewrite` writes `<name>.ste100-rewrite.md` and
+  `<name>.ste100-rewrite-annotated.md` (the annotation of its own
+  result, with the source, the rewritten text, and the changes for each
+  block). It is labeled a self-evaluation; check it with
+  `/ste100-review <name>.ste100-rewrite.md --previous
+  <name>.ste100-rewrite-annotated.md`. New flag: `--annotate`.
+
 ### Changed
+
+- `/ste100-rewrite` no longer writes the rewritten text back into the
+  source file. It shows the diff and writes the new files next to the
+  source. `/ste100-review` writes its files without a question; both
+  commands ask before they overwrite a file. Skills: `ste100-review`
+  1.1.0, `ste100-rewrite` 1.3.0.
 
 - Release process: the merge gate is a reply to the operator, never a
   merge on GitHub. Every GitHub merge method breaks the fast-forward

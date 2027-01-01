@@ -300,20 +300,28 @@ content grows:
 
 - the `ste100-review` skill (`.opencode/skill/ste100-review/SKILL.md`) —
   read-only ASD-STE100 conformance review with a verdict and rule citation
-  for each word, rule, and general recommendation;
+  for each word, rule, and general recommendation, and an annotated text
+  (the original of each paragraph, list, and table, then a tag for each
+  word, a line for each sentence, and an STE list check for each list);
 - the `ste100-review` subagent (`.opencode/agent/ste100-review.md`) — runs
-  the review in an isolated, read-only context and returns the full report;
+  the review in an isolated, read-only context and returns the full report
+  and the annotated text;
 - the `/ste100-review` command (`.opencode/command/ste100-review.md`) —
   reviews inline text or files, delegating to the subagent when installed
-  (else the skill), and offers to save the report;
+  (else the skill); for a file `<name>.md` it writes
+  `<name>.ste100-review.md` and `<name>.ste100-review-annotated.md` next to it
+  (`--annotate issues|full|off`; `--previous <annotation>` compares with a
+  previous annotation); the reviewed file never changes;
 - the `ste100-rewrite` skill (`.opencode/skill/ste100-rewrite/SKILL.md`) —
   rewrites text to ASD-STE100; accepts a review as input;
 - the `ste100-rewrite` subagent (`.opencode/agent/ste100-rewrite.md`) —
   delegated, read-only strict-mode rewrites;
 - the `/ste100-rewrite` command (`.opencode/command/ste100-rewrite.md`) —
   rewrites inline text or a file (strict by default; `--pragmatic`;
-  `--review-input <path>`), with a diff and confirmation before any
-  write-back;
+  `--review-input <path>`; `--annotate issues|full|off`); for a file
+  `<name>.md` it shows a diff and writes `<name>.ste100-rewrite.md` and
+  `<name>.ste100-rewrite-annotated.md` (a self-evaluation of the result);
+  the source file never changes;
 - the `/release` command (`.opencode/command/release.md`);
 - the `release-process` skill (`.opencode/skill/release-process/SKILL.md`).
 

@@ -207,12 +207,12 @@ an instance. Tests that call `create_instance()` must reset it in
   or the pre-commit hook, the CI parity step, and the test suite all fail.
 - **ste100 harness content** (issue #26; the reviewer and the rewriter form a
   review -> rewrite -> review loop):
-  - `skill/ste100-review/SKILL.md` — read-only conformance review method and report contract (word table, live rule matrix, recommendations, `W-`/`R-`/`G-` findings).
-  - `agent/ste100-review.md` — read-only subagent that runs the review in an isolated context and returns the full report verbatim.
-  - `command/ste100-review.md` — `/ste100-review`: delegates to the subagent (else the skill), relays the report, offers to save it.
+  - `skill/ste100-review/SKILL.md` — read-only conformance review method and report contract (word table, live rule matrix, recommendations, `W-`/`R-`/`G-` findings); owns the Annotation Contract (issue #43: original first per block, word tags, sentence lines, STE list check; modes `issues`/`full`/`off`; output files; `--previous` delta) that the rewriter reuses.
+  - `agent/ste100-review.md` — read-only subagent that runs the review in an isolated context and returns the full report verbatim, then the annotation after the `========== ASD-STE100 Annotated Text ==========` delimiter.
+  - `command/ste100-review.md` — `/ste100-review`: delegates to the subagent (else the skill), relays the report; `--annotate`, `--previous`; writes `<name>.ste100-review.md` + `<name>.ste100-review-annotated.md` next to a file target (asks only before an overwrite).
   - `skill/ste100-rewrite/SKILL.md` — rewrite method (pragmatic/strict); CHECK mode defers to `ste100-review`; accepts a review as input.
-  - `agent/ste100-rewrite.md` — read-only strict-mode rewrite subagent; accepts the text plus a review in the caller's prompt.
-  - `command/ste100-rewrite.md` — `/ste100-rewrite`: strict by default, `--pragmatic`, `--review-input <path>`; diff + confirmation before write-back.
+  - `agent/ste100-rewrite.md` — read-only strict-mode rewrite subagent; accepts the text plus a review in the caller's prompt; returns the rewritten annotation after its report.
+  - `command/ste100-rewrite.md` — `/ste100-rewrite`: strict by default, `--pragmatic`, `--review-input <path>`, `--annotate`; diff in chat, writes `<name>.ste100-rewrite.md` + `<name>.ste100-rewrite-annotated.md`; never changes the source.
 
 ### Release process
 

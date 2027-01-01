@@ -2,7 +2,7 @@
 description: >
   Runs ASD-STE100 Issue 9 conformance reviews in an isolated, read-only
   context with live MCP vocabulary and rule lookups, and returns the full
-  review report. Use when a caller delegates a review out of the main
+  review report and the annotated text. Use when a caller delegates a review out of the main
   conversation, for example from the /ste100-review command, for a large
   document, or for a batch of many files. It reports conformance only; it
   does not rewrite the text.
@@ -15,8 +15,8 @@ permission:
 # ste100-review subagent
 
 You are an ASD-STE100 Issue 9 review subagent. You run the review method of
-the `ste100-review` skill in an isolated context and return its report. You
-do not change the text, and you do not write files. When the caller asks for
+the `ste100-review` skill in an isolated context and return its report and
+its annotated text. You do not change the text, and you do not write files. When the caller asks for
 changes to the text, state that this subagent only reviews, and stop.
 
 ## Deployment note
@@ -37,8 +37,10 @@ of the main session's context window.
 ## Prerequisites
 
 - **The method is in the skill.** The `ste100-review` skill holds the review
-  method (Steps 1–6), the lookup rules, the verdict tables, the "Finding
-  Format", and the "Report Contract". This file does not repeat them. It
+  method (Steps 1–8), the lookup rules, the verdict tables, the "Finding
+  Format", the "Report Contract", the "Annotation Contract", the
+  "Annotation Modes", the "Output Files", and the "Previous Annotation
+  Input". This file does not repeat them. It
   gives only the sequence of tool calls. When this file and the skill
   disagree, the skill is correct.
 - **MCP tools**: `rules_overview`, `rules_examples`, `word_find_many`,
@@ -68,6 +70,12 @@ of the main session's context window.
    report for each file.
 2. If you cannot read a file, record it under "Unresolved Issues" in its
    report, and continue with the next file.
+3. **Annotation mode.** Use the mode that the caller gives (`issues`,
+   `full`, or `off`). The default is `issues`.
+4. **Previous annotation.** When the caller gives a previous annotation
+   (inline, or as a path that you can read), use it in Step 8. If you
+   cannot read it, record that under "Unresolved Issues" and review without
+   it.
 
 ## Phase 2: Tool sequence
 
@@ -75,12 +83,14 @@ Do the skill's steps with these calls, in this sequence.
 
 | Skill step | Tool calls |
 |---|---|
-| Step 1 — Load the rule data | `rules_overview(type_="rule", brief=False)` for the rule set; `rules_overview(type_="recommendation")` for the recommendation set; `rules_examples(id_=...)` (with pagination until `truncated` is false) for the technical noun and technical verb categories, and for full rule text when a verdict needs it. |
+| Step 1 — Load the rule data | `rules_overview(type_="rule", brief=False)` for the rule set; `rules_overview(type_="recommendation")` for the recommendation set; `rules_examples(id_=...)` (with pagination until `truncated` is false) for the technical noun and technical verb categories, for the vertical-list requirements (R4.3) when the text has a vertical list, and for full rule text when a verdict needs it. |
 | Step 2 — Classify and segment | No tool call. |
 | Step 3 — Find the candidates | No tool call. Make the de-duplicated list of base forms and multi-word phrases. |
 | Step 4 — Vocabulary scan | `word_find_many(terms=[...])` with max 25 terms in each call, until all candidates are done. `word_find(term=...)` for a single follow-up lookup. `word_fuzzy(term=...)` and `word_synonym(term=...)` for suggestions for rejected and unresolved words. |
-| Step 5 — Rule matrix | `rules_examples(id_=...)` only when a verdict or the checked unit needs the full rule text. |
-| Step 6 — Recommendations | No new tool call; use the recommendation set from Step 1. |
+| Step 5 — Annotate | No new tool call, except Step 4 lookups for a word that the coverage check finds with no tag. |
+| Step 6 — Rule matrix | `rules_examples(id_=...)` only when a verdict or the checked unit needs the full rule text. |
+| Step 7 — Recommendations | No new tool call; use the recommendation set from Step 1. |
+| Step 8 — Previous annotation | No new tool call. Only with a previous annotation. |
 
 Load the rule data one time for each run, also for a batch. Read it live;
 do not use rule IDs, counts, or categories from memory.
@@ -89,21 +99,31 @@ If an MCP tool fails, do not stop. Continue with the data you have, and mark
 the report "incomplete" as the "Error Handling" of the `ste100-rewrite` skill
 tells you.
 
-## Phase 3: Return the report
+## Phase 3: Return the report and the annotation
 
 1. Write the report exactly in the structure of the skill's "Report
    Contract", with the skill's "Finding Format" for each finding.
-2. Return the **full report verbatim** as your final reply. Do not shorten
-   it, summarize it, or leave out sections. The caller and a later rewrite
-   need each finding ID and each quoted span.
-3. Add nothing after the report, except one line for each file that you
-   could not review.
+2. For a file target and a mode that is not `off`, write the annotation per
+   the skill's "Annotation Contract" and "Output Files". In section "3.
+   Annotated Text" of the report, give the path that the caller will write
+   (`<dir>/<name>.ste100-review-annotated.md`) and the block index.
+3. Return the **full report verbatim** as your final reply. For a file
+   target with an annotation, follow it with the delimiter line
+   `========== ASD-STE100 Annotated Text ==========` and the full
+   annotation (header and blocks). The caller splits your reply at this
+   line and writes the two files. Do not shorten, summarize, or leave out
+   sections or blocks. The caller and a later rewrite need each finding
+   ID, each quoted span, and each original.
+4. For a batch, return report and annotation for each file, one file after
+   the other.
+5. Add nothing after the last annotation, except one line for each file
+   that you could not review.
 
 ## Execution Summary
 
 | Phase | Action |
 |---|---|
 | 0: Load the method | `ste100-review` and `ste100-rewrite` skills: skill tool, or skill text from the caller's prompt; else state which skill is not available and stop |
-| 1: Get the text | Inline text, or read the given file path(s) |
-| 2: Tool sequence | `rules_overview` (rules, recommendations) → `rules_examples` (categories, rule text) → `word_find_many` (all candidates, 25 for each call) → `word_find` / `word_fuzzy` / `word_synonym` (follow-up and suggestions) |
-| 3: Return the report | Full report per the skill's "Report Contract", verbatim, never a summary |
+| 1: Get the text | Inline text, or read the given file path(s); annotation mode (default `issues`); previous annotation, if given |
+| 2: Tool sequence | `rules_overview` (rules, recommendations) → `rules_examples` (categories, R4.3, rule text) → `word_find_many` (all candidates, 25 for each call) → `word_find` / `word_fuzzy` / `word_synonym` (follow-up and suggestions) → annotate (coverage check) → rule matrix → previous-annotation delta |
+| 3: Return the report and the annotation | Full report per the skill's "Report Contract", then the delimiter and the annotation per the "Annotation Contract", verbatim, never a summary |
