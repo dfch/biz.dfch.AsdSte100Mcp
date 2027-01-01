@@ -40,7 +40,7 @@ The reviewer writes `<name>.ste100-review.md` and `<name>.ste100-review-annotate
 - REQ-005: File outputs of the review (`/ste100-review` and the skill used directly):
   - For a file target `<dir>/<name>.<ext>`, the review writes `<dir>/<name>.ste100-review.md` (the report) and, unless the mode is `off`, `<dir>/<name>.ste100-review-annotated.md` (the annotation, with a header that names the source file, the report file, the mode, the legend, and the counts). The source file is never changed.
   - The main session writes these files without a question, because they are new files next to the source. If a file exists, it asks before it overwrites it. For inline text, the result stays in chat, and the main session offers to save it.
-  - The read-only `ste100-review` subagent writes no file. It returns the report and the annotation verbatim, separated by the delimiter line `========== ASD-STE100 Annotated Text ==========`; the main session splits them and writes the two files.
+  - The read-only `ste100-review` subagent writes no file. It returns the report and then the annotation verbatim; the first line of the annotation is its header line `========== ASD-STE100 Annotated Text ==========`, written once. The main session splits the reply before this line, keeps the line in the annotation file, and writes the two files.
   - This supersedes the feat-26 rule "the main session writes a file only after confirmation" for the review of a file target.
 - REQ-006: Previous annotation as input: `/ste100-review <target> --previous <path>` (and the subagent, from the caller's prompt) accepts a previous `*.ste100-review-annotated.md` or `*.ste100-rewrite-annotated.md`:
   - The previous annotation is evidence, not authority. The review does all lookups and checks again; it never copies a verdict.
@@ -173,7 +173,9 @@ The rewritten annotation is a self-evaluation. It does not replace an independen
 
 **As of 2027-01-01 07:08**: Phase 130 is complete (not yet committed). File names changed per the 2027-01-01 decision; the REQ-012 clarifications are in the texts. The walkthrough was repeated with these texts and is recorded in `tests/fixtures/ste100-review/annotated-walkthrough-2027-01-01/` (the first run is replaced). Fixes after the second run (listed in the fixture README): `TN?`/`TV?` is not a problem item; the delta confirms the fixes of a previous rewrite annotation; a list with no lead-in sentence fails R4.3; R1.4 applies to verbs and adjectives only. Bundle regenerated (8 files); ruff, unittest on Python 3.11-3.14, and the ACC-007 search are green. ACC-001 to ACC-008 and ACC-010 are met; ACC-009 is open. Next: commit (user approval), then Phase 140.
 
-**As of 2027-01-01 08:36**: Committed (88b9ed8 plan, 3c8adc8 implementation) and pushed; PR #44 into `dev` is open (Task 140.100; CI pending). The `feat-reviewer` pass is done (Task 140.110): findings E1-E5, G1-G9, D1-D5, S1, I2 are applied (not yet committed); I1 (example from `sample.md`) is not applied, because the invented example keeps the contract independent of the fixture. The subagent return path and a batch review are specified but not recorded (fixture README). Status: `review`. Next: commit the review fixes, push, CI green on all four legs, merge, closeout (Task 140.120).
+**As of 2027-01-01 08:36**: Committed (88b9ed8 plan, 3c8adc8 implementation) and pushed; PR #44 into `dev` is open (Task 140.100; CI pending). The `feat-reviewer` pass is done (Task 140.110): findings E1-E5, G1-G9, D1-D5, S1, I2 are applied (committed in cc18d79); I1 (example from `sample.md`) is not applied, because the invented example keeps the contract independent of the fixture. The subagent return path and a batch review are specified but not recorded (fixture README). Status: `review`. Next: commit the review fixes, push, CI green on all four legs, merge, closeout (Task 140.120).
+
+**As of 2027-01-01 09:04**: PR #44 CI at cc18d79 is green on all four legs (build 3.11, 3.12, 3.13, 3.14) and CodeQL passed (Task 140.100). A second `feat-reviewer` pass on cc18d79 only (delta review) confirmed the fixes and found E-new-1 (meaning-choice rule: "different meanings, context clear" had no rule), G-new-1 to G-new-3, D-new-1 to D-new-4, S-new-1, I-new-1, I-new-2; all are applied. ACC-009 stays open until the merge and the closeout. Next: push the delta fixes, CI green, merge, closeout (Task 140.120).
 
 ### Blockers
 
@@ -182,6 +184,10 @@ The rewritten annotation is a self-evaluation. It does not replace an independen
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2027-01-01 09:04:00.000+01:00 - Delta review findings applied
+
+Rewrite chooses an alternative when all give the same meaning or the text makes clear which meaning is intended, else defers (skill Pass 1, Human choices, agent Pass 1 and Step 2d; CHANGELOG); meaning-choice words in the "Unresolved Issues" definitions; header-line wording in both agent tables and REQ-005; inline annotation without header line; batch "could not review" lines removed before writing; unchanged-block forms of the rewritten annotation; R1.4 table row for verbs and adjectives; inline self-evaluation hint; fixture README disposition rows 5, 9, 14, 17 and intro; re-wrapped paragraphs.
 
 #### 2027-01-01 08:36:00.000+01:00 - feat-reviewer findings applied (Task 140.110)
 

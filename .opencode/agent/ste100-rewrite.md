@@ -197,14 +197,13 @@ before you act on it.
 
 1. Read the findings. A free-form review without finding IDs gets your own
    IDs, from 001 for each prefix (`W-001`, `R-001`, `G-001`); quote the
-   finding text. In a free-form review, every claim is a finding, also a
-   claim that a use is correct ("X is a technical verb", "X is approved").
-   In a `ste100-review` report, only an item with a finding ID is a
-   finding; its other verdicts get no disposition row, and your own Step 2b
-   scan checks that text again. An R1.12 note
-   (it names an approved dictionary verb for a permitted technical verb) or
-   another note in a review is not a finding: it gets no disposition row,
-   and you never change the text because of it.
+   finding text. In a free-form review, every claim is a finding, also a claim
+   that a use is correct ("X is a technical verb", "X is approved"). In a
+   `ste100-review` report, only an item with a finding ID is a finding; its
+   other verdicts get no disposition row, and your own Step 2b scan checks
+   that text again. An R1.12 note (it names an approved dictionary verb for a
+   permitted technical verb) or another note in a review is not a finding: it
+   gets no disposition row, and you never change the text because of it.
 
 Then do steps 2–6 in this sequence, for each finding:
 
@@ -221,7 +220,8 @@ Then do steps 2–6 in this sequence, for each finding:
    confirmed, but the MCP alternatives give different meanings and the
    text does not make clear which one is intended → **deferred to human**,
    with all alternatives and their meanings (skill step 3.6); do not choose
-   one. When the alternatives give the same meaning, choose one and fix it.
+   one. When the alternatives give the same meaning, or the text makes clear
+   which meaning is intended, choose that alternative and fix it.
 6. Rule and recommendation findings: examine the span against the rule text
    (`rules_examples(id_=...)` when needed). Correct → fix it in Phase 3;
    wrong or not applicable → **kept-with-reason**; a choice that needs a
@@ -236,9 +236,10 @@ once no violations remain.
 
 **Pass 1 — Vocabulary.** Replace every word in `vocab_violations` with its
 approved alternative from the matched MCP entry (matched by part of speech,
-per Step 2b). If more than one alternative exists, choose one only when all of
-them give the same meaning in the text. When they give different meanings and
-the text does not make clear which one is intended, do not choose: put the
+per Step 2b). If more than one alternative exists, choose one when all of them
+give the same meaning in the text, or when the text makes clear which meaning
+is intended. When they give different meanings and the text does not make
+clear which one is intended, do not choose: put the
 word in "Unresolved Issues" with all alternatives (with review input, the
 finding is deferred to human). Apply the modal ladder: `should` →
 `must`/delete; `may` → `can`/`possibly`; `would` → restructure with `can`;
@@ -297,8 +298,9 @@ skill's "Compliance Report Template"):
    on, labeled "recommendation," never "rule."
 6. **Unresolved Issues**: words neither `word_find()` nor `word_fuzzy()`
    resolved and that were not already covered by the slop table or a known
-   domain-noun justification; structural choices that are compliant either
-   way but need a human preference.
+   domain-noun justification; rejected words whose alternatives give
+   different meanings, with all alternatives (Pass 1); structural choices
+   that are compliant either way but need a human preference.
 7. **Metrics** (optional): total sentences analyzed (N), sentences fully
    compliant after rewrite (M), compliance score `P% = (M / N) * 100`.
 
@@ -352,4 +354,4 @@ fabricate STE entries).
 | 3c: Pass 3 — Polish | Articles, connectors, paragraph structure, consistency |
 | Self-Check | 4 mandatory scans (word count, banned patterns, condition-first, synonym rotation) |
 | Output | Review dispositions (with review input), then the full compliance report with `type_ == "rule"` IDs, `GR-*` recommendations listed separately, unresolved issues |
-| 5: Rewritten Annotation | Annotation Contract of the `ste100-review` skill on the rewritten text: source, rewritten, annotation, Changes for each block; self-evaluation label; after the delimiter line |
+| 5: Rewritten Annotation | Annotation Contract of the `ste100-review` skill on the rewritten text: source, rewritten, annotation, Changes for each block; self-evaluation label; after the report, starting with its header line |

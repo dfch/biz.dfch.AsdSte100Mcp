@@ -22,4 +22,4 @@ Follow these steps in order:
 After the result, tell me how to check it:
 - strict mode, file target, annotation written: the annotation is a self-evaluation; check the result with `/ste100-review <dir>/<name>.ste100-rewrite.md --previous <dir>/<name>.ste100-rewrite-annotated.md`;
 - file target without an annotation (pragmatic mode or `--annotate off`): `/ste100-review <dir>/<name>.ste100-rewrite.md`;
-- inline text: run `/ste100-review` on the rewritten text.
+- inline text: the annotation (strict mode) is a self-evaluation; run `/ste100-review` on the rewritten text.

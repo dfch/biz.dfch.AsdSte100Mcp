@@ -192,11 +192,10 @@ it in the general "Notes:" list of the word table, not as a finding.
 - A technical-word entry with `status == "rejected"` gives a note in the
   general "Notes:" list of the word table, not a rule verdict.
 
-**Approved form (R1.4).** When the text uses an inflected form of a verb or
-an adjective, that form must be the headword or one of the `spellings` of
-the matched entry. R1.4 does not apply to nouns: a regular plural of a
-permitted noun is permitted. Record
-the matched spelling as the R1.4 evidence.
+**Approved form (R1.4).** When the text uses an inflected form of a verb or an
+adjective, that form must be the headword or one of the `spellings` of the
+matched entry. R1.4 does not apply to nouns: a regular plural of a permitted
+noun is permitted. Record the matched spelling as the R1.4 evidence.
 
 **No entry for the part of speech.** A word that has entries, but none for
 the part of speech used in the text, is handled like a word with no entry
@@ -214,7 +213,7 @@ remove this exception.
 | Rejected dictionary entry for this part of speech and meaning, unless a technical-word entry takes precedence (see "Precedence by meaning") | rejected; give the entry's `alternatives` | R1.1 |
 | Approved dictionary word, but used as a different part of speech | rejected | R1.2 |
 | Approved dictionary word, but used with a different meaning | rejected | R1.3 |
-| Approved dictionary word, but the form is not the headword or in `spellings` | rejected | R1.4 |
+| Approved dictionary verb or adjective, but the form is not the headword or in `spellings` | rejected | R1.4 |
 | Technical noun that passes the precedence conditions | permitted | R1.5; R1.6 when the word is not approved in the dictionary; R1.8 when the noun is from the subject field of the text |
 | Technical verb that passes the precedence conditions | permitted; add an R1.12 note when an approved dictionary verb gives the same instruction just as accurately | R1.12 |
 | Technical noun used as a verb | rejected | R1.7 |
@@ -617,7 +616,8 @@ Counts: [the "Word tags", "STE lists", and "Delta" lines of the summary]
   splits the reply before this line and keeps the line in the annotation
   file.
 - For inline text, there is no file name: the report section "3. Annotated
-  Text" contains the annotated text.
+  Text" contains the annotated blocks, without the header line
+  `========== ASD-STE100 Annotated Text ==========`.
 
 ## Previous Annotation Input
 

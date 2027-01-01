@@ -42,8 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   permission is never broken because the text does not use it; R1.4 applies
   to verbs and adjectives only (a regular plural noun is permitted); "be",
   "have", and "do" as main verbs are content words; when the alternatives
-  of a rejected word give different meanings, the rewrite does not choose
-  one but defers it to you.
+  of a rejected word give different meanings and the text does not show
+  which one is intended, the rewrite does not choose one but defers it to
+  you.
 
 - Release process: the merge gate is a reply to the operator, never a
   merge on GitHub. Every GitHub merge method breaks the fast-forward

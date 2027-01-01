@@ -569,9 +569,10 @@ the detected text type's limits. If no violations remain, stop early.
   depending on context).
 - *Strict:* replace every word in `vocab_violations` with its approved
   alternative from the matched MCP entry. When more than one alternative
-  exists, choose one only when all of them give the same meaning in the
-  text. When they give different meanings and the text does not make clear
-  which one is intended, do not choose: put the word in "Unresolved Issues"
+  exists, choose one when all of them give the same meaning in the text, or
+  when the text makes clear which meaning is intended. When they give
+  different meanings and the text does not make clear which one is
+  intended, do not choose: put the word in "Unresolved Issues"
   with all alternatives (with review input, the finding is deferred to
   human; see "Human choices" in the Review-Input Procedure).
 
@@ -643,8 +644,9 @@ Changes Summary:
    "recommendation" not "rule"): list any `GR-1`–`GR-8` items you acted on.
 6. **Unresolved Issues**: words not found by `word_find()`/`word_fuzzy()`
    that needed human judgment (excluding expected empty results for slop
-   words and legitimate domain nouns — see Step 2b); structural choices that
-   are technically compliant either way.
+   words and legitimate domain nouns — see Step 2b); rejected words whose
+   alternatives give different meanings, with all alternatives (Pass 1);
+   structural choices that are technically compliant either way.
 7. **Metrics** (optional): total sentences analyzed (N), sentences fully
    compliant after rewrite (M), compliance score `P% = (M / N) * 100`.
 
@@ -710,27 +712,27 @@ because a finding says so. Re-check each finding first.
 1. **Load the ID sets.** Do Phase 1 (the **rule set**,
    `rules_overview(type_="rule", brief=False)`). Also call
    `rules_overview(type_="recommendation")` for the **recommendation set**.
-2. **Read the findings.** A `ste100-review` report gives each finding with
-   the fields of its "Finding Format": finding ID (`W-NNN` word, `R-NNN`
-   rule, `G-NNN` recommendation), rule or recommendation ID, quoted span,
-   location, reason, and fix or alternatives. A **free-form review** without
-   finding IDs is accepted best-effort: give each finding your own ID in the
-   same format, numbered from 001 for each prefix (`W-001`, `R-001`,
-   `G-001`), and quote the finding text in the disposition table. The
-   quoted span of a free-form finding is the text that the finding names.
-   **In a free-form review, every claim is a finding**, also a claim that a
-   use is correct (for example "X is a technical verb" or "X is approved").
-   Give it an ID and re-check it like every other finding. In a
-   `ste100-review` report, only an item with a finding ID is a finding: its
-   other verdicts (permitted word-table rows, kept rules, block results of the
-   annotation) get no disposition row. Your own scan (Step 2b) checks that
-   text again; report a disagreement in the usual strict-mode output. A claim
-   that fails the re-check is **kept-with-reason** (the review is wrong); the
-   normal rewrite rules then apply to that text. **Notes are not findings.**
-   The "R1.12 notes" of a review (each names an
-   approved dictionary verb for a permitted technical verb) and the other
-   notes in a review (for example, the "Notes:" list) are not findings. They
-   get no disposition row. Never change the text because of a note.
+2. **Read the findings.** A `ste100-review` report gives each finding with the
+   fields of its "Finding Format": finding ID (`W-NNN` word, `R-NNN` rule,
+   `G-NNN` recommendation), rule or recommendation ID, quoted span, location,
+   reason, and fix or alternatives. A **free-form review** without finding IDs
+   is accepted best-effort: give each finding your own ID in the same format,
+   numbered from 001 for each prefix (`W-001`, `R-001`, `G-001`), and quote
+   the finding text in the disposition table. The quoted span of a free-form
+   finding is the text that the finding names. **In a free-form review, every
+   claim is a finding**, also a claim that a use is correct (for example "X is
+   a technical verb" or "X is approved"). Give it an ID and re-check it like
+   every other finding. In a `ste100-review` report, only an item with a
+   finding ID is a finding: its other verdicts (permitted word-table rows,
+   kept rules, block results of the annotation) get no disposition row. Your
+   own scan (Step 2b) checks that text again; report a disagreement in the
+   usual strict-mode output. A claim that fails the re-check is
+   **kept-with-reason** (the review is wrong); the normal rewrite rules then
+   apply to that text. **Notes are not findings.** The "R1.12 notes" of a
+   review (each names an approved dictionary verb for a permitted technical
+   verb) and the other notes in a review (for example, the "Notes:" list) are
+   not findings. They get no disposition row. Never change the text because of
+   a note.
 3. **Re-check each finding** against the current text and the MCP data. Do
    these steps in this sequence, for each finding:
    1. **Anchor.** Search the current text for the finding's quoted span. If
@@ -765,8 +767,9 @@ because a finding says so. Re-check each finding first.
       REMAINING, USED, and EXPIRED for "old") and the text does not make
       clear which one is intended, do not choose one. Defer the finding,
       and list all alternatives with their meanings. When the alternatives
-      give the **same** meaning in the text, choose one, and the finding
-      can be **fixed**. The same applies to a rejected word that your own
+      give the **same** meaning in the text, or the text makes clear which
+      meaning is intended, choose that alternative, and the finding can be
+      **fixed**. The same applies to a rejected word that your own
       scan finds: do not guess its meaning; put it in "Unresolved Issues"
       with the alternatives.
 4. **Rewrite.** Do the usual pipeline (Phase 2 and Phase 3). Include the
@@ -821,7 +824,8 @@ contract's block layout, with these changes:
    quote (`> `), labeled `Source (lines <from>–<to>):`.
 3. **Rewritten**: the un-annotated rewritten block, verbatim, as a quote,
    labeled `Rewritten:`. When the block did not change, write `Rewritten:
-   unchanged` instead.
+   unchanged` instead (this is the form in `full` mode and in a block that
+   is shown in full because of a problem).
 4. **Annotation** of the rewritten block, per the contract.
 5. **Changes**: one line for each change in the block:
    `<old> → <new> · <rule ID> · <reason>`. With review input, add the
@@ -833,8 +837,9 @@ contract's block layout, with these changes:
 A source block that you split into two blocks, or join with another block,
 is shown in each rewritten block that it goes into. In `issues` mode, show
 in full each block that changed, and each block with a problem (see the
-contract's "Annotation Modes"). Every other block is short: its header line
-with `· ok · unchanged`, then its source original.
+contract's "Annotation Modes"). Every other block (unchanged and without a
+problem) is short: its header line with `· ok · unchanged`, then its source
+original; it has no `Rewritten:`, annotation, or `Changes:` part.
 
 **Header.**
 

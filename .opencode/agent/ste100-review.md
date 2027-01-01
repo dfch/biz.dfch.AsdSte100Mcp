@@ -131,4 +131,4 @@ tells you.
 | 0: Load the method | `ste100-review` and `ste100-rewrite` skills: skill tool, or skill text from the caller's prompt; else state which skill is not available and stop |
 | 1: Get the text | Inline text, or read the given file path(s); annotation mode (default `issues`); previous annotation, if given |
 | 2: Tool sequence | `rules_overview` (rules, recommendations) → `rules_examples` (categories, R4.3, rule text) → `word_find_many` (all candidates, 25 for each call) → `word_find` / `word_fuzzy` / `word_synonym` (follow-up and suggestions) → annotate (coverage check) → rule matrix → previous-annotation delta |
-| 3: Return the report and the annotation | Full report per the skill's "Report Contract", then the delimiter and the annotation per the "Annotation Contract", verbatim, never a summary |
+| 3: Return the report and the annotation | Full report per the skill's "Report Contract", then the annotation per the "Annotation Contract" (its first line is the header line), verbatim, never a summary |
