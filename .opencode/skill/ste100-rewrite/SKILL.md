@@ -450,7 +450,10 @@ its own judgment for domain terms. In strict mode, use these lookup rules.
 They are the same rules as in the `ste100-review` skill ("Step 3 — Find the
 candidates" and "Step 4 — Vocabulary scan"), so a rewrite re-check agrees
 with a review. This skill does not need the `ste100-review` skill to apply
-them.
+them. Function words are in scope; "be", "have", and "do" are function
+words only as auxiliaries or as a copula, and content words as a main verb
+("Do a test.") — the same rule as the `ste100-review` skill's Step 3,
+item 4.
 
 1. **Candidates.** Tokenize the input into candidate words. Exclude the
    untouchables (code blocks, identifiers, CLI commands, quoted errors, file
@@ -510,8 +513,10 @@ them.
 
    A technical-word entry with `status == "rejected"` gives a note (general
    "Notes:"), not a violation.
-7. **Approved form (R1.4).** When the text uses an inflected form, that form
-   must be the headword or one of the `spellings` of the matched entry.
+7. **Approved form (R1.4).** When the text uses an inflected form of a verb
+   or an adjective, that form must be the headword or one of the
+   `spellings` of the matched entry. R1.4 does not apply to nouns: a
+   regular plural of a permitted noun is permitted.
 8. **Record violations.** Record `{word: w, position, rule,
    category: "vocabulary_rejected", alternatives: [entry.alternatives]}` for:
    a rejected dictionary entry for this part of speech and meaning (R1.1),
@@ -563,9 +568,12 @@ the detected text type's limits. If no violations remain, stop early.
   known POS rulings (`check` as a verb → "make sure that"/"measure"/"examine"
   depending on context).
 - *Strict:* replace every word in `vocab_violations` with its approved
-  alternative from the matched MCP entry. Prefer the `word_fuzzy()`
-  suggestion whose meaning is closest to the original context when more than
-  one candidate exists.
+  alternative from the matched MCP entry. When more than one alternative
+  exists, choose one only when all of them give the same meaning in the
+  text. When they give different meanings and the text does not make clear
+  which one is intended, do not choose: put the word in "Unresolved Issues"
+  with all alternatives (with review input, the finding is deferred to
+  human; see "Human choices" in the Review-Input Procedure).
 
 **Pass 2 — Structure.**
 1. **Word count**: split any sentence over 20 words (procedural, R5.1) or 25
@@ -611,6 +619,8 @@ Text Type Detected: [procedural | descriptive]
 
 Rewritten Text:
 [full rewritten text]
+
+Annotation: none (pragmatic mode has no MCP lookups)
 
 Changes Summary:
 - Sentence fragments were split to meet the sentence-length requirement.
@@ -712,12 +722,12 @@ because a finding says so. Re-check each finding first.
    use is correct (for example "X is a technical verb" or "X is approved").
    Give it an ID and re-check it like every other finding. In a
    `ste100-review` report, only an item with a finding ID is a finding: its
-   other verdicts (permitted word-table rows, kept rules, block results of
-   the annotation) get no disposition row. Your own scan (Step 2b) checks
-   that text again; report a disagreement in the usual strict-mode output. A claim that fails the re-check is
-   **kept-with-reason** (the review is wrong); the normal rewrite rules then
-   apply to that text.
-   **Notes are not findings.** The "R1.12 notes" of a review (each names an
+   other verdicts (permitted word-table rows, kept rules, block results of the
+   annotation) get no disposition row. Your own scan (Step 2b) checks that
+   text again; report a disagreement in the usual strict-mode output. A claim
+   that fails the re-check is **kept-with-reason** (the review is wrong); the
+   normal rewrite rules then apply to that text. **Notes are not findings.**
+   The "R1.12 notes" of a review (each names an
    approved dictionary verb for a permitted technical verb) and the other
    notes in a review (for example, the "Notes:" list) are not findings. They
    get no disposition row. Never change the text because of a note.
@@ -817,12 +827,14 @@ contract's block layout, with these changes:
    `<old> → <new> · <rule ID> · <reason>`. With review input, add the
    finding ID and its disposition (for example `W-003 fixed`). A finding
    with the disposition kept-with-reason or deferred to human that applies
-   to the block gets a line too, with its reason.
+   to the block gets a line too, with its reason. A block without changes
+   and without such findings gets `Changes: none`.
 
 A source block that you split into two blocks, or join with another block,
 is shown in each rewritten block that it goes into. In `issues` mode, show
-in full each block that changed, and each block with a tag or result that
-is not permitted or kept.
+in full each block that changed, and each block with a problem (see the
+contract's "Annotation Modes"). Every other block is short: its header line
+with `· ok · unchanged`, then its source original.
 
 **Header.**
 
@@ -851,7 +863,9 @@ session.
 ## Rewrite Output Files
 
 For a file target `<dir>/<name>.<ext>` (`<name>` is the file name without
-its last extension), a strict-mode rewrite gives:
+its last extension), a strict-mode rewrite gives the two files below. A
+pragmatic-mode rewrite of a file target gives only
+`<dir>/<name>.ste100-rewrite.md`:
 
 | File | Content |
 |---|---|
@@ -861,9 +875,11 @@ its last extension), a strict-mode rewrite gives:
 - Never change the source file.
 - The session that can write files writes them (the `/ste100-rewrite`
   command says when). The read-only `ste100-rewrite` subagent writes no
-  file: it returns its report, then the delimiter line
-  `========== ASD-STE100 Rewritten Annotated Text ==========`, then the
-  annotation. The rewritten text is in the "Rewritten Text" item of its
+  file: it returns its report, then the annotation, which starts with its
+  header line `========== ASD-STE100 Rewritten Annotated Text ==========`.
+  Write this line only one time, as the first line of the annotation. The
+  caller splits the reply before this line and keeps the line in the
+  annotation file. The rewritten text is in the "Rewritten Text" item of its
   report.
 - For inline text, there is no file: the output stays in chat, with the
   annotation after the report.

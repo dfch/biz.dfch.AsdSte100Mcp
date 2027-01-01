@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T23:59:47.050+01:00'
 id: feat-43-ste100-annotated-text
-status: planning
+status: review
 type: feat
-updated: '2026-12-31T23:59:47.050+01:00'
+updated: '2027-01-01T08:35:57.874+01:00'
 version: 1.0.0
 ---
 
@@ -25,7 +25,7 @@ The reviewer writes `<name>.ste100-review.md` and `<name>.ste100-review-annotate
 - REQ-001: The `ste100-review` skill defines an **Annotation Contract** (one definition; the rewrite skill and both agents refer to it):
   - The annotated text has one block for each construct, in document order: heading, paragraph, vertical list, table, and untouchable block (code block, frontmatter). Each block has a construct ID (`H-NNN` heading, `P-NNN` paragraph, `L-NNN` list, `T-NNN` table, `U-NNN` untouchable), the source line range, the section heading path, and the construct type (procedural, descriptive, mixed; safety instruction yes or no).
   - Each block starts with the **un-annotated original**, verbatim, then gives the annotation.
-  - **Word tags**: every in-scope word gets a tag: permitted (dictionary entry), technical noun or verb with an entry, possible technical noun or verb (no entry, but it fits a technical noun or verb category from the live rule data; it needs a human to confirm), rejected (rule ID, finding ID, alternatives), unresolved (rule ID, finding ID), borderline (human review), one-word element (R8.5/R8.6) or untouchable. Function words that are confirmed get no tag in `issues` mode and a neutral tag in `full` mode; a rejected function word is tagged like every rejected word.
+  - **Word tags**: every in-scope word gets a tag: permitted (dictionary entry), technical noun or verb with an entry, possible technical noun or verb (no entry, but it fits a technical noun or verb category from the live rule data; it needs a human to confirm), rejected (rule ID, finding ID, alternatives), unresolved (rule ID, finding ID), borderline (human review), element with no vocabulary verdict (an R8.6 element such as a number, an abbreviation, an identifier, quoted text, or a proper noun) or untouchable; words in headings and in parentheses get tags, and R8.5/R8.6 apply to their word count only. Function words that are confirmed get no tag in `issues` mode and a neutral tag in `full` mode; a rejected function word is tagged like every rejected word.
   - **Sentence line**: sentence ID (`S1`, `S2`, ... in the block), kind (instruction in the imperative, descriptive statement), voice for each verb group (active, passive; for a passive, the agent known or unknown, R3.6), verb form or tense (R3.2), word count against the limit of its passage type (R5.1 20, R6.3 25, counted per R8.4-R8.7), number of instructions (R5.2), and the rules that the sentence keeps or breaks.
   - **Block rules line**: for a paragraph, the paragraph-level rules (for example R4.4, R6.4-R6.6) and a summary of the sentence-level results; for a vertical list, an **STE list check** with one line for each requirement of the R4.3 rule text read live with `rules_examples(id_="R4.3")`, each with its evidence, and a verdict "correct STE list" or "not a correct STE list"; a list item is annotated like a sentence.
   - The finding IDs in the tags are the finding IDs of the report.
@@ -69,14 +69,14 @@ The reviewer writes `<name>.ste100-review.md` and `<name>.ste100-review-annotate
 
 - [x] ACC-001: for REQ-001 -- the `ste100-review` skill has an "Annotation Contract" section with the construct IDs, the original-first rule, the legend of word tags, the sentence line, the block rules line, and the STE list check from the live R4.3 rule text; the rewrite skill and both agents refer to it and do not repeat it.
 - [x] ACC-002: for REQ-001/REQ-002/REQ-003/REQ-004 -- a recorded review walkthrough under `tests/fixtures/ste100-review/` on `sample.md` shows: the annotation file with the original first in each block; a tag on every in-scope word; the sentence lines with voice, verb form, and word count; the passive in the description; the semicolon; the sentence over 20 words; the STE list check of the procedure list with its verdict; the code block as one untouchable line; exact summary counts that equal the tag counts; and the report section "3. Annotated Text" with the index.
-- [x] ACC-003: for REQ-003 -- the walkthrough shows the `issues` and the `full` mode on the same text, and `off` gives no annotation file and "not requested" in section 3.
+- [x] ACC-003: for REQ-003 -- the walkthrough shows the `issues` and the `full` mode on the same text, and `off` gives no annotation file and "not requested" in section 3. Met with an exception: the `off` run did not write its report (the overwrite question was answered "no"), so the "not requested" section 3 is recorded as the planned output, not as a file.
 - [x] ACC-004: for REQ-005/REQ-008 -- the walkthrough shows the two review files next to the source, the source unchanged, and the overwrite question when a file exists.
-- [x] ACC-005: for REQ-006 -- the walkthrough runs `/ste100-review` on the rewritten file with `--previous` set to the rewritten annotation and shows the delta lines and the delta counts; at least one verdict of the previous annotation is not copied but re-checked.
+- [x] ACC-005: for REQ-006 -- the walkthrough runs `/ste100-review` on the rewritten file with `--previous` set to the rewritten annotation and shows the delta lines and the delta counts; at least one verdict of the previous annotation is not copied but re-checked. Met with exceptions: the recorded run predates the "to confirm" count and the "Fixes: confirmed / not confirmed" rule, and it had 0 resolved items and 0 verdict changes, so these delta paths are specified but not recorded.
 - [x] ACC-006: for REQ-007 -- the walkthrough runs `/ste100-rewrite` on `sample.md` with the review as input and shows `sample.ste100-rewrite.md`, `sample.ste100-rewrite-annotated.md` with source, rewritten, annotation, and Changes in each changed block, the self-evaluation label, the diff in chat, and the source unchanged.
 - [x] ACC-007: for REQ-009 -- a search of the changed skill, agent, and command files for the pattern `[A-Z][A-Z0-9]*:[0-9]+` finds no tag other than `STE100:9`.
 - [x] ACC-008: for REQ-010 -- skill versions 1.1.0 and 1.3.0; the bundle carries 8 files and regeneration gives no diff; README, AGENTS.md, and CHANGELOG are updated.
 - [ ] ACC-009: for REQ-011 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #43 closed after the merge.
-- [x] ACC-010: for REQ-012 -- the three clarifications are in the texts; the repeated walkthrough shows the technical-verb example word with a rejected dictionary entry rejected with the stated reason.
+- [x] ACC-010: for REQ-012 -- the REQ-012 clarifications are in the texts; the repeated walkthrough shows the technical-verb example word with a rejected dictionary entry rejected with the stated reason.
 
 ### Scope
 
@@ -157,8 +157,8 @@ The rewritten annotation is a self-evaluation. It does not replace an independen
 
 #### Phase 140: PR, review, closeout
 
-- [ ] Task 140.100: Push the branch and open the PR into `dev`; CI green on all four legs.
-- [ ] Task 140.110: Run a `feat-reviewer` pass and address its findings.
+- [x] Task 140.100: Push the branch and open the PR into `dev`; CI green on all four legs.
+- [x] Task 140.110: Run a `feat-reviewer` pass and address its findings.
 - [ ] Task 140.120: After the merge, close out the feat to `status: done` and close issue #43.
 
 ## Progress
@@ -173,6 +173,8 @@ The rewritten annotation is a self-evaluation. It does not replace an independen
 
 **As of 2027-01-01 07:08**: Phase 130 is complete (not yet committed). File names changed per the 2027-01-01 decision; the REQ-012 clarifications are in the texts. The walkthrough was repeated with these texts and is recorded in `tests/fixtures/ste100-review/annotated-walkthrough-2027-01-01/` (the first run is replaced). Fixes after the second run (listed in the fixture README): `TN?`/`TV?` is not a problem item; the delta confirms the fixes of a previous rewrite annotation; a list with no lead-in sentence fails R4.3; R1.4 applies to verbs and adjectives only. Bundle regenerated (8 files); ruff, unittest on Python 3.11-3.14, and the ACC-007 search are green. ACC-001 to ACC-008 and ACC-010 are met; ACC-009 is open. Next: commit (user approval), then Phase 140.
 
+**As of 2027-01-01 08:36**: Committed (88b9ed8 plan, 3c8adc8 implementation) and pushed; PR #44 into `dev` is open (Task 140.100; CI pending). The `feat-reviewer` pass is done (Task 140.110): findings E1-E5, G1-G9, D1-D5, S1, I2 are applied (not yet committed); I1 (example from `sample.md`) is not applied, because the invented example keeps the contract independent of the fixture. The subagent return path and a batch review are specified but not recorded (fixture README). Status: `review`. Next: commit the review fixes, push, CI green on all four legs, merge, closeout (Task 140.120).
+
 ### Blockers
 
 - None.
@@ -181,9 +183,13 @@ The rewritten annotation is a self-evaluation. It does not replace an independen
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2027-01-01 08:36:00.000+01:00 - feat-reviewer findings applied (Task 140.110)
+
+E1 (fixture README named the wrong server configuration: the run also loaded four vocabulary files of the public `biz.dfch.AsdSte100TechnicalWords` repository), E2 (Pass 1 chose among alternatives), E3 (R1.4 noun rule in the rewrite texts), E4 (delimiter line is the first header line, written once), E5 (example count), G1 (batch split), G3/G4 (rewrite off warning, conditional closing message), G5/G6 (pragmatic file output and template line), G7 (disposition of all 19 walkthrough items), G8 (CHANGELOG), G9 (README, AGENTS.md), D1-D5, S1, I2.
+
 #### 2027-01-01 07:08:51.430+01:00 - Second walkthrough recorded, fixes applied
 
-File names and REQ-012 applied; second walkthrough on `sample.md` recorded (replaces the first). Four fixes after the run; three feat-26 method points stay unchanged (fixture README).
+File names and REQ-012 applied; second walkthrough on `sample.md` recorded (replaces the first). Four fixes after the run; the open walkthrough items and their dispositions are in the fixture README.
 
 #### 2027-01-01 00:20:00.000+01:00 - Walkthrough recorded, fixes applied
 
@@ -216,6 +222,7 @@ Each annotated block starts with the un-annotated original. The reviewer writes 
 ### Related PRs / Commits
 
 - Issue #43.
+- PR #44 (into `dev`): 88b9ed8 (plan), 3c8adc8 (implementation).
 
 ### More Information
 

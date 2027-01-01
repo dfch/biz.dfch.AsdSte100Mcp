@@ -89,7 +89,9 @@ Do the steps in this sequence.
 
 1. Call `rules_overview(type_="rule", brief=False)`. Keep the result as the
    **rule set**, keyed by `id_`. The rule matrix has one row for each entry
-   in this list. Read it live every time: a custom rules file can change it.
+   in this list. Read it live in each run of the review (one command or
+   one request); a custom rules file can change it. Inside one run, you can
+   use a lookup result again for the same word.
 2. Call `rules_overview(type_="recommendation")`. Remove the
    section-introduction entry (the entry that only states that the general
    recommendations are not rules; it has no examples, notes, or text items).
@@ -277,7 +279,10 @@ correctly; give one example. It is **not applicable** when the text has no
 occasion for it; give the reason. It is **broken** only when the text uses
 the permission in a way that the rule does not allow (for example
 parentheses for a use that R8.3 does not name); it is never broken because
-the text does not use the permission.
+the text does not use the permission. A rejected word that the rule text
+names as an example (for example in the R1.12 category list) is an R1.1
+word finding; it is not a use of the permission, and it does not change
+the verdict of the permission rule.
 
 **Verdicts from the blocks.** A rule whose checked unit is a word, a
 sentence, a paragraph, or a list is **kept** only when no tag, sentence
@@ -294,6 +299,9 @@ failed list requirement in one list makes R4.3 broken.
   (R4.2).
 - For a length rule (R5.1, R6.3), give the measured maximum and the average
   sentence length for that passage type.
+- Count sentences without headings: "0 semicolons in 14 sentences" counts
+  the sentences of paragraphs, lists, and tables. Give the number of
+  headings separately when a rule applies to them.
 
 **The word rules (R1.x, R3.1, R9.2).** Take their verdicts from the word
 table: a rule is broken when at least one word finding cites it.
@@ -331,7 +339,7 @@ Every finding (word, rule, or recommendation) has these fields:
 
 | Field | Content |
 |---|---|
-| Finding ID | `W-NNN` for a word, `R-NNN` for a rule, `G-NNN` for a recommendation. Number from 001 in the sequence of the report. Each ID is unique in the report and does not change in it. IDs are not stable across separate reviews. |
+| Finding ID | `W-NNN` for a word, `R-NNN` for a rule, `G-NNN` for a recommendation. Number each prefix from 001 separately, in the sequence of the text (`W-001`, `R-001`, and `G-001` can all exist). Each ID is unique in the report and does not change in it. IDs are not stable across separate reviews. |
 | Rule or recommendation ID | An ID from the rule set (`W-`, `R-`) or the recommendation set (`G-`). |
 | Quoted span | The exact text from the document. This is the anchor: a rewrite finds the finding by this text. Quote enough words to make the span unique. |
 | Location | The construct ID, the sentence ID, and the source line (for example "P-006 S3, line 52"; see "Annotation Contract"). This is a hint only. |
@@ -348,7 +356,8 @@ Write the report in this structure. Do not leave out a section; write
 
 Text reviewed: [file path, or "inline text"]
 Blocks: [H headings, P paragraphs, L lists, T tables, U untouchable blocks]
-Passages: [N procedural, M descriptive, X mixed blocks; safety instructions: yes | no]
+Passages: [N procedural, M descriptive, X mixed blocks (paragraphs, lists,
+  tables; not headings and untouchable blocks); safety instructions: yes | no]
 Annotation: [issues | full | off] — [annotation file path | "below" | "not requested"]
 Previous annotation: [file path | none]
 Validation: [complete | incomplete — reason]
@@ -409,13 +418,13 @@ Validation: [complete | incomplete — reason]
   when you collapse the permitted rows).
 - For a large document (more than 50 permitted rows), you can collapse the
   permitted rows to one count for each rule. Offer the full table.
-- **All counts are exact.** Count the tags of the annotation (Step 5),
-  also the tags of the blocks that `issues` mode does not show in full. Do
-  not write approximate counts ("~130"). The "Word tags" count has the
-  `✓`, `TN`, `TV`, `TN?`, `TV?`, `✗`, `?`, and `⚠` tags; it does not count
-  `[·]` and `〔…〕`. In the "Words" line, a `⚠` row counts as unresolved. The rows of the word table and the
-  tags of the annotation agree: each content-word tag that is not a
-  confirmed function word has its row.
+- **All counts are exact.** Count the tags of the annotation (Step 5), also
+  the tags of the blocks that `issues` mode does not show in full. Do not
+  write approximate counts ("~130"). The "Word tags" count has the `✓`, `TN`,
+  `TV`, `TN?`, `TV?`, `✗`, `?`, and `⚠` tags; it does not count `[·]` and
+  `〔…〕`. In the "Words" line, a `⚠` row counts as unresolved. The rows of the
+  word table and the tags of the annotation agree: each content-word tag that
+  is not a confirmed function word has its row.
 - An R1.12 note goes in the "R1.12 notes" list, not in the findings. It has
   no finding ID. Its word-table row stays permitted and is not counted as
   rejected. The other notes (a technical-word entry with another type, a
@@ -462,7 +471,10 @@ nested item is `I2.1`. A table cell is a sentence: `R2C3` (row 2, column 3).
 
 1. **Header**: `### <ID> · lines <from>–<to> · <section heading path> ·
    <PROCEDURAL | DESCRIPTIVE | MIXED | HEADING | UNTOUCHABLE>`, plus
-   `· SAFETY` when the block has a safety instruction.
+   `· SAFETY` when the block has a safety instruction. The section heading
+   path is the chain of headings above the block, separated by `›`; for a
+   heading, it is its own chain; before the first heading, it is
+   `(document start)`.
 2. **Original**: the un-annotated original text of the block, verbatim, as
    a quote (each line starts with `> `). Show the original first, so the
    reader reads the text before the tags. The original is also the anchor
@@ -536,7 +548,7 @@ original in a code block.
 **Example** (`issues` mode, a procedural list):
 
 ````
-### L-001 · lines 9–12 · Procedure · PROCEDURAL
+### L-001 · lines 9–11 · Procedure · PROCEDURAL
 
 > To replace the filter:
 > 1. remove the cover;
@@ -544,7 +556,7 @@ original in a code block.
 
 ```text
 Lead  To replace[✓] the filter[TN]:
-      ▸ IMPERATIVE · ACTIVE · infinitive · colon ends the sentence (R8.4) · 3/20
+      ▸ IMPERATIVE · ACTIVE · infinitive · colon ends the sentence (R8.4) · 4/20
 I1    remove[✓] the cover[TN];
       ▸ IMPERATIVE · ACTIVE · imperative · 3/20 · 1 instruction ✓ R5.2 · ✗ R8.1 R-001
 I2    Install[✓] the new[✓] filter[TN]
@@ -579,7 +591,8 @@ its last extension. The review gives:
 | `<dir>/<name>.ste100-review.md` | The report (see "Report Contract"). |
 | `<dir>/<name>.ste100-review-annotated.md` | The annotated text; not with mode `off`. |
 
-The annotation file starts with this header, then the blocks:
+The annotation file starts with this header, then the blocks. The first
+line of the header is also the delimiter line (see below):
 
 ````
 ========== ASD-STE100 Annotated Text ==========
@@ -598,9 +611,11 @@ Counts: [the "Word tags", "STE lists", and "Delta" lines of the summary]
   `<name>.ste100-rewrite.ste100-review-annotated.md`.
 - The session that can write files writes them (the `/ste100-review`
   command says when). The read-only `ste100-review` subagent writes no
-  file: it returns the report, then the delimiter line
-  `========== ASD-STE100 Annotated Text ==========`, then the annotation
-  blocks.
+  file: it returns the report, then the annotation, which starts with its
+  header line `========== ASD-STE100 Annotated Text ==========`. Write this
+  line only one time, as the first line of the annotation. The caller
+  splits the reply before this line and keeps the line in the annotation
+  file.
 - For inline text, there is no file name: the report section "3. Annotated
   Text" contains the annotated text.
 
@@ -642,7 +657,9 @@ from it.
    still open, <n> new`, or `Δ new block`. A problem item is each `✗`,
    `?`, or `⚠` tag, each broken rule, and each failed list requirement. A
    `TN?` or `TV?` tag is not a problem item: count these words separately
-   as "to confirm". After the last block, list each previous block with no
+   as "to confirm". An untouchable block has no problem items: it gets a
+   delta line only as `Δ new block`, and a removed one is listed as a
+   removed block. After the last block, list each previous block with no
    match as `Δ removed block: <previous ID> · <first words>`. Give the
    counts in the "Delta" line of the summary and in the "Delta" column of
    the block index. In `issues` mode, show a block in full also when it has

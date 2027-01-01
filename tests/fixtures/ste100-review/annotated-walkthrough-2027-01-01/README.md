@@ -4,9 +4,19 @@ Recorded run of the feat-43 harness texts on `../sample.md` (Task 130.110,
 ACC-002 to ACC-006, ACC-010). A Claude Code agent acted as the main
 session: it read `.opencode/command/ste100-review.md`,
 `.opencode/command/ste100-rewrite.md`, and both skills, and followed them
-literally with live `asdste100` MCP lookups (the built-in vocabulary and
-ruleset of this repository's server; 53 rules). The `ste100-review`
-subagent was not installed, so the commands took their skill path. The work
+literally with live `asdste100` MCP lookups. The server was the published
+`biz-dfch-asdste100mcp` package with the built-in vocabulary and ruleset
+(53 rules) plus four extra vocabulary files from the public
+`biz.dfch.AsdSte100TechnicalWords` repository (`vocab-ears.jsonl`,
+`cpre-glossary-en.jsonl`, `vocab-rfc2119.jsonl`,
+`vocab-google-style-guide.jsonl`). So the recorded files cite entries with
+the sources `GOOGLE:2026`, `EARS:2011`, and `CPRE:EN-202608`, and some
+verdicts (for example `startup`, `button`, `service` as technical nouns)
+come from these files. The feat-26 walkthroughs used the built-in
+vocabulary only. The `ste100-review` subagent was not installed, so the
+commands took their skill path: the subagent return path (the split of the
+reply at the annotation header line) and a batch of several files were not
+run. The work
 directory was `/tmp/ste100-wt2`; both copies of `sample.md` stayed
 byte-identical to the fixture (checked with `cmp`).
 
@@ -27,7 +37,11 @@ run, so the recorded files show the earlier wording in these places.
 Results:
 
 - Step 1: 47 word tags, 7 rejected words (W-001 to W-007), 5 broken rules
-  (R-001 to R-005). The procedure list fails the STE list check.
+  (R-001 to R-005). The recorded run judged the procedure list a correct
+  STE list: it marked the lead-in requirements "not applicable", because
+  the list comes directly after a heading. With the final text (a list
+  with no lead-in sentence fails these requirements), it is not a correct
+  STE list.
 - `delete` is rejected under R1.1 (W-007; alternatives ERASE, REMOVE): it
   has a rejected dictionary verb entry and no technical-verb entry; the
   R1.12 rule text names it only in a category example, which "is not an
@@ -64,6 +78,32 @@ The agent's notes, with each instruction problem that it found, are in
   "old") are deferred to human; the rewriter does not choose one. In this
   run the rewriter chose EXPIRED and marked W-001 fixed; with the final
   text, W-001 is deferred to human.
+
+## Disposition of the walkthrough problems
+
+The numbers are the items of `WALKTHROUGH-NOTES.md`.
+
+| Item | Problem | Disposition |
+|---|---|---|
+| 1 | Other vocabularies give "Notes:" entries for function words | Accepted (user decision; see below) |
+| 2 | `TN?` counted as a problem item | Fixed after the run |
+| 3 | Delta against a rewrite annotation cannot show fixes | Fixed after the run ("Fixes: confirmed / not confirmed") |
+| 4 | List with no lead-in sentence | Fixed after the run (`✗`) |
+| 5 | Which R4.3 sentences are requirements | Fixed before the run (requirement rule in the contract) |
+| 6 | R5.2 line in the list check | Fixed after the run (separate line, no effect on the list verdict) |
+| 7 | R1.4 and plural nouns | Fixed after the run (review and rewrite texts) |
+| 8 | "be" and "do" | Fixed after the run |
+| 9 | `--annotate off` message always given | Fixed after the run (the message says the file "can be out of date") |
+| 10 | Meaning choices in a rewrite | Fixed after the run (deferred to human) |
+| 11 | Short block of the rewrite annotation; "Changes" of an unchanged block | Fixed after the run (`· ok · unchanged`, `Changes: none`) |
+| 12 | The compliance report is not saved | Accepted: the user chose two files for each command; the disposition table is in the annotation header |
+| 13 | The "Passages:" line | Fixed after the run (headings and untouchable blocks are not counted) |
+| 14 | Section heading path of the title block; delta of untouchable blocks | Fixed after the run for the path (`(document start)`); an untouchable block has no problem items, so its delta is only "new block" or "removed block" |
+| 15 | Numbering for each finding prefix | Fixed after the run (Finding Format) |
+| 16 | Lookups of a second review in the same session | Fixed after the run (live in each run; re-use inside one run) |
+| 17 | Permission rules R1.12 and R9.1 | Fixed after the run (a rejected example word is an R1.1 finding, not a use of the permission) |
+| 18 | Headings in the evidence sentence counts | Fixed after the run (sentence counts without headings) |
+| 19 | `R1.4` marker on a form that is the same as the headword | Accepted: the run applied it consistently |
 
 ## Not changed (user decision)
 

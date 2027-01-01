@@ -313,9 +313,12 @@ content grows:
   (`--annotate issues|full|off`; `--previous <annotation>` compares with a
   previous annotation); the reviewed file never changes;
 - the `ste100-rewrite` skill (`.opencode/skill/ste100-rewrite/SKILL.md`) —
-  rewrites text to ASD-STE100; accepts a review as input;
+  rewrites text to ASD-STE100; accepts a review as input; in strict mode
+  it also annotates its own result (source, rewritten text, tags, and
+  changes for each block);
 - the `ste100-rewrite` subagent (`.opencode/agent/ste100-rewrite.md`) —
-  delegated, read-only strict-mode rewrites;
+  delegated, read-only strict-mode rewrites; returns the rewritten
+  annotation after its report;
 - the `/ste100-rewrite` command (`.opencode/command/ste100-rewrite.md`) —
   rewrites inline text or a file (strict by default; `--pragmatic`;
   `--review-input <path>`; `--annotate issues|full|off`); for a file

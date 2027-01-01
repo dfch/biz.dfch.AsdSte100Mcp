@@ -36,6 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   source. `/ste100-review` writes its files without a question; both
   commands ask before they overwrite a file. Skills: `ste100-review`
   1.1.0, `ste100-rewrite` 1.3.0.
+- Review and rewrite verdicts: a word that the R1.5 or R1.12 rule text
+  only names in a category list or an example (for example `delete`) no
+  longer overrides its rejected dictionary entry; a rule that gives a
+  permission is never broken because the text does not use it; R1.4 applies
+  to verbs and adjectives only (a regular plural noun is permitted); "be",
+  "have", and "do" as main verbs are content words; when the alternatives
+  of a rejected word give different meanings, the rewrite does not choose
+  one but defers it to you.
 
 - Release process: the merge gate is a reply to the operator, never a
   merge on GitHub. Every GitHub merge method breaks the fast-forward

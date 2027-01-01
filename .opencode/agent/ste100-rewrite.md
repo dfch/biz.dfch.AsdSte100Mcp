@@ -151,8 +151,9 @@ Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
 
    A rejected technical-word entry gives a note (general "Notes:"), not a
    violation.
-7. An inflected form must be the headword or one of the `spellings` of the
-   matched entry (R1.4).
+7. An inflected form of a verb or an adjective must be the headword or one
+   of the `spellings` of the matched entry (R1.4). R1.4 does not apply to
+   nouns: a regular plural of a permitted noun is permitted.
 8. Record `{word: w, position, rule, category: "vocabulary_rejected",
    alternatives: [entry.alternatives]}` for: a rejected dictionary entry for
    this part of speech and meaning (R1.1), unless a technical-word entry
@@ -235,8 +236,11 @@ once no violations remain.
 
 **Pass 1 — Vocabulary.** Replace every word in `vocab_violations` with its
 approved alternative from the matched MCP entry (matched by part of speech,
-per Step 2b). If more than one alternative exists, prefer the one whose
-meaning is closest to the source context. Apply the modal ladder: `should` →
+per Step 2b). If more than one alternative exists, choose one only when all of
+them give the same meaning in the text. When they give different meanings and
+the text does not make clear which one is intended, do not choose: put the
+word in "Unresolved Issues" with all alternatives (with review input, the
+finding is deferred to human). Apply the modal ladder: `should` →
 `must`/delete; `may` → `can`/`possibly`; `would` → restructure with `can`;
 `could`/`might` → `can` or restructure (these two have no vocabulary entry at
 all — apply as a static rule, do not expect or wait for an MCP citation for
@@ -312,9 +316,11 @@ available, write no annotation, and say so in "Unresolved Issues".
    and the "Changes" (with review input: finding ID and disposition).
 3. The header labels the annotation as a self-evaluation, not an
    independent review.
-4. Return the full report, then the delimiter line
-   `========== ASD-STE100 Rewritten Annotated Text ==========`, then the
-   full annotation, verbatim. Do not shorten or summarize it.
+4. Return the full report, then the full annotation, verbatim. The
+   annotation starts with its header line
+   `========== ASD-STE100 Rewritten Annotated Text ==========`; write this
+   line only one time. The caller splits your reply before this line. Do
+   not shorten or summarize the annotation.
 
 ## Error Handling
 
