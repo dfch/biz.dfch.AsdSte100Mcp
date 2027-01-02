@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T23:59:47.050+01:00'
 id: feat-43-ste100-annotated-text
-status: review
+status: done
 type: feat
-updated: '2027-01-01T08:35:57.874+01:00'
+updated: '2027-01-02T08:51:57.990+01:00'
 version: 1.0.0
 ---
 
@@ -75,7 +75,7 @@ The reviewer writes `<name>.ste100-review.md` and `<name>.ste100-review-annotate
 - [x] ACC-006: for REQ-007 -- the walkthrough runs `/ste100-rewrite` on `sample.md` with the review as input and shows `sample.ste100-rewrite.md`, `sample.ste100-rewrite-annotated.md` with source, rewritten, annotation, and Changes in each changed block, the self-evaluation label, the diff in chat, and the source unchanged.
 - [x] ACC-007: for REQ-009 -- a search of the changed skill, agent, and command files for the pattern `[A-Z][A-Z0-9]*:[0-9]+` finds no tag other than `STE100:9`.
 - [x] ACC-008: for REQ-010 -- skill versions 1.1.0 and 1.3.0; the bundle carries 8 files and regeneration gives no diff; README, AGENTS.md, and CHANGELOG are updated.
-- [ ] ACC-009: for REQ-011 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #43 closed after the merge.
+- [x] ACC-009: for REQ-011 -- all gates green; PR CI green on all four legs; PR targets `dev`; `feat-reviewer` pass done; feat closed out and issue #43 closed after the merge.
 - [x] ACC-010: for REQ-012 -- the REQ-012 clarifications are in the texts; the repeated walkthrough shows the technical-verb example word with a rejected dictionary entry rejected with the stated reason.
 
 ### Scope
@@ -159,7 +159,7 @@ The rewritten annotation is a self-evaluation. It does not replace an independen
 
 - [x] Task 140.100: Push the branch and open the PR into `dev`; CI green on all four legs.
 - [x] Task 140.110: Run a `feat-reviewer` pass and address its findings.
-- [ ] Task 140.120: After the merge, close out the feat to `status: done` and close issue #43.
+- [x] Task 140.120: After the merge, close out the feat to `status: done` and close issue #43.
 
 ## Progress
 
@@ -177,6 +177,8 @@ The rewritten annotation is a self-evaluation. It does not replace an independen
 
 **As of 2027-01-01 09:04**: PR #44 CI at cc18d79 is green on all four legs (build 3.11, 3.12, 3.13, 3.14) and CodeQL passed (Task 140.100). A second `feat-reviewer` pass on cc18d79 only (delta review) confirmed the fixes and found E-new-1 (meaning-choice rule: "different meanings, context clear" had no rule), G-new-1 to G-new-3, D-new-1 to D-new-4, S-new-1, I-new-1, I-new-2; all are applied. ACC-009 stays open until the merge and the closeout. Next: push the delta fixes, CI green, merge, closeout (Task 140.120).
 
+**As of 2027-01-02 08:52**: Done. The delta-review fixes are committed (06bbd0f, final implementation head). PR #44 CI at 06bbd0f is green on all four legs (build 3.11, 3.12, 3.13, 3.14) and CodeQL passed. PR #44 merged into `dev` at 2027-01-02T07:51:35Z (merge commit 2a4e773). Issue #43 is closed. ACC-001 to ACC-010 are met (ACC-003 and ACC-005 with the recorded exceptions). Status is `done`. Follow-up (optional): a live run of `/ste100-review` in OpenCode with the `ste100-review` subagent installed, on two files, to exercise the subagent return path and the batch split before the next release.
+
 ### Blockers
 
 - None.
@@ -184,6 +186,10 @@ The rewritten annotation is a self-evaluation. It does not replace an independen
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2027-01-02 08:51:57.266+01:00 - Closeout
+
+PR #44 merged into `dev` (2a4e773). Feat closed out to `status: done` (Task 140.120, ACC-009); issue #43 closed.
 
 #### 2027-01-01 09:04:00.000+01:00 - Delta review findings applied
 
@@ -228,7 +234,7 @@ Each annotated block starts with the un-annotated original. The reviewer writes 
 ### Related PRs / Commits
 
 - Issue #43.
-- PR #44 (into `dev`): 88b9ed8 (plan), 3c8adc8 (implementation).
+- PR #44 (into `dev`): 88b9ed8 (plan), 3c8adc8 (implementation), cc18d79 (review fixes), 06bbd0f (delta-review fixes); merge commit 2a4e773.
 
 ### More Information
 
