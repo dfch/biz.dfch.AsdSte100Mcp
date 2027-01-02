@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.4.0] - 2027-01-02
+
 ### Added
 
 - ASD-STE100 annotated text (issue #43). `/ste100-review` now also gives
@@ -45,7 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of a rejected word give different meanings and the text does not show
   which one is intended, the rewrite does not choose one but defers it to
   you.
-
 - Release process: the merge gate is a reply to the operator, never a
   merge on GitHub. Every GitHub merge method breaks the fast-forward
   invariant between `main` and `dev`, and a "Require linear history" rule
@@ -500,7 +501,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [1.0.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v0.1.2...v0.1.3
-[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.2...HEAD
+[Unreleased]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.4.0...HEAD
+[3.4.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.2...v3.4.0
 [3.3.2]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.1...v3.3.2
 [3.3.1]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/dfch/biz.dfch.AsdSte100Mcp/compare/v3.2.0...v3.3.0

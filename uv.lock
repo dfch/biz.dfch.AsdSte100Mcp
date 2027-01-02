@@ -81,7 +81,7 @@ wheels = [
 
 [[package]]
 name = "biz-dfch-asdste100mcp"
-version = "3.3.2"
+version = "3.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "biz-dfch-asdste100nlp" },
