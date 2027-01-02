@@ -16,7 +16,7 @@ license: AGPL-3.0-or-later
 compatibility: opencode claude-code cursor codex gemini-cli goose
 metadata:
   standard: ASD-STE100 Issue 9 (2025)
-  version: 1.2.0
+  version: 1.3.0
 ---
 
 # ASD-STE100 Simplified Technical English — Rewriting Guide
@@ -60,6 +60,10 @@ When asked to write or rewrite technical text:
 7. **When you get a review of the text as input** (a `ste100-review` report
    or a free-form review from another agent), use strict mode and follow the
    "Review-Input Procedure" below.
+8. **In strict mode, annotate your result** with the "Rewritten Annotation"
+   below. For a file target, never change the source file: write the
+   rewritten text and its annotation to new files next to it (see "Rewrite
+   Output Files").
 
 When asked to **CHECK** text instead of rewriting it, use the `ste100-review`
 skill: it gives a verdict with a rule citation for each word, rule, and
@@ -446,7 +450,10 @@ its own judgment for domain terms. In strict mode, use these lookup rules.
 They are the same rules as in the `ste100-review` skill ("Step 3 — Find the
 candidates" and "Step 4 — Vocabulary scan"), so a rewrite re-check agrees
 with a review. This skill does not need the `ste100-review` skill to apply
-them.
+them. Function words are in scope; "be", "have", and "do" are function
+words only as auxiliaries or as a copula, and content words as a main verb
+("Do a test.") — the same rule as the `ste100-review` skill's Step 3,
+item 4.
 
 1. **Candidates.** Tokenize the input into candidate words. Exclude the
    untouchables (code blocks, identifiers, CLI commands, quoted errors, file
@@ -506,8 +513,10 @@ them.
 
    A technical-word entry with `status == "rejected"` gives a note (general
    "Notes:"), not a violation.
-7. **Approved form (R1.4).** When the text uses an inflected form, that form
-   must be the headword or one of the `spellings` of the matched entry.
+7. **Approved form (R1.4).** When the text uses an inflected form of a verb
+   or an adjective, that form must be the headword or one of the
+   `spellings` of the matched entry. R1.4 does not apply to nouns: a
+   regular plural of a permitted noun is permitted.
 8. **Record violations.** Record `{word: w, position, rule,
    category: "vocabulary_rejected", alternatives: [entry.alternatives]}` for:
    a rejected dictionary entry for this part of speech and meaning (R1.1),
@@ -525,7 +534,9 @@ them.
    Issues" section (R1.1). A word that has entries, but none for the part
    of speech used in the text, is handled in the same way, when item 8
    (R1.2, R1.7, R1.13) does not apply. Exception: when a rejected dictionary
-   entry for that part of speech exists, the use stays rejected (R1.1).
+   entry for that part of speech exists, the use stays rejected (R1.1). A
+   word that the rule text of R1.5 or R1.12 names in a category list or
+   in an example is not an entry: it does not remove this exception.
 10. Accumulate violations into `vocab_violations`.
 
 **Performance note:** this is O(V) where V = candidate words. For inputs
@@ -557,9 +568,13 @@ the detected text type's limits. If no violations remain, stop early.
   known POS rulings (`check` as a verb → "make sure that"/"measure"/"examine"
   depending on context).
 - *Strict:* replace every word in `vocab_violations` with its approved
-  alternative from the matched MCP entry. Prefer the `word_fuzzy()`
-  suggestion whose meaning is closest to the original context when more than
-  one candidate exists.
+  alternative from the matched MCP entry. When more than one alternative
+  exists, choose one when all of them give the same meaning in the text, or
+  when the text makes clear which meaning is intended. When they give
+  different meanings and the text does not make clear which one is
+  intended, do not choose: put the word in "Unresolved Issues"
+  with all alternatives (with review input, the finding is deferred to
+  human; see "Human choices" in the Review-Input Procedure).
 
 **Pass 2 — Structure.**
 1. **Word count**: split any sentence over 20 words (procedural, R5.1) or 25
@@ -606,6 +621,8 @@ Text Type Detected: [procedural | descriptive]
 Rewritten Text:
 [full rewritten text]
 
+Annotation: none (pragmatic mode has no MCP lookups)
+
 Changes Summary:
 - Sentence fragments were split to meet the sentence-length requirement.
 - Passive constructions were converted to active voice.
@@ -613,7 +630,8 @@ Changes Summary:
 - Words that carry stylistic filler rather than factual content were deleted.
 ```
 
-**Strict mode:** use the Compliance Report Template below.
+**Strict mode:** use the Compliance Report Template below. Then write the
+"Rewritten Annotation" (unless the annotation mode is `off`).
 
 1. **Text Type Detected**: value from Step 2a.
 2. **Rewritten Text**: final text after Phase 3.
@@ -626,8 +644,9 @@ Changes Summary:
    "recommendation" not "rule"): list any `GR-1`–`GR-8` items you acted on.
 6. **Unresolved Issues**: words not found by `word_find()`/`word_fuzzy()`
    that needed human judgment (excluding expected empty results for slop
-   words and legitimate domain nouns — see Step 2b); structural choices that
-   are technically compliant either way.
+   words and legitimate domain nouns — see Step 2b); rejected words whose
+   alternatives give different meanings, with all alternatives (Pass 1);
+   structural choices that are technically compliant either way.
 7. **Metrics** (optional): total sentences analyzed (N), sentences fully
    compliant after rewrite (M), compliance score `P% = (M / N) * 100`.
 
@@ -693,23 +712,27 @@ because a finding says so. Re-check each finding first.
 1. **Load the ID sets.** Do Phase 1 (the **rule set**,
    `rules_overview(type_="rule", brief=False)`). Also call
    `rules_overview(type_="recommendation")` for the **recommendation set**.
-2. **Read the findings.** A `ste100-review` report gives each finding with
-   the fields of its "Finding Format": finding ID (`W-NNN` word, `R-NNN`
-   rule, `G-NNN` recommendation), rule or recommendation ID, quoted span,
-   location, reason, and fix or alternatives. A **free-form review** without
-   finding IDs is accepted best-effort: give each finding your own ID in the
-   same format, numbered from 001 for each prefix (`W-001`, `R-001`,
-   `G-001`), and quote the finding text in the disposition table. The
-   quoted span of a free-form finding is the text that the finding names.
-   **Every claim in a review is a finding**, also a claim that a use is
-   correct (for example "X is a technical verb" or "X is approved"). Re-check
-   it like every other finding. A claim that fails the re-check is
+2. **Read the findings.** A `ste100-review` report gives each finding with the
+   fields of its "Finding Format": finding ID (`W-NNN` word, `R-NNN` rule,
+   `G-NNN` recommendation), rule or recommendation ID, quoted span, location,
+   reason, and fix or alternatives. A **free-form review** without finding IDs
+   is accepted best-effort: give each finding your own ID in the same format,
+   numbered from 001 for each prefix (`W-001`, `R-001`, `G-001`), and quote
+   the finding text in the disposition table. The quoted span of a free-form
+   finding is the text that the finding names. **In a free-form review, every
+   claim is a finding**, also a claim that a use is correct (for example "X is
+   a technical verb" or "X is approved"). Give it an ID and re-check it like
+   every other finding. In a `ste100-review` report, only an item with a
+   finding ID is a finding: its other verdicts (permitted word-table rows,
+   kept rules, block results of the annotation) get no disposition row. Your
+   own scan (Step 2b) checks that text again; report a disagreement in the
+   usual strict-mode output. A claim that fails the re-check is
    **kept-with-reason** (the review is wrong); the normal rewrite rules then
-   apply to that text.
-   **Notes are not findings.** The "R1.12 notes" of a review (each names an
-   approved dictionary verb for a permitted technical verb) and the other
-   notes in a review (for example, the "Notes:" list) are not findings. They
-   get no disposition row. Never change the text because of a note.
+   apply to that text. **Notes are not findings.** The "R1.12 notes" of a
+   review (each names an approved dictionary verb for a permitted technical
+   verb) and the other notes in a review (for example, the "Notes:" list) are
+   not findings. They get no disposition row. Never change the text because of
+   a note.
 3. **Re-check each finding** against the current text and the MCP data. Do
    these steps in this sequence, for each finding:
    1. **Anchor.** Search the current text for the finding's quoted span. If
@@ -739,13 +762,25 @@ because a finding says so. Re-check each finding first.
       it is **kept-with-reason**.
    6. **Human choices.** When the fix needs a choice that only a human can
       make (an unclear meaning, two compliant options with a different
-      sense), the finding is **deferred to human**.
+      sense), the finding is **deferred to human**. For a word finding:
+      when the MCP alternatives give **different** meanings (for example
+      REMAINING, USED, and EXPIRED for "old") and the text does not make
+      clear which one is intended, do not choose one. Defer the finding,
+      and list all alternatives with their meanings. When the alternatives
+      give the **same** meaning in the text, or the text makes clear which
+      meaning is intended, choose that alternative, and the finding can be
+      **fixed**. The same applies to a rejected word that your own
+      scan finds: do not guess its meaning; put it in "Unresolved Issues"
+      with the alternatives.
 4. **Rewrite.** Do the usual pipeline (Phase 2 and Phase 3). Include the
    confirmed findings in the passes. Your own scan still runs: it can find
    problems that the review did not report. Report those in the usual
    strict-mode output, not in the disposition table.
 5. **Output.** Give the disposition table first. Then give the usual
    strict-mode output (Compliance Report Template) and do the self-check.
+   Then give the "Rewritten Annotation": each finding ID with its
+   disposition is in the "Changes" of the block that has its quoted span
+   (a not-reproducible finding has no block; it is only in the table).
 
 **Dispositions.**
 
@@ -764,6 +799,96 @@ Review Dispositions:
 | Finding ID | Rule or recommendation ID | Quoted span (or finding text) | Disposition | Reason or change |
 ```
 
+## Rewritten Annotation
+
+In strict mode, annotate the rewritten text with the "Annotation Contract"
+of the `ste100-review` skill (blocks, construct IDs, word tags, sentence
+lines, block rules lines, STE list check) and its "Annotation Modes"
+(`issues` default, `full`, `off`). Do the annotation from your Phase 2
+lookups and the MCP data, not from memory: every word of the rewritten text
+that is not in your lookups gets a lookup first. If the `ste100-review`
+skill is not available, write no annotation, and say so in "Unresolved
+Issues". Pragmatic mode writes no annotation (it has no MCP lookups); say
+so in its output.
+
+**The annotation is a self-evaluation.** It shows how you evaluate your own
+result. It is not an independent review. The header says so and tells the
+user to run `/ste100-review` on the rewritten file, with `--previous` set
+to this annotation.
+
+**Block layout.** Each block of the rewritten text has the parts of the
+contract's block layout, with these changes:
+
+1. **Header**, as in the contract; the line range is in the rewritten file.
+2. **Source**: the un-annotated block of the source text, verbatim, as a
+   quote (`> `), labeled `Source (lines <from>–<to>):`.
+3. **Rewritten**: the un-annotated rewritten block, verbatim, as a quote,
+   labeled `Rewritten:`. When the block did not change, write `Rewritten:
+   unchanged` instead (this is the form in `full` mode and in a block that
+   is shown in full because of a problem).
+4. **Annotation** of the rewritten block, per the contract.
+5. **Changes**: one line for each change in the block:
+   `<old> → <new> · <rule ID> · <reason>`. With review input, add the
+   finding ID and its disposition (for example `W-003 fixed`). A finding
+   with the disposition kept-with-reason or deferred to human that applies
+   to the block gets a line too, with its reason. A block without changes
+   and without such findings gets `Changes: none`.
+
+A source block that you split into two blocks, or join with another block,
+is shown in each rewritten block that it goes into. In `issues` mode, show
+in full each block that changed, and each block with a problem (see the
+contract's "Annotation Modes"). Every other block (unchanged and without a
+problem) is short: its header line with `· ok · unchanged`, then its source
+original; it has no `Rewritten:`, annotation, or `Changes:` part.
+
+**Header.**
+
+````
+========== ASD-STE100 Rewritten Annotated Text ==========
+
+Source: [source file path]
+Rewritten: [rewritten file path]
+Review input: [review file path | none]
+Mode: [issues | full]
+Self-evaluation by the rewriter. This is not an independent review.
+To check the result, run:
+/ste100-review <rewritten file> --previous <this file>
+Legend: [the word-tag table of the contract, one line for each tag]
+Counts: [word tags; STE lists; changes; dispositions (with review input)]
+
+Review Dispositions (only with review input):
+[the full disposition table of the report, also the not-reproducible rows]
+````
+
+The header keeps the full disposition table, so that a later review with
+`--previous` has the reasons for kept, deferred, and not-reproducible
+findings. The rest of the compliance report stays in the output of the
+session.
+
+## Rewrite Output Files
+
+For a file target `<dir>/<name>.<ext>` (`<name>` is the file name without
+its last extension), a strict-mode rewrite gives the two files below. A
+pragmatic-mode rewrite of a file target gives only
+`<dir>/<name>.ste100-rewrite.md`:
+
+| File | Content |
+|---|---|
+| `<dir>/<name>.ste100-rewrite.md` | Only the rewritten text. It keeps the block structure, the frontmatter, and the untouchables of the source. |
+| `<dir>/<name>.ste100-rewrite-annotated.md` | The "Rewritten Annotation"; not with mode `off`. |
+
+- Never change the source file.
+- The session that can write files writes them (the `/ste100-rewrite`
+  command says when). The read-only `ste100-rewrite` subagent writes no
+  file: it returns its report, then the annotation, which starts with its
+  header line `========== ASD-STE100 Rewritten Annotated Text ==========`.
+  Write this line only one time, as the first line of the annotation. The
+  caller splits the reply before this line and keeps the line in the
+  annotation file. The rewritten text is in the "Rewritten Text" item of its
+  report.
+- For inline text, there is no file: the output stays in chat, with the
+  annotation after the report.
+
 ## Limits — What This Standard Does Not Apply To
 
 STE is for technical facts and instructions. Do not apply it to marketing copy,
@@ -778,6 +903,8 @@ instead.
 
 Text Type Detected: [procedural | descriptive]
 Mode: strict
+
+Annotation: [issues | full | off] — [annotation file path | "below" | "not requested"]
 
 Review Dispositions (only with review input):
 [one row for each finding ID — see "Review-Input Procedure"]

@@ -61,6 +61,11 @@ put the disposition table in the report (Phase 4). R1.12 notes and other
 notes in a review are not findings; they get no disposition row and never
 change the text.
 
+The caller can also give the annotation mode (`issues`, `full`, or `off`;
+the default is `issues`) and the source file path. You write no file: you
+return the rewritten annotation in your reply (Phase 5), and the caller
+writes the files.
+
 ## Phase 1: Context Loading
 
 | Tool call | Params | Purpose |
@@ -146,8 +151,9 @@ Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
 
    A rejected technical-word entry gives a note (general "Notes:"), not a
    violation.
-7. An inflected form must be the headword or one of the `spellings` of the
-   matched entry (R1.4).
+7. An inflected form of a verb or an adjective must be the headword or one
+   of the `spellings` of the matched entry (R1.4). R1.4 does not apply to
+   nouns: a regular plural of a permitted noun is permitted.
 8. Record `{word: w, position, rule, category: "vocabulary_rejected",
    alternatives: [entry.alternatives]}` for: a rejected dictionary entry for
    this part of speech and meaning (R1.1), unless a technical-word entry
@@ -164,7 +170,9 @@ Use the lookup rules of the skill's "Step 2b — Vocabulary Scan". In short:
    "Unresolved Issues." A word that has entries, but none for the part of
    speech used in the text, is handled in the same way, when item 8 (R1.2,
    R1.7, R1.13) does not apply. Exception: when a rejected dictionary entry
-   for that part of speech exists, the use stays rejected (R1.1).
+   for that part of speech exists, the use stays rejected (R1.1). A word
+   that the rule text of R1.5 or R1.12 names in a category list or in an
+   example is not an entry: it does not remove this exception.
 10. Accumulate results into `vocab_violations`.
 
 **Performance note:** O(V) in candidate words. For inputs under ~100 words,
@@ -189,11 +197,13 @@ before you act on it.
 
 1. Read the findings. A free-form review without finding IDs gets your own
    IDs, from 001 for each prefix (`W-001`, `R-001`, `G-001`); quote the
-   finding text. Every claim in a review is a finding, also a claim that a
-   use is correct ("X is a technical verb", "X is approved"). An R1.12 note
-   (it names an approved dictionary verb for a permitted technical verb) or
-   another note in a review is not a finding: it gets no disposition row,
-   and you never change the text because of it.
+   finding text. In a free-form review, every claim is a finding, also a claim
+   that a use is correct ("X is a technical verb", "X is approved"). In a
+   `ste100-review` report, only an item with a finding ID is a finding; its
+   other verdicts get no disposition row, and your own Step 2b scan checks
+   that text again. An R1.12 note (it names an approved dictionary verb for a
+   permitted technical verb) or another note in a review is not a finding: it
+   gets no disposition row, and you never change the text because of it.
 
 Then do steps 2–6 in this sequence, for each finding:
 
@@ -207,8 +217,11 @@ Then do steps 2–6 in this sequence, for each finding:
    Phase 3; not confirmed (the use is permitted, or a claimed correct use is
    not) → **kept-with-reason**, and the normal rewrite rules apply to the
    text; unresolved → **deferred to human** with `word_fuzzy` suggestions;
-   confirmed, but the MCP alternatives differ in meaning so that only a
-   human can choose → **deferred to human** (skill step 3.6).
+   confirmed, but the MCP alternatives give different meanings and the
+   text does not make clear which one is intended → **deferred to human**,
+   with all alternatives and their meanings (skill step 3.6); do not choose
+   one. When the alternatives give the same meaning, or the text makes clear
+   which meaning is intended, choose that alternative and fix it.
 6. Rule and recommendation findings: examine the span against the rule text
    (`rules_examples(id_=...)` when needed). Correct → fix it in Phase 3;
    wrong or not applicable → **kept-with-reason**; a choice that needs a
@@ -223,8 +236,12 @@ once no violations remain.
 
 **Pass 1 — Vocabulary.** Replace every word in `vocab_violations` with its
 approved alternative from the matched MCP entry (matched by part of speech,
-per Step 2b). If more than one alternative exists, prefer the one whose
-meaning is closest to the source context. Apply the modal ladder: `should` →
+per Step 2b). If more than one alternative exists, choose one when all of them
+give the same meaning in the text, or when the text makes clear which meaning
+is intended. When they give different meanings and the text does not make
+clear which one is intended, do not choose: put the
+word in "Unresolved Issues" with all alternatives (with review input, the
+finding is deferred to human). Apply the modal ladder: `should` →
 `must`/delete; `may` → `can`/`possibly`; `would` → restructure with `can`;
 `could`/`might` → `can` or restructure (these two have no vocabulary entry at
 all — apply as a static rule, do not expect or wait for an MCP citation for
@@ -281,10 +298,31 @@ skill's "Compliance Report Template"):
    on, labeled "recommendation," never "rule."
 6. **Unresolved Issues**: words neither `word_find()` nor `word_fuzzy()`
    resolved and that were not already covered by the slop table or a known
-   domain-noun justification; structural choices that are compliant either
-   way but need a human preference.
+   domain-noun justification; rejected words whose alternatives give
+   different meanings, with all alternatives (Pass 1); structural choices
+   that are compliant either way but need a human preference.
 7. **Metrics** (optional): total sentences analyzed (N), sentences fully
    compliant after rewrite (M), compliance score `P% = (M / N) * 100`.
+
+## Phase 5: Rewritten Annotation
+
+Unless the mode is `off`, write the rewritten annotation per the
+`ste100-rewrite` skill's "Rewritten Annotation" (it uses the "Annotation
+Contract" of the `ste100-review` skill). Load the `ste100-review` skill with
+the skill tool, or use its text from the caller's prompt. If it is not
+available, write no annotation, and say so in "Unresolved Issues".
+
+1. Every word of the rewritten text gets a tag from a lookup. Look up each
+   word that Phase 2 did not look up before you tag it.
+2. Each block shows the source block, the rewritten block, the annotation,
+   and the "Changes" (with review input: finding ID and disposition).
+3. The header labels the annotation as a self-evaluation, not an
+   independent review.
+4. Return the full report, then the full annotation, verbatim. The
+   annotation starts with its header line
+   `========== ASD-STE100 Rewritten Annotated Text ==========`; write this
+   line only one time. The caller splits your reply before this line. Do
+   not shorten or summarize the annotation.
 
 ## Error Handling
 
@@ -316,3 +354,4 @@ fabricate STE entries).
 | 3c: Pass 3 — Polish | Articles, connectors, paragraph structure, consistency |
 | Self-Check | 4 mandatory scans (word count, banned patterns, condition-first, synonym rotation) |
 | Output | Review dispositions (with review input), then the full compliance report with `type_ == "rule"` IDs, `GR-*` recommendations listed separately, unresolved issues |
+| 5: Rewritten Annotation | Annotation Contract of the `ste100-review` skill on the rewritten text: source, rewritten, annotation, Changes for each block; self-evaluation label; after the report, starting with its header line |
